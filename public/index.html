@@ -2100,7 +2100,11 @@ function applyTheme() {
 function render() {
   NOW = FIXED_NOW || new Date();
   var tabs = document.querySelectorAll('.tab');
-  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-v') === UI.tab);
+  for (var i = 0; i < tabs.length; i++) {
+    var tOn = tabs[i].getAttribute('data-v') === UI.tab;
+    tabs[i].classList.toggle('on', tOn);
+    if (tOn) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');   // VoiceOver: "Month, current page"
+  }
   renderSync();
   renderTitle();
   var html = '';
@@ -2109,6 +2113,9 @@ function render() {
   else if (UI.tab === 'plan') html = viewPlan();
   else html = viewTrends();
   $('view').innerHTML = html;
+  // 2.59: the page's name is its h1 and its cards use h3 (for their look); VoiceOver hears the cards as level 2, so
+  // headings go 1, 2 and don't skip a level
+  var vh = $('view').querySelectorAll('h3'); if (!$('view').querySelector('h2')) for (var hi = 0; hi < vh.length; hi++) vh[hi].setAttribute('aria-level', '2');
   if (PAD && !PAD.el.isConnected) padReattach();
   renderQDock();
   deskInit();
@@ -3695,7 +3702,7 @@ function txForm(t, isNew) {
   var tripUp = kind === 'e' && !!(t.tr || tripFor(t.d) || (isNew && activeTripNow()));
   var moreOpen = UI.fmore || window.__openMore === true || refund || !!t.n || !!(t.fs) || +t.ow > 0 || !!UI.split || !!UI.spread;
   var h = '<form class="form" id="txform" data-id="' + esc(t.id || '') + '" data-new="' + (isNew ? 1 : 0) + '" data-m="' + t.m + '" data-y="' + t.y + '" autocomplete="off">';
-  h += '<div class="seg' + (isNew ? '' : ' kseg') + '" role="tablist"><button type="button" class="' + (kind === 'e' ? 'on' : '') + '" data-act="fkind" data-v="e">Expense</button><button type="button" class="' + (kind === 'i' ? 'on' : '') + '" data-act="fkind" data-v="i">Income</button></div>';
+  h += '<div class="seg' + (isNew ? '' : ' kseg') + '" role="group"><button type="button" class="' + (kind === 'e' ? 'on' : '') + '" aria-pressed="' + !!(kind === 'e') + '" data-act="fkind" data-v="e">Expense</button><button type="button" class="' + (kind === 'i' ? 'on' : '') + '" aria-pressed="' + !!(kind === 'i') + '" data-act="fkind" data-v="i">Income</button></div>';
   h += '<div class="field"><label for="f_a">Amount</label><div class="amtwrap"><span class="cur" aria-hidden="true">$</span><input id="f_a" ' + (padOn() ? 'class="amtin padin" readonly inputmode="none"' : 'class="amtin" inputmode="decimal"') + ' placeholder="0.00" value="' + (t.a ? Math.abs(t.a).toFixed(2) : '') + '"></div>' + (padOn() ? '<div class="padexpr" id="f_expr" aria-live="polite" hidden></div>' : '') + '</div>';
   h += '<div class="field"><label for="f_v">' + (kind === 'i' ? 'From' : 'Store / vendor') + '</label><input id="f_v" name="piggy_v" autocomplete="off" enterkeyhint="next" value="' + esc(t.v) + '" placeholder="' + (kind === 'i' ? 'work' : 'costco') + '"><div class="sugg" id="f_sugg"></div></div>';
   var tripField = kind === 'e' ? '<div class="field' + (tripUp ? ' tripup' : '') + '" id="f_tripf"><span class="flabel">' + (tripUp ? '✈️ Trip' : 'Trip') + '</span><div class="cchips" id="f_trips">' + tripChips(t, isNew) + '</div>' +
@@ -4746,7 +4753,7 @@ function paySetHtml(kind) {
   var d = p.k === 'semi' && p.d ? p.d : [1, 15];
   var dayOpts = function (sel) { var o = ''; for (var i = 1; i <= 31; i++) o += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + (i === 31 ? 'Last day' : ordinal(i)) + '</option>'; return o; };
   var h = '<div class="shead"><h2>Paydays</h2><button data-act="close">Cancel</button></div>';
-  h += '<div class="seg" role="tablist" style="margin-bottom:14px"><button type="button" class="' + (k === 'semi' ? 'on' : '') + '" data-act="paykind" data-v="semi">Twice a month</button><button type="button" class="' + (k === 'bi' ? 'on' : '') + '" data-act="paykind" data-v="bi">Every other week</button></div>';
+  h += '<div class="seg" role="group" style="margin-bottom:14px"><button type="button" class="' + (k === 'semi' ? 'on' : '') + '" aria-pressed="' + !!(k === 'semi') + '" data-act="paykind" data-v="semi">Twice a month</button><button type="button" class="' + (k === 'bi' ? 'on' : '') + '" aria-pressed="' + !!(k === 'bi') + '" data-act="paykind" data-v="bi">Every other week</button></div>';
   if (k === 'semi') {
     h += '<div class="field"><span class="flabel">Paid on</span><div class="sprow"><select id="py_d1" aria-label="First payday">' + dayOpts(d[0]) + '</select><select id="py_d2" aria-label="Second payday">' + dayOpts(d[1]) + '</select></div>' +
       '<div class="hint">“Last day” works for 30- and 31-day months (and February).</div></div>';
@@ -5125,8 +5132,8 @@ function whatIfTotals() {
 function planWhatIfHtml() {
   var W = wiState(), pace = paceStats();
   var h = '<div class="phead"><button class="pback" data-act="pback">‹ Plan</button><div><div class="eyebrow">Sandbox · nothing saves</div><div class="ptitle">What if…</div></div></div>';
-  h += '<div class="seg seg2"><button class="' + (W.mode === 'avg' ? 'on' : '') + '" data-act="wimode" data-v="avg">My average</button>' +
-    '<button class="' + (W.mode === 'inc' ? 'on' : '') + '" data-act="wimode" data-v="inc">A different income</button></div>';
+  h += '<div class="seg seg2"><button class="' + (W.mode === 'avg' ? 'on' : '') + '" aria-pressed="' + !!(W.mode === 'avg') + '" data-act="wimode" data-v="avg">My average</button>' +
+    '<button class="' + (W.mode === 'inc' ? 'on' : '') + '" aria-pressed="' + !!(W.mode === 'inc') + '" data-act="wimode" data-v="inc">A different income</button></div>';
   h += '<section class="card">';
   if (W.mode === 'avg') {
     if (!pace.n) return h + '<div class="l2">Not enough history yet — log a couple of months first.</div></section>';
@@ -5559,7 +5566,7 @@ function alertsHtml() {
   if (!ok) return h + '<div class="hint">Update the script in your sheet to version 11 to get email alerts.</div></div></details>';
   function tog(k, label, val) { return '<button class="chip chipw' + (val ? ' on' : '') + '" data-act="altog" data-v="' + k + '" aria-pressed="' + !!val + '">' + (val ? '✓ ' : '') + label + '</button>'; }
   h += '<div class="hint" style="margin-bottom:10px">Your sheet emails you once a day, around 8am, only when something needs attention.</div>';
-  h += '<div class="seg"><button class="' + (on ? '' : 'on') + '" data-act="alon" data-v="0">Off</button><button class="' + (on ? 'on' : '') + '" data-act="alon" data-v="1">On</button></div>';
+  h += '<div class="seg"><button class="' + (on ? '' : 'on') + '" aria-pressed="' + !(on) + '" data-act="alon" data-v="0">Off</button><button class="' + (on ? 'on' : '') + '" aria-pressed="' + !!(on) + '" data-act="alon" data-v="1">On</button></div>';
   if (on) {
     h += '<div class="flabel">Remind me about bills</div><div class="chips" style="margin-bottom:12px">' + [['-1', 'Off'], ['0', 'On the day'], ['1', '1 day before'], ['2', '2 days'], ['3', '3 days']].map(function (x) {
       var cur = A.bills === false ? '-1' : String(days);
@@ -6160,7 +6167,7 @@ function tripViewHtml(name) {
     stat('Days', days ? String(days) : '—') + stat('Biggest', st.items.length ? money(Math.max.apply(null, st.items.map(function (x) { return x.a; }))) : '—') + '</div></section>';
   // breakdown
   var by = UI.tripBy || 'cat';
-  h += '<div class="seg"><button class="' + (by === 'cat' ? 'on' : '') + '" data-act="tripby" data-v="cat">By category</button><button class="' + (by === 'vend' ? 'on' : '') + '" data-act="tripby" data-v="vend">By store</button></div>';
+  h += '<div class="seg"><button class="' + (by === 'cat' ? 'on' : '') + '" aria-pressed="' + !!(by === 'cat') + '" data-act="tripby" data-v="cat">By category</button><button class="' + (by === 'vend' ? 'on' : '') + '" aria-pressed="' + !!(by === 'vend') + '" data-act="tripby" data-v="vend">By store</button></div>';
   h += '<section class="card">';
   if (by === 'cat') {
     var cats = Object.keys(plan).concat(Object.keys(st.cat).filter(function (c) { return !plan[c]; }));
@@ -6236,8 +6243,8 @@ function tripEditHtml(name, preset) {
     '<div class="field"><label for="tp_name">Name</label><input id="tp_name" value="' + esc(v.name) + '" placeholder="e.g. Japan"></div>' +
     '<div class="row2"><div class="field"><label for="tp_start">Start</label><input id="tp_start" type="date" value="' + esc(v.start || '') + '"></div>' +
     '<div class="field"><label for="tp_end">End</label><input id="tp_end" type="date" value="' + esc(v.end || '') + '"' + (v.start ? ' min="' + esc(v.start) + '"' : '') + '></div></div>' +
-    '<div class="field"><span class="flabel">Trip budget (optional)</span><div class="seg tpmode" role="tablist">' +
-      '<button type="button" class="' + (byCat ? '' : 'on') + '" data-act="tpmode" data-v="total">One total</button><button type="button" class="' + (byCat ? 'on' : '') + '" data-act="tpmode" data-v="cat">By category</button></div>' +
+    '<div class="field"><span class="flabel">Trip budget (optional)</span><div class="seg tpmode" role="group">' +
+      '<button type="button" class="' + (byCat ? '' : 'on') + '" aria-pressed="' + !(byCat) + '" data-act="tpmode" data-v="total">One total</button><button type="button" class="' + (byCat ? 'on' : '') + '" aria-pressed="' + !!(byCat) + '" data-act="tpmode" data-v="cat">By category</button></div>' +
     '<div id="tp_totalbox"' + (byCat ? ' hidden' : '') + '><div class="dw"><span class="cur" aria-hidden="true">$</span><input id="tp_budget" inputmode="decimal" placeholder="0" aria-label="Trip budget" value="' + (!byCat && tripBudget(v) ? fmtAmt(tripBudget(v)) : '') + '"></div></div>' +
     '<div id="tp_catbox"' + (byCat ? '' : ' hidden') + '><div id="tp_lines">' +
       Object.keys(v.plan || {}).map(function (c) { return tripLineHtml(c, v.plan[c], t ? Object.keys(tripStats(t.name).cat) : []); }).join('') + '</div>' +
@@ -6409,8 +6416,8 @@ function cmpYearOptions(sel) {
 function trendCompare() {
   var C = cmpState(), cur = nowYM(), P = cmpPeriods();
   var A = rangeStats(P.A.k0, P.A.k1), B = rangeStats(P.B.k0, P.B.k1);
-  var h = '<div class="seg seg2"><button class="' + (C.mode === 'month' ? 'on' : '') + '" data-act="cmode" data-v="month">Month vs month</button>' +
-    '<button class="' + (C.mode === 'year' ? 'on' : '') + '" data-act="cmode" data-v="year">Year vs year</button></div>';
+  var h = '<div class="seg seg2"><button class="' + (C.mode === 'month' ? 'on' : '') + '" aria-pressed="' + !!(C.mode === 'month') + '" data-act="cmode" data-v="month">Month vs month</button>' +
+    '<button class="' + (C.mode === 'year' ? 'on' : '') + '" aria-pressed="' + !!(C.mode === 'year') + '" data-act="cmode" data-v="year">Year vs year</button></div>';
   h += '<section class="card"><div class="cpick">';
   if (C.mode === 'month') {
     h += '<label class="selw"><span class="sr">First month</span><select id="cmp_a">' + cmpMonthOptions(C.a) + '</select></label><span class="vs">vs</span>' +
@@ -7518,7 +7525,7 @@ function appearanceHtml() {
   function seg(act, opts, cur) {
     return '<div class="seg">' + Object.keys(opts).map(function (k) {
       var lab = typeof opts[k] === 'string' ? opts[k] : opts[k][0];
-      return '<button class="' + (cur === k ? 'on' : '') + '" data-act="' + act + '" data-v="' + k + '">' + lab + '</button>';
+      return '<button class="' + (cur === k ? 'on' : '') + '" aria-pressed="' + !!(cur === k) + '" data-act="' + act + '" data-v="' + k + '">' + lab + '</button>';
     }).join('') + '</div>';
   }
   function sub(id, title, val, body) {
@@ -9876,7 +9883,7 @@ document.addEventListener('click', function (e) {
       e.preventDefault(); UI.tpmode = v;
       var tfm = $('tripform'); tfm.setAttribute('data-mode', v);
       $('tp_totalbox').hidden = v !== 'total'; $('tp_catbox').hidden = v !== 'cat';
-      var tps = el.parentNode.querySelectorAll('button'); for (var tpi = 0; tpi < tps.length; tpi++) tps[tpi].classList.toggle('on', tps[tpi] === el);
+      var tps = el.parentNode.querySelectorAll('button'); for (var tpi = 0; tpi < tps.length; tpi++) { tps[tpi].classList.toggle('on', tps[tpi] === el); tps[tpi].setAttribute('aria-pressed', tps[tpi] === el); }
       if (v === 'cat' && !document.querySelector('#tp_lines .tpl')) { var tpb = document.querySelector('[data-act=tpline]'); if (tpb) tpb.click(); }
       break;
     case 'tripassign': UI.assign = null; openSheet('tripassign', +v); break;
