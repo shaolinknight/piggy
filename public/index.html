@@ -1524,7 +1524,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.59';
+var VERSION = '2.60';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1720,6 +1720,7 @@ function fresh() {
 
 function save() {
   VER++; CACHE = {};
+  pushSoon();                    // 2.60: reminders follow what changed (a bill paid, a new one), a moment later
   return STORE.set(KEY, JSON.stringify(S));
 }
 
@@ -7539,6 +7540,112 @@ function deviceSetHtml() {
     '<div class="hint">A light tap you can feel when you save or delete, and when a swipe has gone far enough to do something. Follows your phone’s System Haptics setting.</div>';
   return h + '<div class="hint" style="margin-top:10px">These only change ' + (isPhone() ? 'this phone' : 'this device') + '.</div></div></details>';
 }
+// ------------------------------------------------------------------ 2.60: reminders on this device (Web Push)
+// Piggy works out what to remind you about (bills due, a new month) and sends the list to its own small Worker on
+// Cloudflare (worker/index.js), which sends each one at its time. Only the reminders' words go there: never the
+// sheet's address, the passcode or your entries. S.push belongs to this device and isn't synced or exported.
+// S.push = { id, token (from the Worker), bills: 'before' | 'day' | 'off', month: true|false, sig (last list sent) }
+var PUSH_HOUR = 9;
+function pushCan() { return 'serviceWorker' in navigator && !!window.PushManager && !!window.Notification; }
+function pushIOSTab() { return /iP(hone|ad|od)/.test(navigator.userAgent) && !navigator.standalone && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+function pushApi(what, body) {
+  return fetch(new URL('api/push/' + what, location.href).href, body ? { method: 'POST', body: JSON.stringify(body) } : {})
+    .then(function (r) { return r.json(); });
+}
+function unb64u(s) { var b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function b64u(buf) { var s = '', u = new Uint8Array(buf); for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+// what to remind about over the next six weeks, as {at (ms), title, body, tag}
+function pushItems() {
+  var p = S.push, out = [], now = Date.now(), today = todayStr();
+  if (!p || S.demo) return out;
+  var at = function (ds) { var d = parseD(ds); d.setHours(PUSH_HOUR, 0, 0, 0); return d.getTime(); };
+  if (p.bills !== 'off') recurBills().forEach(function (b) {
+    billDates(b, today, addDaysStr(today, 45), true).forEach(function (d) {
+      var st = billState(b, d);
+      if (st.s === 'paid' || st.s === 'skip' || autoDue(b, d)) return;       // paid, skipped, or autopay checks it off
+      var when = at(p.bills === 'day' ? d : addDaysStr(d, -1));
+      if (when > now) out.push({ at: when, title: b.name + ' is due ' + (p.bills === 'day' ? 'today' : 'tomorrow'),
+        body: (b.a ? money(b.a, true) + ' · ' : '') + 'Check it off in Piggy once it’s paid.', tag: 'bill|' + billKey(b, d) });
+    });
+  });
+  if (p.month !== false) for (var k = nowYM() + 1; k <= nowYM() + 2; k++) {
+    out.push({ at: at(ymY(k) + '-' + pad(ymM(k) + 1) + '-01'), title: 'Welcome to ' + MONTHS[ymM(k)], body: 'Take a minute to look over this month’s budget.', tag: 'month|' + k });
+  }
+  return out.sort(function (a, b) { return a.at - b.at; });
+}
+function strHash(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return String(h >>> 0); }
+// send the list when it has changed (a bill paid, a new one, another day): the Worker replaces what it had
+var PUSH_T = null;
+function pushSoon() { if (S && S.push) { clearTimeout(PUSH_T); PUSH_T = setTimeout(function () { pushSchedule(false); }, 3000); } }
+function pushSchedule(force) {
+  var p = S.push; if (!p || S.demo) return Promise.resolve();
+  var items = pushItems(), sig = strHash(JSON.stringify(items));
+  if (!force && sig === p.sig) return Promise.resolve();
+  return pushApi('schedule', { id: p.id, token: p.token, items: items }).then(function (r) {
+    if (r && r.ok) { p.sig = sig; save(); }
+    else if (r && r.error === 'unknown_device') { S.push = null; UI.pushMsg = 'Reminders stopped on this device. Turn them on again to get them back.'; save(); }
+  }).catch(function (e) { logErr('Couldn’t update reminders: ' + (e && e.message || e)); });
+}
+function pushOn() {
+  // iPhone asks for permission only straight from a tap, so this runs first thing in the tap's handler
+  var ask = Notification.permission === 'granted' ? 'granted' : Notification.requestPermission();
+  return Promise.resolve(ask).then(function (perm) {
+    if (perm !== 'granted') throw new Error(perm === 'denied' ? 'denied' : 'not_now');
+    return Promise.all([navigator.serviceWorker.ready, pushApi('key')]);
+  }).then(function (r) {
+    var reg = r[0], key = r[1] && r[1].key;
+    if (!key) throw new Error('no_key');
+    return reg.pushManager.getSubscription().then(function (old) {
+      // a subscription made for another key (an older setup) can't receive this site's reminders: start over
+      var same = old && old.options && old.options.applicationServerKey && b64u(old.options.applicationServerKey) === key;
+      if (same) return old;
+      return (old ? old.unsubscribe() : Promise.resolve()).then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(key) }); });
+    });
+  }).then(function (sub) {
+    var p = S.push || {};
+    return pushApi('register', { sub: sub.toJSON(), id: p.id, token: p.token });
+  }).then(function (res) {
+    if (!res || !res.ok) throw new Error((res && res.error) || 'register');
+    var was = S.push || {};
+    S.push = { id: res.id, token: res.token, bills: was.bills || 'before', month: was.month !== false, sig: '' };
+    save();
+    return pushSchedule(true).then(function () { return pushApi('test', { id: res.id, token: res.token }); });
+  });
+}
+function pushOff() {
+  var p = S.push; S.push = null; save();
+  var done = p ? pushApi('unregister', { id: p.id, token: p.token }).catch(function () {}) : Promise.resolve();
+  return done.then(function () { return navigator.serviceWorker.ready; })
+    .then(function (reg) { return reg.pushManager.getSubscription(); })
+    .then(function (sub) { return sub && sub.unsubscribe(); }).catch(function () {});
+}
+function notifyHtml() {
+  var p = S.push, on = !!p, val, h, body = '';
+  var seg = function (act, opts, cur) {
+    return '<div class="seg">' + Object.keys(opts).map(function (k) { return '<button class="' + (cur === k ? 'on' : '') + '" data-act="' + act + '" data-v="' + k + '" aria-pressed="' + (cur === k) + '">' + opts[k] + '</button>'; }).join('') + '</div>';
+  };
+  if (S.demo) { val = 'With your sheet'; body = '<div class="hint">Reminders work once Piggy is set up with your own budget.</div>'; }
+  else if (!pushCan()) {
+    val = 'Not here';
+    body = '<div class="hint">' + (pushIOSTab() ? 'On iPhone, reminders work in the Home Screen app: in Safari tap <b>Share → Add to Home Screen</b>, open Piggy from its icon, then turn them on here.' : 'This browser can’t show notifications from Piggy.') + '</div>';
+  } else if (!on && Notification.permission === 'denied') {
+    val = 'Blocked';
+    body = '<div class="hint">Notifications are turned off for Piggy. ' + (/iP(hone|ad)/.test(navigator.userAgent) ? 'Open the iPhone’s <b>Settings → Notifications → Piggy</b>, allow them' : 'Allow them for this site in your browser’s settings') + ', then come back here.</div>';
+  } else if (!on) {
+    val = 'Off';
+    body = '<div class="hint" style="margin-bottom:10px">A notification the day before a bill is due, and on the 1st to look over the month’s budget.</div>' +
+      '<button class="btn pri" style="width:100%" data-act="pushon" id="push_on">Turn on reminders</button>';
+  } else {
+    val = p.bills === 'off' ? 'New month only' : 'Bills ' + (p.bills === 'day' ? 'on the day' : 'the day before');
+    body = '<div class="flabel">Bills due</div>' + seg('pushbills', { before: 'Day before', day: 'On the day', off: 'Off' }, p.bills || 'before') +
+      '<div class="flabel" style="margin-top:12px">A new month</div>' + seg('pushmonth', { on: 'On', off: 'Off' }, p.month === false ? 'off' : 'on') +
+      '<div class="hint" style="margin:10px 0">Reminders come at 9 am. A bill you’ve already checked off, skipped or set to autopay isn’t mentioned.</div>' +
+      '<div class="btns"><button class="btn" data-act="pushoff" id="push_off">Turn off</button><button class="btn" data-act="pushtest" id="push_test">Send a test</button></div>';
+  }
+  h = '<details class="set" data-sec="notify"' + (isOpen('notify') ? ' open' : '') + '><summary>Reminders<span>' + val + '</span></summary><div class="inner">' + body;
+  if (UI.pushMsg) h += '<div class="hint" role="status" style="margin-top:10px">' + UI.pushMsg + '</div>';
+  return h + '<div class="hint" style="margin-top:10px">Only for ' + (isPhone() ? 'this phone' : 'this device') + '. Piggy sends its own server just the reminders’ words and times, never your sheet or passcode.</div></div></details>';
+}
 function appearanceHtml() {
   var pal = PALETTES[S.cfg.pal] || PALETTES.coastline, sty = STYLES[S.cfg.style] || STYLES.classic;
   var dark = document.documentElement.style.colorScheme === 'dark';
@@ -7902,6 +8009,7 @@ function settingsHtml() {
     '<div class="hint" style="margin-bottom:12px">When you open ' + esc(appName()) + ' from the Home Screen (or come back after 5 minutes away), the add form is already up. Close it to see your month.</div>' +
     '<button class="btn" style="width:100%" data-act="qlink" id="q_link">Copy the quick-add link</button>' +
     '<details class="itip"><summary>ⓘ <span>Using the link with Siri or the Action button</span></summary><div class="hint">In the Shortcuts app make a shortcut with <b>Open URLs</b> and paste the link. It opens in Safari (iPhone opens links there, not in the Home Screen app), so connect your sheet once in Safari too — entries from either place land in the same sheet.</div></details></div></details>';
+  h += notifyHtml();
   h += deviceSetHtml();
   h += '<div class="sgrp">Look &amp; categories</div>' + appearanceHtml();
   h += catOrderHtml();
@@ -8974,7 +9082,7 @@ function addCategory(name, gid, amt, startKey) {
 function exportData() {
   // 2.56: the file leaves out the sheet's address and passcode, so a backup that ends up somewhere else can't open the sheet
   var copy = JSON.parse(JSON.stringify(S));
-  delete copy.cfg.url; delete copy.cfg.pass;
+  delete copy.cfg.url; delete copy.cfg.pass; delete copy.push;
   var blob = new Blob([JSON.stringify(copy, null, 1)], { type: 'application/json' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -8991,6 +9099,7 @@ function importData(file) {
       if (!d || !Array.isArray(d.tx) || !d.cfg) throw new Error('bad');
       // a backup made since 2.56 has no sheet address or passcode: stay connected to the sheet this phone already uses
       if (!d.cfg.url && S.cfg.url) { d.cfg.url = S.cfg.url; d.cfg.pass = S.cfg.pass; }
+      d.push = S.push || null;                        // this device's reminders stay as they are
       var before = JSON.stringify(S);
       S = migrate(d); forgetPull();
       save(); applyTheme(); render(); renderSheet();
@@ -9993,6 +10102,21 @@ document.addEventListener('click', function (e) {
     case 'glass': S.cfg.glass = v === 'off' ? 'off' : 'on'; save(); applyTheme(); var scg = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scg; break;
     case 'export': exportData(); break;
     case 'copydetails': copyDetails(); break;
+    case 'pushon':
+      el.disabled = true; el.textContent = 'Turning on…'; UI.pushMsg = '';
+      pushOn().then(function () { UI.pushMsg = 'Reminders are on. A test notification is on its way.'; }, function (er) {
+        var m = er && er.message;
+        UI.pushMsg = m === 'denied' ? 'Notifications were blocked. You can allow them in the phone’s settings.' : m === 'not_now' ? 'Not turned on: notifications weren’t allowed.' : 'Couldn’t turn reminders on (' + esc(String(m || 'error')) + '). Try again in a moment.';
+        if (m !== 'denied' && m !== 'not_now') logErr('Couldn’t turn reminders on: ' + m);
+      }).then(function () { if (SHEET && SHEET.kind === 'settings') renderSheet(); });
+      break;
+    case 'pushoff': pushOff(); UI.pushMsg = 'Reminders are off on this device.'; renderSheet(); break;
+    case 'pushtest':
+      if (!S.push) break;
+      pushApi('test', { id: S.push.id, token: S.push.token }).then(function (r) { toast(r && r.ok ? 'Test sent. It should arrive in a few seconds.' : 'The test couldn’t be sent. Try turning reminders off and on again.'); }, function () { toast('Couldn’t reach Piggy’s server. Are you online?'); });
+      break;
+    case 'pushbills': if (S.push) { S.push.bills = v; save(); pushSchedule(true); renderSheet(); } break;
+    case 'pushmonth': if (S.push) { S.push.month = v === 'on'; save(); pushSchedule(true); renderSheet(); } break;
     case 'import':
       // restoring replaces everything on this phone, so it takes a second tap (and can be undone right after)
       if (UI.armed !== 'import') { arm('import', el, 'Replace all? Tap again'); break; }
@@ -10240,6 +10364,7 @@ function boot() {
     // ask the browser not to clear Piggy's saved data when the phone runs low on space
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(null, function () {}); } catch (e) {}
     atMidnight();
+    pushSoon();                                   // 2.60: a new day can change which reminders are still to come
     var wantAdd = '';
     try { wantAdd = new URLSearchParams(location.search).get('add') || ''; } catch (e) {}
     if (wantAdd || S.cfg.launchAdd) openSheet('add', newTxDraft(/^i/.test(wantAdd) ? 'i' : 'e'));
@@ -10381,6 +10506,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.60', items: [
+    ['🔔', 'Reminders', 'Piggy can now remind you the day before a bill is due, and on the 1st to look over the month’s budget. Turn them on in Settings → Reminders.'],
+    ['🔒', 'Just the reminder', 'Only the reminders’ words and times go to Piggy’s server. Your sheet, passcode and entries stay on your phone.']
+  ] },
   { v: '2.59', items: [
     ['👓', 'Easier to read', 'Grey text, the Month card and the spending calendar are a touch darker and larger, so everything reads clearly in every colour look.'],
     ['🧭', 'Empty screens help', 'A new month with nothing in it offers to set a budget or add an expense, and a search with no hits says it looked in every month.'],
