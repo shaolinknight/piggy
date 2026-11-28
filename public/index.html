@@ -567,7 +567,9 @@ table.tb tr.tot td{font-weight:700;border-top:2px solid var(--b2)}
 .insrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--b1)}
 .insrow b{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .insrow span{font-weight:700;text-align:right;white-space:nowrap}
-.insrow span.up{color:var(--warn)}.insrow span.down{color:var(--ok)}
+/* 2.59: one colour language everywhere: red = over or late, amber = needs your attention (due, waiting, not saved
+   yet), green = done or under. Spending going up is red here too (it was amber only on this card). */
+.insrow span.up{color:var(--bad)}.insrow span.down{color:var(--ok)}
 .insrow small{grid-column:1/-1;color:var(--t3);font-size:13px}
 .insbar{grid-column:1/-1;display:block;height:5px;border-radius:3px;background:var(--p2);overflow:hidden}
 .insbar em{display:block;height:100%;background:var(--s1);border-radius:3px}
@@ -1189,7 +1191,7 @@ html[data-vt]::view-transition-new(root){animation:vtIn .22s cubic-bezier(.32,.7
 .cgchips{display:flex;flex-wrap:wrap;gap:6px}.cedit2{margin-top:10px;padding:12px;border-radius:var(--r2);background:var(--p2)}.cedit2 .field{margin-bottom:10px}
 .cedit{display:grid;gap:0 12px;grid-template-columns:minmax(0,1fr)}.cpos{display:flex;align-items:center;gap:8px}.cpos .btn{flex:1;min-width:0;padding:0 10px}.cpos>span{flex:0 0 auto;color:var(--t2);font-size:.86rem;min-width:52px;text-align:center}
 .covw{margin-bottom:10px}.covw>b{display:block;font-size:.8rem;color:var(--t2);margin-bottom:6px}.covw>div{display:flex;flex-wrap:wrap;gap:6px}
-.ciline{display:flex;gap:10px;align-items:flex-start;padding:7px 0;line-height:1.4}.ciline+.ciline{border-top:1px solid var(--b1)}.cii{flex:0 0 22px;text-align:center;font-weight:700}.cii.up{color:var(--warn)}.cii.dn{color:var(--ok)}
+.ciline{display:flex;gap:10px;align-items:flex-start;padding:7px 0;line-height:1.4}.ciline+.ciline{border-top:1px solid var(--b1)}.cii{flex:0 0 22px;text-align:center;font-weight:700}.cii.up{color:var(--bad)}.cii.dn{color:var(--ok)}
 button.citem.spl .chev{margin-left:auto;align-self:center;flex:none}button.citem.spl span:not(.chev){flex:1;min-width:0}
 .stepb{flex:none;width:52px;min-width:0;font-size:20px;line-height:1;padding:8px 0}
 .logagain{display:block;margin:2px 0 10px}
