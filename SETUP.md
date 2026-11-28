@@ -16,6 +16,20 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.59
+
+- **Easier to read, in every colour look.** The lightest grey text (dates, small labels) is a shade darker, so all text now clears the accessibility standard (4.5:1) on every tab, in light and dark. The Month card's grey text uses the next shade on its tinted background. The spending calendar's numbers are larger, and its coloured days are lighter tints with dark text (the darkest days keep white on the accent colour).
+- **VoiceOver** now hears which tab you're on ("Month, current page"), which option is picked in switches like Expense / Income or One total / By category, and headings in order.
+- **One colour language:** red means over or late, amber means needs your attention (due, waiting, not saved yet), green means done or under. Spending going up is red everywhere now (two cards used amber).
+- **Empty screens lead somewhere.** A month with no budget and nothing logged offers **Set a budget** and **Add an expense** (instead of a green "$0 ahead"). Trends with nothing logged says so in one line. A search with no hits says "Nothing matches … in any month" (it always searched every month), or, with a month picked, offers **Look in all months**.
+- **Wording:** messages say "sheet script" instead of "Code.gs"; the × on reminders reads "Hide this" to VoiceOver; the icon names "Runway" and "Runway green" are now "Strip" and "Deep green"; "Runway" is no longer offered as a Home Screen name (if it's yours, it stays). Popups close with **Done**, or **Cancel** when they hold something you might not want to keep (New entry and Edit entry said Close).
+- **Calmer pictures.** A soft wash sits over the city and season pictures (white by day, black at night), and the swipe tip in Activity gets a backing, so text and numbers stand out.
+- No sheet script change (still 23; 22 works too).
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-33`)
+
 ## What's new in 2.58
 
 - **Fixed: an edit could save over the entry next to it.** Entries read from the sheet are named after their row, and a new entry at the top of a month (from this phone or another device) moves every row below it down one. If Piggy picked up the sheet's newer copy while an entry was open for editing, Save could land on the entry that had moved into that row: the edited entry then appeared twice on the sheet (before and after) and its neighbour was overwritten. Entries now keep their name across refreshes, so an edit, a delete or an Undo always lands on the entry you opened. This affected 2.57 and earlier too, on the phone and the computer.

@@ -16,7 +16,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - JS in one inline `<script>` (~638 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.58'` sits near line 1513. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.59'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -92,6 +92,8 @@ Confirm these against the repo the first time you open it, and update this secti
   - No CSS `linear()` spring easing; it janks on iOS Safari.
   - Everything respects `prefers-reduced-motion`: the `REDUCED` flag (it updates live) plus the `@media (prefers-reduced-motion: reduce)` block, which swaps movement for fades rather than removing feedback.
 - **Inputs are at least 16px,** or iOS zooms in. Tap targets are at least 44px.
+- **Text contrast is at least 4.5:1** in every palette, light and dark (2.59). `tests/specs/clarity.spec.js` measures every text on every tab with `tests/support/contrast.js`; a new colour or tint must pass it. Colours mean one thing each: red = over or late, amber = needs attention, green = done or under.
+- **Segmented controls** (`.seg`) are `role="group"` with `aria-pressed` on each button; only real tabs use `role="tablist"`/`role="tab"`. Exit words: **Done**, or **Cancel** for a popup holding something you might not keep.
 - **Destructive actions** get two-step confirms (`arm`) and an Undo toast.
 - **User-facing words are plain and friendly,** with no jargon. Every release:
   - adds an entry at the top of `NEWS` in `index.html` (the "What's new" popup after an update);
