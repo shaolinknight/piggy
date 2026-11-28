@@ -122,6 +122,10 @@ main{padding:0 16px 72px}
 .bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--t3);border-radius:1px}
 .l2{font-size:13px;color:var(--t3);margin-top:3px}
 .empty{color:var(--t2);text-align:center;padding:28px 12px}
+.card.empty b{display:block;color:var(--t1);font-size:17px;margin-bottom:6px}
+.card.empty>span{display:block;max-width:34ch;margin:0 auto}
+.card.empty .linkbtn{display:inline-block;margin-top:6px}
+.mempty .btns{margin-top:16px}
 .empty b{display:block;color:var(--t1);margin-bottom:4px}
 .banner{display:flex;gap:10px;align-items:center;background:var(--acd);color:var(--t1);border-radius:var(--r2);padding:10px 12px;font-size:13px;margin-bottom:12px}
 .banner button{margin-left:auto;font-weight:600;color:var(--ac);white-space:nowrap}
@@ -3134,6 +3138,10 @@ function viewMonth() {
   var left = bt.spend - s.spentB;
   var pct = bt.spend > 0 ? s.spentB / bt.spend : 0;
   var h = demoBanner() + seedBanner();
+  // 2.59: a month with no budget and nothing logged leads somewhere, instead of a green "$0 left" and "$0 ahead"
+  if (!S.demo && key >= cur && !bt.spend && !bt.save && !s.n) return h + '<section class="card empty mempty"><b>Nothing in ' + MONTHS[m] + ' yet</b>' +
+    '<span>Give the month a budget, or just log what you spend and Piggy keeps count.</span>' +
+    '<div class="btns"><button class="btn" data-act="goplan" data-v="' + key + '">Set a budget</button><button class="btn pri" data-act="add">Add an expense</button></div></section>';
 
   if (wide) {
     h += '<div class="dhead mbar"><button data-act="mprev" aria-label="Previous month"' + (key <= r.lo ? ' disabled' : '') + '>' + svgChevron(true) + '</button>' +
@@ -3605,7 +3613,9 @@ function qdockMove(top) {
 function txListHtml() {
   var list = filteredTx();
   var sum = activitySummary(list);
-  if (!list.length) return sum + '<div class="card empty"><b>No entries' + (UI.q ? ' match “' + esc(UI.q) + '”' : UI.am !== '' ? ' that month' : '') + '</b>' + (UI.q || UI.am !== '' ? 'Try another month or word.' : 'Tap + to log one.') + '</div>';
+  // 2.59: say what was searched, and offer the next step that can actually help (search already covers every month)
+  if (!list.length) return sum + '<div class="card empty"><b>' + (UI.q && UI.am === '' ? 'Nothing matches “' + esc(UI.q) + '” in any month' : 'No entries' + (UI.q ? ' match “' + esc(UI.q) + '”' : '') + (UI.am !== '' ? ' in ' + MONTHS[ymM(+UI.am)] : '')) + '</b>' +
+    (UI.am !== '' ? '<button class="linkbtn" data-act="amonth" data-v="">Look in all months</button>' : UI.q ? 'Try another word, or part of one.' : 'Tap + to log one.') + '</div>';
   var h = sum, curKey = null, open = false, grp = false, shown = 0, flat = flatSort(), cnt = {}, wide = isWide();
   list.forEach(function (x) { var kk = ymKey(x.y, x.m); cnt[kk] = (cnt[kk] || 0) + 1; });
   if (wide) h += tableHeadHtml();
@@ -6740,6 +6750,9 @@ function iconPickerHtml() {
 
 function viewTrends() {
   var h = demoBanner();
+  // 2.59: nothing logged yet: one line, not an empty calendar and blank charts
+  if (!S.demo && !allTx().some(function (t) { return t.k === 'e'; })) return h + (isWide() ? '<div class="dhead thd"><h1 class="dtitle">Trends</h1></div>' : '') +
+    '<section class="card empty"><b>Trends fill in as you log</b><span>After a few weeks of spending you’ll see where it goes, how it changes and how months compare.</span></section>';
   if (UI.trend === 'trips') UI.trend = 'overview';
   if (['overview', 'compare'].indexOf(UI.trend) < 0) { UI.period = UI.trend === 'insights' ? 'month' : (UI.trend || 'month'); UI.trend = 'overview'; }
   var cmpEntry = '<button class="card bline cmpentry" data-act="trend" data-v="compare"><span><b>Compare months</b><small>Any two months or years, side by side</small></span><i class="chev rt"></i></button>';
