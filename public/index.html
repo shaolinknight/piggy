@@ -1455,8 +1455,13 @@ body.padon main{padding-bottom:340px}
 /* ===================== 2.55: a picture behind the app, and frosted glass =====================
    Settings → Appearance → Background. The picture is a fixed layer behind everything, so it stays put while you
    scroll. Each has a day and a night version, following Light / dark. Pictures load only once picked. */
-html[data-bg]::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--sc)}
+/* 2.59: calmer pictures: a soft, neutral wash over the picture and what falls across it (white by day, black at night,
+   so the picture keeps its own colours), and a plate behind text that sits straight on the picture */
+html[data-bg]{--wash:rgba(255,255,255,.3)}
+html[data-bg][data-tone=dark]{--wash:rgba(0,0,0,.28)}
+html[data-bg]::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--wash),var(--wash)),var(--sc)}
 html[data-bg] body,html[data-bg] .top{background:transparent}
+html[data-bg] .swtip{background:color-mix(in srgb,var(--p1) 72%,transparent);border-radius:12px;padding:8px 12px}
 /* bars that covered what scrolled under them with the page colour: see-through over the picture */
 html[data-bg] .mgrp>.mhead{background:transparent}
 html[data-bg] .thead{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px)}
