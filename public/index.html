@@ -2423,7 +2423,7 @@ function statusSheetHtml() {
       var d = o.tx ? (o.op === 'delete' ? 'Delete ' : o.op === 'update' ? 'Change ' : 'Add ') + esc(o.tx.v || o.tx.c || '') + ' ' + money(o.tx.a, true) : o.op === 'delete' ? 'Delete an entry' : ({ budgets: 'Budget changes', budget: 'Budget change', trip: 'Trip', recur: 'Recurring bill', goal: 'Savings goal', prefs: 'Settings', regroup: 'Category group', tag: 'Trip tags' })[o.op] || o.op;
       return '<div class="strow"><span>' + d + '</span></div>'; }).join('') + (n > 6 ? '<div class="strow"><span>+ ' + (n - 6) + ' more</span></div>' : '') + '</div>';
   }
-  if (v && v < 16) h += '<div class="hint" style="margin-top:10px">Version 16 keeps bills that repeat every few weeks, months or years. Paste the newest Code.gs, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy.</div>';
+  if (v && v < 16) h += '<div class="hint" style="margin-top:10px">Version 16 keeps bills that repeat every few weeks, months or years. Paste the newest sheet script, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy.</div>';
   h += '<button class="btn pri" style="width:100%;margin-top:14px" data-act="syncnow" id="st_sync"' + (SYNCING ? ' disabled' : '') + '>' + (SYNCING ? 'Syncing…' : 'Sync now') + '</button>';
   // 2.57: what went wrong lately, newest first, and a way to hand it on
   var log = (S.errlog || []).slice(-8).reverse();
@@ -3051,7 +3051,7 @@ function attnHtml(key) {
     return '<div class="ai' + (x.tone ? ' ' + x.tone : '') + '" data-ai="' + x.id + '"><span class="aico" aria-hidden="true">' + x.ico + '</span>' +
       '<button class="aimain" data-act="' + x.act + '"' + dv + dk + '><b>' + x.t + '</b><small>' + x.sub + '</small></button>' +
       '<button class="aigo" data-act="' + x.act + '"' + dv + dk + '>' + x.go + '</button>' +
-      '<button class="aix" data-act="attnx" data-v="' + x.id + '" data-s="' + esc(x.sig || '') + '" aria-label="Put away">×</button></div>';
+      '<button class="aix" data-act="attnx" data-v="' + x.id + '" data-s="' + esc(x.sig || '') + '" aria-label="Hide this">×</button></div>';
   }).join('');
   if (it.length > 1) h += '<button class="aimore" data-act="attnmore">' + (UI.attnAll ? 'Show less' : '+' + (it.length - 1) + ' more') + '</button>';
   return h + '</section>';
@@ -3484,7 +3484,7 @@ function ajumpMonths() {
   return Object.keys(cnt).map(Number).sort(function (a, b) { return b - a; }).map(function (k) { return [k, cnt[k]]; });
 }
 function ajumpHtml(cur) {
-  var ms = ajumpMonths(), h = '<div class="shead"><h2>Jump to a month</h2><button data-act="close">Close</button></div>', y = null;
+  var ms = ajumpMonths(), h = '<div class="shead"><h2>Jump to a month</h2><button data-act="close">Cancel</button></div>', y = null;
   if (UI.q || UI.fk !== 'all') h += '<div class="hint" style="margin:-4px 0 10px">Months with entries that match what you’re looking at.</div>';
   ms.forEach(function (x) {
     var yy = ymY(x[0]);
@@ -4482,7 +4482,7 @@ function lastMonthHtml(cur) {
 }
 function headsUpHtml() {
   var cur = nowYM(), it = headsUpItems(), tot = it.reduce(function (a, x) { return a + (x.a || 0); }, 0), rv = reviewDue(), lm = (S.recapShown || 0) === cur ? lastMonthHtml(cur) : '';
-  var h = '<div class="shead"><h2>' + (rv ? 'Welcome to ' + MONTHS[ymM(cur)] : 'Heads up for ' + MONTHS[ymM(cur)]) + '</h2><button data-act="close">' + (rv ? 'Later' : 'Got it') + '</button></div>';
+  var h = '<div class="shead"><h2>' + (rv ? 'Welcome to ' + MONTHS[ymM(cur)] : 'Heads up for ' + MONTHS[ymM(cur)]) + '</h2><button data-act="close">' + (rv ? 'Later' : 'Done') + '</button></div>';
   if (rv) {
     h += '<div class="sub" style="margin:-6px 0 12px">A new month — here’s how the last one went, then a quick look at this one’s plan.</div>' + lm + budgetReviewHtml(cur);
     if (it.length) h += '<div class="flabel" style="margin:14px 2px 6px">Heads up for ' + MONTHS[ymM(cur)] + (tot ? ' · about ' + money(tot) + ' extra' : '') + '</div>';
@@ -4829,7 +4829,7 @@ function bchgHtml(v) {
     '<div class="l2" style="margin-top:4px">' + (x.inc ? 'Income · ' : '') + 'starts ' + when + (x.back ? ' · only for ' + MONTHS[ymM(x.k)] + ', back to ' + money(x.back.a) + ' after' : '') + '</div></section>';
   h += '<div class="sub" style="margin:4px 2px 12px">It hasn’t started yet. Cancelling it ' +
     (x.hadBefore ? 'keeps ' + esc(x.c) + ' at <b>' + money(x.wa) + '</b>, what it is now.' : 'takes ' + esc(x.c) + ' back out of the budget.') + ' You can undo right after.</div>';
-  if (!S.demo && S.cfg.url && (S.scriptV || 0) < 14) h += '<div class="banner warnb" style="margin-bottom:12px"><span>Update the script in your sheet (Code.gs version 14) to cancel changes.</span></div>';
+  if (!S.demo && S.cfg.url && (S.scriptV || 0) < 14) h += '<div class="banner warnb" style="margin-bottom:12px"><span>Update the script in your sheet (script version 14) to cancel changes.</span></div>';
   h += '<div class="btns"><button class="btn danger" data-act="bchgcancel" data-v="' + esc(v) + '" id="bc_cancel"' + (!S.demo && S.cfg.url && (S.scriptV || 0) < 14 ? ' disabled' : '') + '>Cancel this change</button><button class="btn pri" data-act="close">Keep it</button></div>';
   return h;
 }
@@ -5357,7 +5357,7 @@ function savePlan(mode) {
   var P = planState(), list = [];
   var needsV5 = mode === 'month' || mode === 'year' || Object.keys(P.vals).some(function (c) { return P.vals[c].rm; });
   if (needsV5 && sheetOld(5)) {
-    toast('Update the script in your sheet first (Code.gs version 5) — it’s needed for this kind of save.');
+    toast('Update the script in your sheet first (script version 5) — it’s needed for this kind of save.');
     return;
   }
   Object.keys(P.vals).forEach(function (c) {
@@ -6551,7 +6551,7 @@ var ICONS = {
       '<rect x="77" y="72" width="26" height="72" rx="6" fill="' + fg + '" opacity=".78"/>' +
       '<rect x="116" y="44" width="26" height="100" rx="6" fill="' + fg + '"/>' +
       '<circle cx="129" cy="30" r="9" fill="' + ac + '"/>'; } },
-  strip: { name: 'Runway', svg: function (bg, fg, ac) {
+  strip: { name: 'Strip', svg: function (bg, fg, ac) {
     return '<rect width="180" height="180" fill="' + bg + '"/>' +
       '<path d="M70 36 L110 36 L148 150 L32 150 Z" fill="#000" opacity=".22"/>' +
       '<g fill="' + fg + '">' + [[86, 46, 8, 14], [85, 70, 10, 18], [84, 98, 12, 22], [83, 128, 14, 22]].map(function (r) { return '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" rx="2"/>'; }).join('') + '</g>' +
@@ -6674,7 +6674,7 @@ var ICONS = {
       '<circle cx="56" cy="146" r="6" fill="' + fg + '"/><circle cx="124" cy="146" r="6" fill="' + fg + '"/>'; } }
 };
 var ICON_COLORS = {
-  app: { name: 'Runway green', bg: '#0f6b5c', fg: '#fbf7ef', ac: '#e0a93b' },
+  app: { name: 'Deep green', bg: '#0f6b5c', fg: '#fbf7ef', ac: '#e0a93b' },
   theme: { name: 'Match my color' },
   night: { name: 'Night', bg: '#1b1d22', fg: '#f2f0ea', ac: '#e0a93b' },
   paper: { name: 'Paper', bg: '#f4efe4', fg: '#1f2a2a', ac: '#d0602f' },
@@ -6686,7 +6686,7 @@ var ICON_COLORS = {
   ink: { name: 'Ink', bg: '#ffffff', fg: '#111111', ac: '#d9302c' }
 };
 // What the Home Screen calls the app (set before adding it). The app keeps working the same.
-var APP_NAMES = ['Runway', 'Budget', 'Pocket', 'Stash', 'Nest Egg', 'Tally', 'Ledger', 'Cashflow', 'Allowance', 'Piggy', 'Penny', 'Spend', 'Wallet', 'Money'];
+var APP_NAMES = ['Piggy', 'Budget', 'Pocket', 'Stash', 'Nest Egg', 'Tally', 'Ledger', 'Cashflow', 'Allowance', 'Penny', 'Spend', 'Wallet', 'Money'];   // 2.59: the app's old name is no longer offered (it still shows if it's yours)
 function appName() { return (S.cfg.appname || 'Piggy').slice(0, 14); }
 function applyAppName() {
   var n = appName();
@@ -7329,10 +7329,10 @@ function renderSheet() {
   if (!SHEET) return;
   var h = '<div class="grab"></div>';
   if (SHEET.kind === 'add') {
-    h += '<div class="shead"><h2>New entry</h2><button data-act="close">Close</button></div>' + txForm(SHEET.arg, true);
+    h += '<div class="shead"><h2>New entry</h2><button data-act="close">Cancel</button></div>' + txForm(SHEET.arg, true);
   } else if (SHEET.kind === 'edit') {
     var et = findTx(SHEET.arg);
-    h += '<div class="shead"><h2>Edit entry</h2><button data-act="close">Close</button></div>' + (et ? txForm(et, false) : '<div class="hint">This entry is gone.</div>');
+    h += '<div class="shead"><h2>Edit entry</h2><button data-act="close">Cancel</button></div>' + (et ? txForm(et, false) : '<div class="hint">This entry is gone.</div>');
   } else if (SHEET.kind === 'welcome') {
     h += welcomeHtml();
   } else if (SHEET.kind === 'starter') {
@@ -8090,7 +8090,7 @@ function submitForm() {
   if (isNew && !v.d) { err.textContent = 'Pick a date.'; err.style.color = 'var(--bad)'; return; }
   if (v.ow && (v.a < 0 || v.ow > v.a + 0.005)) { err.textContent = 'What others owe can’t be more than the purchase.'; err.style.color = 'var(--bad)'; return; }
   if (v.ow && UI.split && isNew) { err.textContent = 'Use either “split across categories” or “someone owes me” on one purchase, not both.'; err.style.color = 'var(--bad)'; return; }
-  if ((v.fs || v.ow) && sheetOld(13)) { err.textContent = 'Update the script in your sheet (Code.gs version 13) to use “paid with savings” or “owed”.'; err.style.color = 'var(--bad)'; return; }
+  if ((v.fs || v.ow) && sheetOld(13)) { err.textContent = 'Update the script in your sheet (script version 13) to use “paid with savings” or “owed”.'; err.style.color = 'var(--bad)'; return; }
   if (v.k === 'e' && UI.spread) {
     if (v.a < 0) { err.textContent = 'A refund can’t be spread.'; err.style.color = 'var(--bad)'; return; }
     if (v.ow) { err.textContent = 'Use either “spread over months” or “someone owes me” on one purchase, not both.'; err.style.color = 'var(--bad)'; return; }
@@ -8557,7 +8557,7 @@ function sync(full) {
         var e = (res && res.error) || 'unknown';
         if (e === 'unknown_action') {
           S.outbox.shift(); dropped = true; logErr('The sheet didn’t know “' + op.op + '” (script out of date); skipped');
-          toast('Your sheet\u2019s script is out of date — paste the new Code.gs and deploy a new version.');
+          toast('Your sheet\u2019s script is out of date — paste the new sheet script and deploy a new version.');
           save();
           return next();
         }
@@ -8592,7 +8592,7 @@ function sync(full) {
       applyPull(data);
       S.pullSig = data._sig || ''; S.pullStamp = data.stamp || ''; S.pullFull = Date.now();
     }
-    S.syncErr = (data.v || 1) < 6 ? 'Your sheet has an older connector. Paste the new Code.gs and deploy a new version (see setup) for trips, trip budgets, budget updates and the timezone fix.' : '';
+    S.syncErr = (data.v || 1) < 6 ? 'Your sheet has an older connector. Paste the new sheet script and deploy a new version (see setup) for trips, trip budgets, budget updates and the timezone fix.' : '';
     S.lastSync = Date.now();
     save();
     SYNCING = false;
@@ -9130,7 +9130,7 @@ document.addEventListener('click', function (e) {
     case 'pkeep':
       var PK = planState(), ky = ymY(PK.key);
       if (S.demo || localMode()) { toast('Connect your sheet to save a ' + ky + ' budget tab.'); break; }
-      if (sheetOld(10)) { toast('Update the script in your sheet first (Code.gs version 10).'); break; }
+      if (sheetOld(10)) { toast('Update the script in your sheet first (script version 10).'); break; }
       S.outbox = S.outbox.filter(function (op) { return !(op.op === 'yeartab' && op.y === ky); });
       S.outbox.push({ oid: nid('o'), op: 'yeartab', y: ky });
       PK.step = 'home'; UI.popen = {}; save(); render(); window.scrollTo(0, 0);
@@ -9415,13 +9415,13 @@ document.addEventListener('click', function (e) {
     case 'psconfirm': lock('plan', function () { savePlan(planState().mode === 'fix' ? 'fix' : (UI.pscope || 'from')); }); break;
     case 'rebuild':
       if (S.demo || localMode()) { toast('Connect your sheet first.'); break; }
-      if ((S.scriptV || 0) < 5) { toast('Update the script in your sheet first (Code.gs version 5).'); break; }
+      if ((S.scriptV || 0) < 5) { toast('Update the script in your sheet first (script version 5).'); break; }
       if (!S.outbox.some(function (o) { return o.op === 'rebuild'; })) S.outbox.push({ oid: nid('o'), op: 'rebuild' });
       save(); toast('Re-reading your budget tabs\u2026'); flushSoon();
       break;
     case 'retireprev':
     case 'retireapply':
-      if ((S.scriptV || 0) < 8) { toast('Update the script in your sheet first (Code.gs version 8).'); break; }
+      if ((S.scriptV || 0) < 8) { toast('Update the script in your sheet first (script version 8).'); break; }
       if (act === 'retireapply' && UI.armed !== 'rtapply') { arm('rtapply', el, 'Sure? Tap again'); break; }
       UI.armed = null; el.disabled = true; el.textContent = act === 'retireapply' ? 'Updating…' : 'Checking…';
       api({ action: 'retiretrip', apply: act === 'retireapply' }).then(function (res) {
@@ -9432,7 +9432,7 @@ document.addEventListener('click', function (e) {
       break;
     case 'spendprev':
     case 'spendapply':
-      if ((S.scriptV || 0) < 7) { toast('Update the script in your sheet first (Code.gs version 7).'); break; }
+      if ((S.scriptV || 0) < 7) { toast('Update the script in your sheet first (script version 7).'); break; }
       if (act === 'spendapply' && UI.armed !== 'spapply') { arm('spapply', el, 'Sure? Tap again'); break; }
       UI.armed = null; el.disabled = true; el.textContent = act === 'spendapply' ? 'Updating…' : 'Checking…';
       api({ action: 'spendtrips', apply: act === 'spendapply' }).then(function (res) {
@@ -9531,7 +9531,7 @@ document.addEventListener('click', function (e) {
           (res && res.error === 'no_tab' ? 'There’s no tab called “' + esc(UI.svTab) + '”.' : 'Couldn’t build it: ' + esc((res && res.error) || 'no answer'));
         if (SHEET && SHEET.kind === 'settings') renderSheet();
       }).catch(function (er) {
-        UI.svMsg = er && er.message === 'old' ? 'Your sheet is still running script version ' + er.v + '. After pasting the new Code.gs you need to publish it: in Apps Script tap <b>Deploy → Manage deployments → ✏️ (edit) → Version: New version → Deploy</b>. Saving alone isn’t enough.'
+        UI.svMsg = er && er.message === 'old' ? 'Your sheet is still running script version ' + er.v + '. After pasting the new sheet script you need to publish it: in Apps Script tap <b>Deploy → Manage deployments → ✏️ (edit) → Version: New version → Deploy</b>. Saving alone isn’t enough.'
           : er && er.message === 'timeout' ? 'Your sheet took too long to answer. It may still finish — look at the tab in a minute, then try again if it didn’t change.'
           : 'Couldn’t reach your sheet: ' + esc(errText(er));
         if (SHEET && SHEET.kind === 'settings') renderSheet();
@@ -9968,7 +9968,7 @@ document.addEventListener('click', function (e) {
       save(); applyTheme(); var sc4 = $('sheet').scrollTop; renderSheet(); render(); $('sheet').scrollTop = sc4;
       toast('Mixed up: ' + PALETTES[S.cfg.pal].name + ' · ' + STYLES[S.cfg.style].name);
       break;
-    case 'icon': S.cfg.icon = v; save(); applyIcon(); var sct = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = sct; toast('Icon picked — re-add Runway to your Home Screen to see it'); break;
+    case 'icon': S.cfg.icon = v; save(); applyIcon(); var sct = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = sct; toast('Icon picked — add ' + (S.cfg.appname || 'Piggy') + ' to your Home Screen again to see it'); break;
     case 'iconlink':
       var u = location.href.split('?')[0].split('#')[0] + '?icon=' + encodeURIComponent(S.cfg.icon || 'piggy') + '&color=' + encodeURIComponent(S.cfg.iconc || 'gold') + '&name=' + encodeURIComponent(appName());
       var done2 = function () { toast('Link copied — paste it into Safari, then Add to Home Screen'); };
