@@ -7,7 +7,8 @@
     "test": "node script/pull-cache.test.js && node script/safety.test.js && playwright test",
     "perf": "node perf/run.js",
     "perf:quick": "node perf/run.js --runs 1",
-    "test:script": "node script/pull-cache.test.js && node script/safety.test.js"
+    "test:script": "node script/pull-cache.test.js && node script/safety.test.js",
+    "test:worker": "node worker/push.test.js"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

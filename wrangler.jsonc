@@ -1,7 +1,14 @@
 {
   "name": "piggy",
   "compatibility_date": "2026-10-01",
-  "assets": { "directory": "./public" },
-  // branch builds run `wrangler preview`, which needs this block; Piggy has no bindings or secrets, so it stays empty
-  "previews": {}
+  // 2.60: one small Worker for reminders (Web Push). Only /api/* reaches it; every other request is served straight
+  // from ./public as before.
+  "main": "worker/index.js",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // where the reminders and this site's push key live: one Durable Object (SQLite storage, on the free plan)
+  "durable_objects": { "bindings": [{ "name": "PUSH", "class_name": "PushHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushHub"] }],
+  // branch builds run `wrangler preview`, which doesn't inherit the settings above: each preview gets its own hub
+  // (Cloudflare makes a separate Durable Object namespace per preview), so trying a preview never touches the live one
+  "previews": { "durable_objects": { "bindings": [{ "name": "PUSH", "class_name": "PushHub" }] } }
 }
