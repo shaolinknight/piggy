@@ -239,7 +239,7 @@ main{padding:0 16px 72px}
 .hint{font-size:13px;color:var(--t3);margin-top:4px}
 /* sheet */
 /* 2.31: more color — a two-tone top card and a color for each budget group */
-.card.hero{background:linear-gradient(135deg,var(--ha,var(--p1)) 0%,var(--hb,var(--p1)) 100%);--p2:var(--hp,var(--p2))}
+.card.hero{background:linear-gradient(135deg,var(--ha,var(--p1)) 0%,var(--hb,var(--p1)) 100%);--p2:var(--hp,var(--p2));--t3:var(--t2)}   /* 2.59: the lightest grey is too faint on the tinted card (4.1:1); it uses the next one (5.1:1+) */
 .mgroup{--gc:var(--ac)}
 .mgroup[data-g=bills]{--gc:var(--gb,var(--ac))}.mgroup[data-g=give]{--gc:var(--gg,var(--ac))}.mgroup[data-g=daily]{--gc:var(--gd,var(--ac))}
 .mgroup[data-g=out]{--gc:var(--go,var(--ac))}.mgroup[data-g=once]{--gc:var(--gn,var(--ac))}.mgroup[data-g=save]{--gc:var(--gs,var(--ac))}
@@ -728,15 +728,16 @@ body.on-plan main{padding-bottom:190px}
   content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .aimore,.hdet{min-height:44px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cdow{font-style:normal;text-align:center;font-size:11px;font-weight:700;color:var(--t3);padding-bottom:2px}
-.cday{aspect-ratio:1;border-radius:8px;background:var(--p2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--t2);min-width:0;min-height:0;overflow:hidden;line-height:1.1;padding:0;box-sizing:border-box;font-weight:500}
+.cdow{font-style:normal;text-align:center;font-size:12px;font-weight:700;color:var(--t3);padding-bottom:2px}
+.cday{aspect-ratio:1;border-radius:8px;background:var(--p2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--t2);min-width:0;min-height:0;overflow:hidden;line-height:1.1;padding:0;box-sizing:border-box;font-weight:500}
 .cday{position:relative}
 .cday span{line-height:1;font-variant-numeric:tabular-nums}
-.cday small{position:absolute;left:2px;right:2px;bottom:12%;text-align:center;font-size:9px;font-weight:700;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
+.cday small{position:absolute;left:2px;right:2px;bottom:12%;text-align:center;font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
 .cday:has(small) span{transform:translateY(-4px)}
-.cday.cl1{background:color-mix(in srgb,var(--ac) 22%,var(--p2))}
-.cday.cl2{background:color-mix(in srgb,var(--ac) 45%,var(--p2));color:var(--t1)}
-.cday.cl3{background:color-mix(in srgb,var(--ac) 70%,var(--p2));color:var(--bf)}
+/* 2.59: tints chosen so the day and its amount stay readable (4.5:1 or more) in every colour look, light and dark */
+.cday.cl1{background:color-mix(in srgb,var(--ac) 14%,var(--p2));color:var(--t1)}
+.cday.cl2{background:color-mix(in srgb,var(--ac) 26%,var(--p2));color:var(--t1)}
+.cday.cl3{background:color-mix(in srgb,var(--ac) 35%,var(--p2));color:var(--t1);font-weight:600}
 .cday.cl4{background:var(--ac);color:var(--bf)}
 .cday.ctoday{box-shadow:inset 0 0 0 2px var(--ac)}
 .cday.ctoday.cl3,.cday.ctoday.cl4{box-shadow:inset 0 0 0 2px var(--bf)}
@@ -1531,40 +1532,40 @@ var INCOME_CATS = ['paychecks', 'freelance', 'other'];
 // gd daily living, go going out, gn one-time, gs savings). Every text color clears 4.5:1 on the surfaces it sits on, in light and dark.
 var PALETTES = {
   ember: { name: 'Ember',
-    light: { bg:'#f6e9e7',p1:'#fdfbfb',p2:'#efe1df',b1:'#e2d7d5',b2:'#cabcba',t1:'#231715',t2:'#614f4c',t3:'#766360',ac:'#b3261e',acd:'#f4d9d7',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#d94a2b',s2:'#b6811b',s3:'#3f6e8c',ha:'#ffd9cc',hb:'#ffe9b8',gb:'#3f6e8c',gg:'#a8326e',gd:'#c4512b',go:'#b6811b',gn:'#7a4fb0',gs:'#3c8a4e' },
+    light: { bg:'#f6e9e7',p1:'#fdfbfb',p2:'#efe1df',b1:'#e2d7d5',b2:'#cabcba',t1:'#231715',t2:'#614f4c',t3:'#72605d',ac:'#b3261e',acd:'#f4d9d7',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#d94a2b',s2:'#b6811b',s3:'#3f6e8c',ha:'#ffd9cc',hb:'#ffe9b8',gb:'#3f6e8c',gg:'#a8326e',gd:'#c4512b',go:'#b6811b',gn:'#7a4fb0',gs:'#3c8a4e' },
     dark:  { bg:'#1b0e0b',p1:'#261512',p2:'#321e1b',b1:'#392623',b2:'#4d3835',t1:'#f1ebea',t2:'#cdbebc',t3:'#ac9c9a',ac:'#f17b74',acd:'#47211f',bf:'#210908',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#e06b52',s2:'#e5b14d',s3:'#72a2c0',ha:'#48281e',hb:'#3e341d',gb:'#79a6c3',gg:'#d36a9f',gd:'#dc7f60',go:'#e6b556',gn:'#9a79c3',gs:'#78c48a' } },
   harvest: { name: 'Autumn Harvest',
-    light: { bg:'#f7eee6',p1:'#fdfcfb',p2:'#f0e7dd',b1:'#e3dbd4',b2:'#cbc2b8',t1:'#231c15',t2:'#61574c',t3:'#73685e',ac:'#a3461a',acd:'#f4e0d7',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#c8621f',s2:'#7d3c78',s3:'#5f7a1f',ha:'#fbd9b8',hb:'#ecd5ea',gb:'#7d3c78',gg:'#b23c52',gd:'#5f7a1f',go:'#c8621f',gn:'#b8860b',gs:'#2f7a6b' },
+    light: { bg:'#f7eee6',p1:'#fdfcfb',p2:'#f0e7dd',b1:'#e3dbd4',b2:'#cbc2b8',t1:'#231c15',t2:'#61574c',t3:'#70655b',ac:'#a3461a',acd:'#f4e0d7',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#c8621f',s2:'#7d3c78',s3:'#5f7a1f',ha:'#fbd9b8',hb:'#ecd5ea',gb:'#7d3c78',gg:'#b23c52',gd:'#5f7a1f',go:'#c8621f',gn:'#b8860b',gs:'#2f7a6b' },
     dark:  { bg:'#1c130b',p1:'#261c12',p2:'#32261b',b1:'#3b2e21',b2:'#4f4133',t1:'#f1edea',t2:'#cdc4bc',t3:'#aca39a',ac:'#f29c73',acd:'#472c1f',bf:'#211008',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#e48a4e',s2:'#bd75b7',s3:'#b2d65c',ha:'#48331e',hb:'#3e1d3c',gb:'#c07cbb',gg:'#ce6e80',gd:'#b6d864',go:'#e58f57',gn:'#f4c248',gs:'#73c9b8' } },
   golden: { name: 'Golden Hour',
-    light: { bg:'#f9f3e4',p1:'#fefdfa',p2:'#f3ecdb',b1:'#e5e0d2',b2:'#cec8b5',t1:'#231f15',t2:'#615c4c',t3:'#736d5e',ac:'#8a5a00',acd:'#f4ead7',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#c38600',s2:'#2f6fb0',s3:'#c0504d',ha:'#ffe7a8',hb:'#d6e6fa',gb:'#2f6fb0',gg:'#c0504d',gd:'#3d8a5a',go:'#ca8000',gn:'#8a5cc0',gs:'#1f8a8a' },
+    light: { bg:'#f9f3e4',p1:'#fefdfa',p2:'#f3ecdb',b1:'#e5e0d2',b2:'#cec8b5',t1:'#231f15',t2:'#615c4c',t3:'#6e695a',ac:'#8a5a00',acd:'#f4ead7',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#c38600',s2:'#2f6fb0',s3:'#c0504d',ha:'#ffe7a8',hb:'#d6e6fa',gb:'#2f6fb0',gg:'#c0504d',gd:'#3d8a5a',go:'#ca8000',gn:'#8a5cc0',gs:'#1f8a8a' },
     dark:  { bg:'#1c170b',p1:'#262112',p2:'#322c1b',b1:'#3e361d',b2:'#53492f',t1:'#f1efea',t2:'#cdc8bc',t3:'#aca79a',ac:'#f7c76e',acd:'#47391f',bf:'#211808',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#ffc033',s2:'#5e99d4',s3:'#ca6b68',ha:'#483d1e',hb:'#1d2c3e',gb:'#669ed6',gg:'#cc7270',gd:'#79c495',go:'#ffb83d',gn:'#9b73c9',gs:'#61dbdb' } },
   spring: { name: 'Spring Meadow',
-    light: { bg:'#edf5e7',p1:'#fcfdfb',p2:'#e6eedf',b1:'#dae1d5',b2:'#c1caba',t1:'#1b2315',t2:'#55614c',t3:'#64705b',ac:'#39761d',acd:'#e0f4d7',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#5aa02c',s2:'#e0558c',s3:'#b78900',ha:'#dff3c8',hb:'#ffdbe8',gb:'#2f7fc0',gg:'#d84f8a',gd:'#4c9a2a',go:'#bf8400',gn:'#8a5cc8',gs:'#1f8a7a' },
+    light: { bg:'#edf5e7',p1:'#fcfdfb',p2:'#e6eedf',b1:'#dae1d5',b2:'#c1caba',t1:'#1b2315',t2:'#55614c',t3:'#616d58',ac:'#39761d',acd:'#e0f4d7',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#5aa02c',s2:'#e0558c',s3:'#b78900',ha:'#dff3c8',hb:'#ffdbe8',gb:'#2f7fc0',gg:'#d84f8a',gd:'#4c9a2a',go:'#bf8400',gn:'#8a5cc8',gs:'#1f8a7a' },
     dark:  { bg:'#121a0c',p1:'#1b2513',p2:'#24311c',b1:'#2c3824',b2:'#3f4c36',t1:'#edf1ea',t2:'#c3cdbc',t3:'#a2ac9a',ac:'#9fe87d',acd:'#2b471f',bf:'#102108',ok:'#7bc47f',bad:'#ff938a',warn:'#f0b35a',s1:'#8dd35f',s2:'#e0528a',s3:'#ffcc33',ha:'#34481e',hb:'#3e1d29',gb:'#63a4d9',gg:'#dc6096',gd:'#88d567',go:'#ffc33d',gn:'#976ece',gs:'#61dbc9' } },
   forest: { name: 'Deep Forest',
-    light: { bg:'#eaf3ee',p1:'#fbfdfc',p2:'#e2ece6',b1:'#d7dfdb',b2:'#bdc7c1',t1:'#15231b',t2:'#4c6155',t3:'#5b7064',ac:'#1d5e3a',acd:'#d7f4e4',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#2e8a52',s2:'#b07a1e',s3:'#6b4a2e',ha:'#cfe8d6',hb:'#efe0c4',gb:'#2f6f9a',gg:'#9a4a6e',gd:'#2e8a52',go:'#c47a1e',gn:'#6b4a2e',gs:'#4f7f2a' },
+    light: { bg:'#eaf3ee',p1:'#fbfdfc',p2:'#e2ece6',b1:'#d7dfdb',b2:'#bdc7c1',t1:'#15231b',t2:'#4c6155',t3:'#586d61',ac:'#1d5e3a',acd:'#d7f4e4',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#2e8a52',s2:'#b07a1e',s3:'#6b4a2e',ha:'#cfe8d6',hb:'#efe0c4',gb:'#2f6f9a',gg:'#9a4a6e',gd:'#2e8a52',go:'#c47a1e',gn:'#6b4a2e',gs:'#4f7f2a' },
     dark:  { bg:'#0e1812',p1:'#16231b',p2:'#1f2d25',b1:'#27352d',b2:'#3a4840',t1:'#eaf1ed',t2:'#bccdc3',t3:'#9aaca2',ac:'#82e3ad',acd:'#1f4731',bf:'#082113',ok:'#7bc47f',bad:'#ff8f85',warn:'#f0b35a',s1:'#66cc8e',s2:'#e1ac51',s3:'#c29670',ha:'#1e482a',hb:'#3e331d',gb:'#6ba8d2',gg:'#c07c9b',gd:'#6ecf94',go:'#e5a657',gn:'#c59b77',gs:'#98cf6d' } },
   coastline: { name: 'Coastline',
-    light: { bg:'#e6f6f6',p1:'#fbfdfd',p2:'#deefef',b1:'#d4e2e2',b2:'#b9cbca',t1:'#152323',t2:'#4c6160',t3:'#5b706f',ac:'#00696a',acd:'#d7f3f4',bf:'#ffffff',ok:'#2c7332',bad:'#b3261e',warn:'#8a5100',s1:'#12a19c',s2:'#e2622d',s3:'#7a5bd0',ha:'#cdeeed',hb:'#fde0cf',gb:'#2f6fd0',gg:'#c0478a',gd:'#129a8f',go:'#e2702d',gn:'#7a5bd0',gs:'#2e9d4a' },
+    light: { bg:'#e6f6f6',p1:'#fbfdfd',p2:'#deefef',b1:'#d4e2e2',b2:'#b9cbca',t1:'#152323',t2:'#4c6160',t3:'#586d6c',ac:'#00696a',acd:'#d7f3f4',bf:'#ffffff',ok:'#2c7332',bad:'#b3261e',warn:'#8a5100',s1:'#12a19c',s2:'#e2622d',s3:'#7a5bd0',ha:'#cdeeed',hb:'#fde0cf',gb:'#2f6fd0',gg:'#c0478a',gd:'#129a8f',go:'#e2702d',gn:'#7a5bd0',gs:'#2e9d4a' },
     dark:  { bg:'#0b1b1b',p1:'#122625',p2:'#1b3231',b1:'#223a39',b2:'#354e4d',t1:'#eaf1f0',t2:'#bccdcc',t3:'#9aacac',ac:'#6ef6f7',acd:'#1f4747',bf:'#082021',ok:'#7bc47f',bad:'#ff938a',warn:'#f0b35a',s1:'#48eae5',s2:'#e6794c',s3:'#7e60d2',ha:'#1e4847',hb:'#3e2a1d',gb:'#6192db',gg:'#ce6fa3',gd:'#51ebde',go:'#e78b55',gn:'#8568d4',gs:'#69d384' } },
   frost: { name: 'Winter Frost',
-    light: { bg:'#e9eff3',p1:'#fbfcfd',p2:'#e1e8ec',b1:'#d7dce0',b2:'#bcc3c7',t1:'#151d23',t2:'#4c5861',t3:'#5e6a73',ac:'#2b5c8a',acd:'#d7e6f4',bf:'#ffffff',ok:'#2c7332',bad:'#b3261e',warn:'#8a5100',s1:'#4a86c0',s2:'#b3324e',s3:'#6a7f95',ha:'#dbe9f6',hb:'#ece6f5',gb:'#2b5c8a',gg:'#b3324e',gd:'#3a8fb0',go:'#6a5fb8',gn:'#7f8fa3',gs:'#2f8a74' },
+    light: { bg:'#e9eff3',p1:'#fbfcfd',p2:'#e1e8ec',b1:'#d7dce0',b2:'#bcc3c7',t1:'#151d23',t2:'#4c5861',t3:'#5c6871',ac:'#2b5c8a',acd:'#d7e6f4',bf:'#ffffff',ok:'#2c7332',bad:'#b3261e',warn:'#8a5100',s1:'#4a86c0',s2:'#b3324e',s3:'#6a7f95',ha:'#dbe9f6',hb:'#ece6f5',gb:'#2b5c8a',gg:'#b3324e',gd:'#3a8fb0',go:'#6a5fb8',gn:'#7f8fa3',gs:'#2f8a74' },
     dark:  { bg:'#0d1419',p1:'#151d23',p2:'#1f282e',b1:'#272f35',b2:'#394249',t1:'#eaeef1',t2:'#bcc6cd',t3:'#9aa5ac',ac:'#83b4e2',acd:'#1f3447',bf:'#081521',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#689aca',s2:'#d26078',s3:'#8899aa',ha:'#1e3448',hb:'#2b1d3e',gb:'#6ba0d1',gg:'#d5687f',gd:'#6db4cf',go:'#8279c3',gn:'#8e9cae',gs:'#6eceb7' } },
   cobalt: { name: 'Cobalt Lake',
-    light: { bg:'#e4eaf9',p1:'#fafbfd',p2:'#dce2f2',b1:'#d2d8e4',b2:'#b6bdcd',t1:'#151923',t2:'#4c5361',t3:'#606776',ac:'#1e4fd8',acd:'#d7dff4',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#2f63e0',s2:'#c17c0d',s3:'#119e7f',ha:'#d6e2ff',hb:'#ffedc7',gb:'#1e4fd8',gg:'#d24f8c',gd:'#109e7b',go:'#d0730e',gn:'#8a5cf0',gs:'#2f9e44' },
+    light: { bg:'#e4eaf9',p1:'#fafbfd',p2:'#dce2f2',b1:'#d2d8e4',b2:'#b6bdcd',t1:'#151923',t2:'#4c5361',t3:'#5c6371',ac:'#1e4fd8',acd:'#d7dff4',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#2f63e0',s2:'#c17c0d',s3:'#119e7f',ha:'#d6e2ff',hb:'#ffedc7',gb:'#1e4fd8',gg:'#d24f8c',gd:'#109e7b',go:'#d0730e',gn:'#8a5cf0',gs:'#2f9e44' },
     dark:  { bg:'#0b101c',p1:'#121826',p2:'#1b2232',b1:'#1e283d',b2:'#313a51',t1:'#eaecf1',t2:'#bcc1cd',t3:'#9aa0ac',ac:'#7194f4',acd:'#1f2947',bf:'#080f21',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#4d7ae5',s2:'#f2ae40',s3:'#47ebc7',ha:'#1e2a48',hb:'#3e341d',gb:'#557be7',gg:'#d8659a',gd:'#4feec7',go:'#f3a149',gn:'#804eef',gs:'#6ad37d' } },
   midnight: { name: 'Midnight',
-    light: { bg:'#e7e9f6',p1:'#fbfbfd',p2:'#dfe1ef',b1:'#d5d7e2',b2:'#babcca',t1:'#151723',t2:'#4c4f61',t3:'#606376',ac:'#1f3a7a',acd:'#d7e0f4',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#3556b0',s2:'#af8413',s3:'#b0386a',ha:'#d4ddf3',hb:'#f5e7bf',gb:'#3556b0',gg:'#b0386a',gd:'#128a7a',go:'#c17b10',gn:'#6b4fc4',gs:'#3b8f3b' },
+    light: { bg:'#e7e9f6',p1:'#fbfbfd',p2:'#dfe1ef',b1:'#d5d7e2',b2:'#babcca',t1:'#151723',t2:'#4c4f61',t3:'#5f6275',ac:'#1f3a7a',acd:'#d7e0f4',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#3556b0',s2:'#af8413',s3:'#b0386a',ha:'#d4ddf3',hb:'#f5e7bf',gb:'#3556b0',gg:'#b0386a',gd:'#128a7a',go:'#c17b10',gn:'#6b4fc4',gs:'#3b8f3b' },
     dark:  { bg:'#0b0e1b',p1:'#121526',p2:'#1b1e32',b1:'#232639',b2:'#35384d',t1:'#eaebf1',t2:'#bcbecd',t3:'#9a9cac',ac:'#7d9de8',acd:'#1f2b47',bf:'#080f21',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#6280d0',s2:'#ebbe47',s3:'#ce6490',ha:'#1e2a48',hb:'#3e361d',gb:'#6a86d2',gg:'#d06c96',gd:'#54e9d5',go:'#f0af4c',gn:'#856ece',gs:'#76c676' } },
   lavender: { name: 'Lavender Fields',
-    light: { bg:'#ede6f6',p1:'#fcfbfd',p2:'#e5deef',b1:'#dad4e2',b2:'#c0b9cb',t1:'#1b1523',t2:'#554c61',t3:'#696076',ac:'#6a43c2',acd:'#e0d7f4',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#7c55d6',s2:'#4f9a6a',s3:'#dd5a92',ha:'#e4d8fb',hb:'#d6eedd',gb:'#4f62d6',gg:'#d0548e',gd:'#4f9a6a',go:'#d96922',gn:'#7c55d6',gs:'#2f9a8a' },
+    light: { bg:'#ede6f6',p1:'#fcfbfd',p2:'#e5deef',b1:'#dad4e2',b2:'#c0b9cb',t1:'#1b1523',t2:'#554c61',t3:'#685f75',ac:'#6a43c2',acd:'#e0d7f4',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#7c55d6',s2:'#4f9a6a',s3:'#dd5a92',ha:'#e4d8fb',hb:'#d6eedd',gb:'#4f62d6',gg:'#d0548e',gd:'#4f9a6a',go:'#d96922',gn:'#7c55d6',gs:'#2f9a8a' },
     dark:  { bg:'#120b1b',p1:'#1a1226',p2:'#241b32',b1:'#2c223a',b2:'#3f354e',t1:'#edeaf1',t2:'#c3bccd',t3:'#a29aac',ac:'#a084e1',acd:'#2b1f47',bf:'#100821',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#805bd7',s2:'#78ba90',s3:'#dc568e',ha:'#2c1e48',hb:'#1d3e27',gb:'#6273da',gg:'#d5679b',gd:'#7fbd95',go:'#e58e58',gn:'#8763d9',gs:'#6bd2c2' } },
   blossom: { name: 'Cherry Blossom',
-    light: { bg:'#f8e5ed',p1:'#fdfbfc',p2:'#f1dde5',b1:'#e3d3da',b2:'#ccb7c0',t1:'#23151b',t2:'#614c55',t3:'#766069',ac:'#ac2f68',acd:'#f4d7e4',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#d6488a',s2:'#2f8f7a',s3:'#7b5bd0',ha:'#ffd6e7',hb:'#d5efe8',gb:'#4f6fd0',gg:'#d6488a',gd:'#2f8f7a',go:'#d56d21',gn:'#7b5bd0',gs:'#5a9a2a' },
+    light: { bg:'#f8e5ed',p1:'#fdfbfc',p2:'#f1dde5',b1:'#e3d3da',b2:'#ccb7c0',t1:'#23151b',t2:'#614c55',t3:'#725d66',ac:'#ac2f68',acd:'#f4d7e4',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#d6488a',s2:'#2f8f7a',s3:'#7b5bd0',ha:'#ffd6e7',hb:'#d5efe8',gb:'#4f6fd0',gg:'#d6488a',gd:'#2f8f7a',go:'#d56d21',gn:'#7b5bd0',gs:'#5a9a2a' },
     dark:  { bg:'#1c0b12',p1:'#26121a',p2:'#321b24',b1:'#3c202c',b2:'#50323f',t1:'#f1eaed',t2:'#cdbcc3',t3:'#ac9aa2',ac:'#e67fae',acd:'#471f31',bf:'#210813',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#da5894',s2:'#65cdb6',s3:'#7f60d2',ha:'#481e2f',hb:'#1d3e36',gb:'#6682d6',gg:'#dc619a',gd:'#6dcfba',go:'#e59358',gn:'#8668d4',gs:'#96d567' } },
   dune: { name: 'Desert Rose',
-    light: { bg:'#f4e9eb',p1:'#fdfbfb',p2:'#ede1e3',b1:'#e0d7d8',b2:'#c8bcbe',t1:'#231517',t2:'#614c50',t3:'#766064',ac:'#9c3d4f',acd:'#f4d7dd',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#c45a6a',s2:'#5f8a6e',s3:'#b88237',ha:'#f5d6d6',hb:'#f0e2c8',gb:'#4a6f9a',gg:'#9c3d4f',gd:'#5f8a6e',go:'#b88237',gn:'#8a6a9a',gs:'#3f8a6a' },
+    light: { bg:'#f4e9eb',p1:'#fdfbfb',p2:'#ede1e3',b1:'#e0d7d8',b2:'#c8bcbe',t1:'#231517',t2:'#614c50',t3:'#755f63',ac:'#9c3d4f',acd:'#f4d7dd',bf:'#ffffff',ok:'#296b2f',bad:'#b3261e',warn:'#8a5100',s1:'#c45a6a',s2:'#5f8a6e',s3:'#b88237',ha:'#f5d6d6',hb:'#f0e2c8',gb:'#4a6f9a',gg:'#9c3d4f',gd:'#5f8a6e',go:'#b88237',gn:'#8a6a9a',gs:'#3f8a6a' },
     dark:  { bg:'#190d0f',p1:'#241417',p2:'#2f1e21',b1:'#362629',b2:'#4a383b',t1:'#f1eaeb',t2:'#cdbcbf',t3:'#ac9a9d',ac:'#dc8999',acd:'#471f26',bf:'#21080d',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#c96977',s2:'#86ac93',s3:'#d0a262',ha:'#481e1e',hb:'#3e331d',gb:'#7c9cc0',gg:'#c97484',gd:'#8cb099',go:'#d3a669',gn:'#a48bb1',gs:'#7ac2a3' } }
 };
 // older color names → their closest new scene
