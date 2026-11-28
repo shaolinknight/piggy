@@ -6,7 +6,7 @@
 // Hosts like Cloudflare redirect "/index.html" to "/". Safari refuses to show a page that a service
 // worker answers with a redirected response, so the page is always fetched as "./" and every copy
 // is re-made as a plain response before it is stored or served.
-var CACHE = 'piggy-shell-33';
+var CACHE = 'piggy-shell-34';
 var PAGE = './';
 var FILES = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/dm-sans-latin.woff2', './fonts/fraunces-latin.woff2'];
 
@@ -43,6 +43,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   if (/script\.google(usercontent)?\.com$/.test(url.hostname)) return;          // your sheet: always live
   if (/\/script\.txt$/.test(url.pathname)) return;                                // the script people copy: always the latest
+  if (url.origin === location.origin && url.pathname.indexOf('/api/') === 0) return;   // Piggy's reminder server: always live
 
   // the app page: stored copy now, fresh copy for next time
   if (req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname))) {
@@ -85,4 +86,22 @@ self.addEventListener('fetch', function (e) {
       });
     }));
   }
+});
+
+// 2.60: reminders. Piggy's server sends each one at its time (see worker/index.js); it arrives here encrypted for this
+// device and the browser hands it over already readable. A phone shows it even when Piggy isn't open.
+self.addEventListener('push', function (e) {
+  var m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.registration.showNotification(m.title || 'Piggy', {
+    body: m.body || '', tag: m.tag || undefined, icon: 'icon-192.png', badge: 'icon-192.png', data: { tag: m.tag || '' }
+  }));
+});
+// tapping it opens Piggy (or brings it forward if it's already open)
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) if ('focus' in cs[i]) return cs[i].focus();
+    return self.clients.openWindow('./');
+  }));
 });
