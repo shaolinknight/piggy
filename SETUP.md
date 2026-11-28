@@ -16,6 +16,24 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.60: reminders
+
+- **Reminders on your iPhone (and Mac).** Settings → **Reminders** → **Turn on reminders**, then allow notifications. You get:
+  - a notification at 9 am **the day before a bill is due** (or **on the day**, or off), for bills not yet checked off, skipped or on autopay;
+  - one on **the 1st of each month** to look over the budget (can be turned off).
+  - **Send a test** checks it works. Tapping a notification opens Piggy.
+- **On iPhone it works in the Home Screen app** (iOS 16.4 or later), not in a Safari tab. Allow notifications when asked; if you said no, turn them on in the iPhone's **Settings → Notifications → Piggy**.
+- **How it works:** Piggy now has one small piece of server, a Cloudflare Worker (`worker/index.js`, free plan), next to the app. The app works out the reminders and sends the Worker just their words and times (for example "Rent is due tomorrow · $1,500.00"); the Worker sends each one at its time through Apple's push service, encrypted so only your phone can read it. It never sees your sheet, its address, your passcode or your entries. Everything else on the site is still the same static files.
+- **Nothing to set up in Cloudflare.** The Worker makes its own key the first time it's used and keeps its list in a Durable Object (free plan, created by the deploy). Each branch preview gets its own separate one, so trying a preview never touches the live reminders.
+- The reminder list updates by itself whenever Piggy syncs or you change something, so a bill you check off isn't mentioned. If Piggy isn't opened for six weeks, reminders stop until it is.
+- No sheet script change (still 23; 22 works too).
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-34`; shows the notifications)
+- `worker/index.js` (new: the reminder Worker)
+- `wrangler.jsonc` (the Worker, its Durable Object, and the same for previews)
+
 ## What's new in 2.59
 
 - **Easier to read, in every colour look.** The lightest grey text (dates, small labels) is a shade darker, so all text now clears the accessibility standard (4.5:1) on every tab, in light and dark. The Month card's grey text uses the next shade on its tinted background. The spending calendar's numbers are larger, and its coloured days are lighter tints with dark text (the darkest days keep white on the accent colour).

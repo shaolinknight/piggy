@@ -1,6 +1,6 @@
 # Piggy — project instructions for Claude Code
 
-Piggy is a personal budgeting app used daily on one iPhone (installed with Add to Home Screen) and a Mac. It's a PWA with no backend server: the data lives in the owner's Google Sheet and is reached through a Google Apps Script web app. The goal now is to make it feel like a native iPhone app at $0, so speed and feel come before new features.
+Piggy is a personal budgeting app used daily on one iPhone (installed with Add to Home Screen) and a Mac. It's a PWA: the data lives in the owner's Google Sheet and is reached through a Google Apps Script web app. Since 2.60 a small Cloudflare Worker sends reminders (Web Push); it never holds budget data. The goal now is to make it feel like a native iPhone app at $0, so speed and feel come before new features.
 
 Read this whole file before you start any task.
 
@@ -10,13 +10,14 @@ Confirm these against the repo the first time you open it, and update this secti
 
 (Checked in Phase 0 and refreshed at 2.54. The original notes described a `site/` folder and a root `Code.gs`; neither exists.)
 
+- **`worker/index.js`** (2.60) is the reminder Worker: `wrangler.jsonc` sends only `/api/*` to it (`run_worker_first`), everything else is served from `./public` as static assets. One SQLite Durable Object (`PushHub`, binding `PUSH`, also declared under `previews` so each preview gets its own) keeps each device's push subscription, a token, and its reminder list, and sets an alarm for the next one. It makes its own VAPID key on first use. Pushes are encrypted (RFC 8291) and signed (VAPID) with Web Crypto: no dependencies. Endpoints: `GET /api/push/key`, `POST /api/push/register|schedule|test|unregister`. It must never receive sheet data, the URL or the passcode. Test it with `cd tests && npm run test:worker` (runs `npx wrangler dev`).
 - **`public/`** is what Cloudflare deploys: `wrangler.jsonc` serves `./public` as static assets. Production deploys from `main`; previews deploy from branches. Files belong **in `public/`**: v2.48 was once uploaded to the repo root by mistake, so it never deployed. Its contents:
   - **`public/index.html`** is the whole app. It's one file (~790 KB, ~10,640 lines):
     - CSS in one `<style>` (~101 KB);
     - JS in one inline `<script>` (~638 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.59'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.60'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -48,7 +49,8 @@ Confirm these against the repo the first time you open it, and update this secti
 5. **Prefs** sync field by field (`prefsObj`, `prefsChanged`, the `chg` list, `keepUnchanged_` on the server). Lists such as bills and categories are merged by union on the client. Spread purchases (pay over N months) post each payment with a fixed `oid` `sp-<id>-<i>`.
 6. **Saving locally (2.56):** `STORE.set` reports failures to `saveFailed()` (toast once, `flushSoon()`, sync label "Can't save on this phone") and successes to `saveOk()`. A saved copy that won't parse is kept as `runway.v1.damaged` before anything is saved over it. Exports leave out `cfg.url`/`cfg.pass`; import keeps the current connection when the file has none, takes an `arm()` second tap, and has Undo. `newDay()` catches `NOW` up with the clock (at midnight, and when a new entry form opens).
 7. **Seeing problems (2.57):** `logErr()` keeps the last 30 problems in `S.errlog` (this device only; not in `PREF_KEYS`). Sync status lists them, shows "Waiting since" (`opAt()` reads the time out of an op's `oid`), and has Copy details (`copyDetails()`; no url or passcode). On a phone, stuck changes show as `#stuckbar` under the header (the header itself stays a dot so the month's name isn't squeezed); `staleNudge()` speaks up once per opening when a change has waited over a day. `monthStats()` and `budgetTotals()` round their sums to the cent (`cents()`).
-8. **A first load with a sheet but no data yet** shows `skeletonHtml()` (see `firstLoad()`).
+8. **Reminders (2.60):** `S.push` (this device only; not synced, not exported) holds the Worker's id/token and the choices. `pushItems()` lists bills due in the next 45 days (not paid, skipped or autopay) and the next two 1sts, at 9 am local; `pushSchedule()` sends the list when its hash changes, and `save()` calls `pushSoon()` so it follows any change. `sw.js` shows a push and opens the app on tap.
+9. **A first load with a sheet but no data yet** shows `skeletonHtml()` (see `firstLoad()`).
 
 ## Rules
 
