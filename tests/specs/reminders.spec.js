@@ -48,7 +48,7 @@ test('turning reminders on asks once, signs up, and sends the bills due and the 
   await app.boot({ state: boot.connectedState() });
   await app.synced();
   await openReminders(page);
-  await expect(page.locator('#sheet details[data-sec="notify"] summary span')).toHaveText('Off');
+  await expect(page.locator('#sheet details[data-sec="notify"] > summary span')).toHaveText('Off');
   await page.locator('#push_on').tap();
   await expect(page.locator('#sheet [data-act="pushbills"][data-v="before"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#sheet details[data-sec="notify"]')).toContainText('Reminders are on');
@@ -61,13 +61,28 @@ test('turning reminders on asks once, signs up, and sends the bills due and the 
   expect(sched).toMatchObject({ id: 'dev1', token: 'tok1' });
   var items = sched.items;
   expect(items.length).toBeGreaterThan(0);
-  expect(items.every(function (x) { return x.at > Date.now() - 864e5 && /^(bill|month)\|/.test(x.tag); })).toBe(true);
+  var pageNow = await app.now();                                                  // the page's frozen date, not this computer's
+  expect(items.every(function (x) { return x.at > pageNow && /^(bill|month|week)\|/.test(x.tag); })).toBe(true);
   var bills = items.filter(function (x) { return /^bill\|/.test(x.tag); });
   expect(bills.length).toBeGreaterThan(0);
   expect(bills.every(function (x) { return / is due tomorrow$/.test(x.title); })).toBe(true);
   bills.forEach(function (x) { expect(new Date(x.at).getMinutes()).toBe(0); });
   expect(items.filter(function (x) { return x.tag === 'month|' + (2026 * 12 + 11); })[0].title).toBe('Welcome to December');
   expect(calls.some(function (c) { return c.what === 'test'; })).toBe(true);
+  // the weekly check-in: every Sunday at 9, the first one this coming Sunday
+  var weeks = items.filter(function (x) { return /^week\|/.test(x.tag); });
+  expect(weeks[0]).toMatchObject({ title: 'Your week in Piggy', tag: 'week|2026-11-22' });
+  weeks.forEach(function (x) { expect(new Date(x.at).toLocaleString('en-US', { timeZone: boot.TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' })).toBe('Sun 9:00 AM'); });   // in the phone's time zone
+
+  // the new month and the weekly check-in are switches
+  var wk = page.locator('#sheet .tog[data-act="pushweek"]');
+  await expect(wk).toHaveAttribute('role', 'switch');
+  await expect(wk).toHaveAttribute('aria-checked', 'true');
+  var n0 = calls.length;
+  await wk.tap();
+  await expect(page.locator('#sheet .tog[data-act="pushweek"]')).toHaveAttribute('aria-checked', 'false');
+  await expect.poll(function () { return calls.slice(n0).filter(function (c) { return c.what === 'schedule'; }).length; }).toBe(1);
+  expect(calls.slice(n0).filter(function (c) { return c.what === 'schedule'; })[0].body.items.some(function (x) { return /^week\|/.test(x.tag); })).toBe(false);
   expect(await app.S(function () { return window.__runway.S.push && window.__runway.S.push.id; })).toBe('dev1');
 
   // on the day instead: the list is sent again
@@ -107,7 +122,7 @@ test('blocked notifications, and an iPhone browser tab, say what to do', async f
   await app.boot({ state: boot.connectedState() });
   await app.synced();
   await openReminders(page);
-  await expect(page.locator('#sheet details[data-sec="notify"] summary span')).toHaveText('Blocked');
+  await expect(page.locator('#sheet details[data-sec="notify"] > summary span')).toHaveText('Blocked');
   await expect(page.locator('#push_on')).toHaveCount(0);
 });
 

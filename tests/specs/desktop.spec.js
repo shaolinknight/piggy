@@ -163,23 +163,20 @@ test.describe('Plan bar, 1280×720 with a scrollbar', function () {
   });
 });
 
-// a popup opened on top of another (Bills from Settings) has a Back button that returns to it
-test.describe('Settings → Bills, 1280×720', function () {
+// a popup opened on top of another (Reminders from Bills) has a Back button that returns to it
+test.describe('Bills → Reminders, 1280×720', function () {
   test.use({ viewport: { width: 1280, height: 720 }, screen: { width: 1280, height: 720 }, hasTouch: false, isMobile: false });
-  test('Bills opened from Settings goes Back to Settings', async function ({ page, app }) {
+  test('Reminders opened from Bills goes Back to Bills', async function ({ page, app }) {
     await app.boot({ state: boot.connectedState() });
     await app.synced();
-    await page.click('.top [data-act="settings"]');
-    await expect(page.locator('#sheet.on')).toBeVisible();
-    var open = page.locator('#sheet [data-act="recur"]').first();
-    if (!(await open.isVisible())) {                                          // it may live inside a closed section
-      var sec = page.locator('#sheet details[data-sec]:has([data-act="recur"]) > summary').first();
-      await sec.click();
-    }
-    await page.locator('#sheet [data-act="recur"]').first().click();
+    await page.click('.tab[data-v="plan"]');
+    await page.locator('#view [data-act="recur"]').first().click();
     await expect(page.locator('#sheet .shead h2')).toHaveText('Recurring bills');
+    await page.locator('#rc_remind').click();
+    await expect(page.locator('#sheet .shead h2')).toHaveText('Settings');
+    await expect(page.locator('#sheet details[data-sec="notify"]')).toHaveAttribute('open', '');
     await expect(page.locator('#sheet .shead [data-act="sback"]')).toHaveText('Back');
     await page.locator('#sheet .shead [data-act="sback"]').click();
-    await expect(page.locator('#sheet .shead h2')).toHaveText('Settings');
+    await expect(page.locator('#sheet .shead h2')).toHaveText('Recurring bills');
   });
 });
