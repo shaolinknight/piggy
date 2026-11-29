@@ -5589,7 +5589,8 @@ function alertState() {
 function alertsHtml() {
   var A = alertState(), conn = !S.demo && S.cfg.url, ok = (S.scriptV || 0) >= 11;
   var on = !!A.on, days = A.days === undefined ? 2 : A.days;
-  var h = '<details class="set" data-sec="alerts"' + (isOpen('alerts') ? ' open' : '') + '><summary>Alerts<span>' + (on ? 'Email · on' : 'Off') + '</span></summary><div class="inner">';
+  // 2.61: inside Reminders, beside the phone's own notifications
+  var h = '<details class="sub" data-sec="alerts" style="margin-top:14px"' + (isOpen('alerts') ? ' open' : '') + '><summary>Email alerts<span>' + (on ? 'On' : 'Off') + '</span></summary><div class="subin">';
   if (!conn) return h + '<div class="hint">Connect your sheet first — alerts are emailed by the script in your sheet.</div></div></details>';
   if (!ok) return h + '<div class="hint">Update the script in your sheet to version 11 to get email alerts.</div></div></details>';
   function tog(k, label, val) { return '<button class="chip chipw' + (val ? ' on' : '') + '" data-act="altog" data-v="' + k + '" aria-pressed="' + !!val + '">' + (val ? '✓ ' : '') + label + '</button>'; }
@@ -5896,6 +5897,10 @@ function recurListHtml() {
     });
     h += '</section>';
   }
+  // 2.61: bills live here (and in Plan); how you hear about them is one tap away
+  h += '<button class="card bline" data-act="billremind" id="rc_remind" style="margin-top:12px"><span><b>Reminders</b><small>' +
+    (S.push ? (S.push.bills === 'off' ? 'Bill reminders are off' : 'A notification ' + (S.push.bills === 'day' ? 'on the day' : 'the day before') + ' a bill is due') : 'Get a notification before a bill is due') +
+    (alertState().on ? ' · email alerts on' : '') + '</small></span><i class="chev rt"></i></button>';
   h += '<div class="btns stickybar"><button class="btn pri" data-act="recuredit" data-v="" id="rc_add">+ Add a bill</button></div>';
   return h;
 }
@@ -7529,10 +7534,17 @@ function backupHtml() {
     '<div class="hint">Your sheet is the real backup once connected. This file also keeps your settings and any unsynced changes. It leaves out your sheet’s address and passcode.</div></div></details>';
   return h;
 }
+// 2.61: Quick add (open to a new entry) now sits in This phone, with how Piggy behaves when you open it
+function quickAddHtml() {
+  return '<div class="flabel">Quick add</div>' +
+    '<button class="chip chipw' + (S.cfg.launchAdd ? ' on' : '') + '" data-act="qadd" aria-pressed="' + !!S.cfg.launchAdd + '" id="q_launch">' + (S.cfg.launchAdd ? '✓ ' : '') + 'Open to a new entry when I open the app</button>' +
+    '<div class="hint" style="margin-bottom:12px">When you open ' + esc(appName()) + ' from the Home Screen (or come back after 5 minutes away), the add form is already up. Close it to see your month.</div>' +
+    '<button class="btn" style="width:100%" data-act="qlink" id="q_link">Copy the quick-add link</button>' +
+    '<details class="itip"><summary>ⓘ <span>Using the link with Siri or the Action button</span></summary><div class="hint">In the Shortcuts app make a shortcut with <b>Open URLs</b> and paste the link. It opens in Safari (iPhone opens links there, not in the Home Screen app), so connect your sheet once in Safari too — entries from either place land in the same sheet.</div></details>';
+}
 // 2.43: settings that belong to this device only (they don't sync to your other devices)
 function deviceSetHtml() {
   var showQ = isPhone(), showH = !isMouse();
-  if (!showQ && !showH) return '';
   var seg = function (act, opts, cur) {
     return '<div class="seg">' + Object.keys(opts).map(function (k) { return '<button class="' + (cur === k ? 'on' : '') + '" data-act="' + act + '" data-v="' + k + '" aria-pressed="' + (cur === k) + '">' + opts[k] + '</button>'; }).join('') + '</div>';
   };
@@ -7541,6 +7553,7 @@ function deviceSetHtml() {
   if (showH) val.push(np === 'on' ? 'Piggy keypad' : kbName);
   if (showQ) val.push(qp === 'bottom' ? 'Search at bottom' : 'Search at top');
   if (showH) val.push('Haptics ' + hp);
+  if (S.cfg.launchAdd) val.push('Quick add');
   var h = '<details class="set" data-sec="device"' + (isOpen('device') ? ' open' : '') + '><summary>' + (isPhone() ? 'This phone' : 'This device') + '<span>' + val.join(' · ') + '</span></summary><div class="inner">';
   if (showH) h += '<div class="flabel">Typing amounts</div>' + seg('npad', { off: kbName, on: 'Piggy keypad' }, np) +
     '<div class="hint" style="margin-bottom:12px">Piggy’s keypad has bigger keys, doesn’t make the screen jump, and adds up: type 12.50+4.25 for a split bill.</div>';
@@ -7548,6 +7561,7 @@ function deviceSetHtml() {
     '<div class="hint" style="margin-bottom:12px">Bottom puts them just above the tabs, like Safari’s address bar. While you type, they glide up to the top.</div>';
   if (showH) h += '<div class="flabel">Haptics</div>' + seg('haptic', { on: 'On', off: 'Off' }, hp) +
     '<div class="hint">A light tap you can feel when you save or delete, and when a swipe has gone far enough to do something. Follows your phone’s System Haptics setting.</div>';
+  h += (showQ || showH ? '<div style="margin-top:16px"></div>' : '') + quickAddHtml();
   return h + '<div class="hint" style="margin-top:10px">These only change ' + (isPhone() ? 'this phone' : 'this device') + '.</div></div></details>';
 }
 // ------------------------------------------------------------------ 2.60: reminders on this device (Web Push)
@@ -7993,14 +8007,10 @@ function makePass() {
   return PASS_WORDS[r[0] % PASS_WORDS.length] + '-' + PASS_WORDS[r[1] % PASS_WORDS.length] + '-' + PASS_WORDS[r[2] % PASS_WORDS.length] + '-' + (10 + r[3] % 90);
 }
 
-function recurRowHtml() {
-  var n = recurBills().length, due = n ? billsToCheck(false).length : 0;
-  return '<button class="set setlink" data-act="recur" id="s_recur"><span class="sl1">Recurring bills</span><span class="sl2">' + (n ? n + ' bill' + (n === 1 ? '' : 's') + (due ? ' · ' + due + ' to check off' : '') : 'none yet') + ' ›</span></button>';
-}
 function settingsHtml() {
   var conn = !S.demo && S.cfg.url;
   var h = '<div class="shead"><h2>Settings</h2><button data-act="close">Done</button></div>';
-  if (SHEET.arg === 'conn') { UI.open.conn = true; SHEET.arg = null; }
+  if (SHEET.arg && typeof SHEET.arg === 'string') { UI.open[SHEET.arg] = true; SHEET.arg = null; }     // opened at one section
   h += '<div class="sgrp">Your data</div><details class="set" data-sec="conn"' + (isOpen('conn', !conn) ? ' open' : '') + '><summary>Google Sheet<span>' + (conn ? 'Connected · synced ' + ago(S.lastSync) : localMode() ? 'On this phone' : 'Not connected') + '</span></summary><div class="inner">';
   if (S.syncErr) h += '<div class="hint" style="color:var(--bad);margin-bottom:10px">' + esc(S.syncErr) + '</div>';
   h += '<div class="field"><label for="c_url">Web app URL</label><input id="c_url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(S.cfg.url) + '"></div>';
@@ -8030,14 +8040,8 @@ function settingsHtml() {
     '<button class="btn" style="width:100%" data-act="copyscript" id="cp_script">' + (UI.scriptCopied ? 'Copy the script again' : 'Copy the script') + '</button>' +
     '<div class="hint" style="margin-top:8px">Piggy only reads and writes this one sheet. Nobody else can see it unless you share it.</div></div></details></div></details>';
 
-  h += backupHtml() + '<div class="sgrp">Everyday</div>' + recurRowHtml() + alertsHtml();
-  h += '<details class="set" data-sec="quick"' + (isOpen('quick') ? ' open' : '') + '><summary>Quick add<span>' + (S.cfg.launchAdd ? 'Opens to a new entry' : 'Off') + '</span></summary><div class="inner">' +
-    '<button class="chip chipw' + (S.cfg.launchAdd ? ' on' : '') + '" data-act="qadd" aria-pressed="' + !!S.cfg.launchAdd + '" id="q_launch">' + (S.cfg.launchAdd ? '✓ ' : '') + 'Open to a new entry when I open the app</button>' +
-    '<div class="hint" style="margin-bottom:12px">When you open ' + esc(appName()) + ' from the Home Screen (or come back after 5 minutes away), the add form is already up. Close it to see your month.</div>' +
-    '<button class="btn" style="width:100%" data-act="qlink" id="q_link">Copy the quick-add link</button>' +
-    '<details class="itip"><summary>ⓘ <span>Using the link with Siri or the Action button</span></summary><div class="hint">In the Shortcuts app make a shortcut with <b>Open URLs</b> and paste the link. It opens in Safari (iPhone opens links there, not in the Home Screen app), so connect your sheet once in Safari too — entries from either place land in the same sheet.</div></details></div></details>';
-  h += notifyHtml();
-  h += deviceSetHtml();
+  // 2.61: one home for bills (Plan → Bills); Settings keeps what's about this device and how Piggy reaches you
+  h += backupHtml() + '<div class="sgrp">Everyday</div>' + notifyHtml() + deviceSetHtml();
   h += '<div class="sgrp">Look &amp; categories</div>' + appearanceHtml();
   h += catOrderHtml();
   h += hiddenSuggHtml();
