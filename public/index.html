@@ -9189,13 +9189,10 @@ function migrate(d) {
 // ------------------------------------------------------------------ events
 // 2.43: where you are just before a tap is handled (for swiping back)
 document.addEventListener('click', function (e) { var el = e.target.closest ? e.target.closest('[data-act]') : null; NAVSNAP = el && !TOUR ? navSnap() : null; });
-document.addEventListener('click', function (e) {
-  var el = e.target.closest ? e.target.closest('[data-act]') : null;
-  if (!el) return;
-  // a tap on a sheet or picker that is already on its way out (it fades or slides for a moment) does nothing
-  if (el.closest('#sheet') && (!SHEET || !$('sheet').classList.contains('on'))) return;
-  if (el.closest('#picker') && (!PICK || !$('picker').classList.contains('on'))) return;
-  var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
+// 2.61: what a tap does, by area. The one click listener below asks each area in turn; an area that doesn't know
+// the action says so (false). Splitting the old single 1,000-line switch keeps each part small enough to read.
+// moving around: tabs, back, jumping to a month, small device settings
+function clickNav(e, el, act, v) {
   switch (act) {
     case 'tab':
       // 2.43: tapping the tab you're on glides to the top; tapped again at the top, it goes back to the start of that tab
@@ -9250,6 +9247,15 @@ document.addEventListener('click', function (e) {
       openSheet('pcat', v);
       break;
     case 'recur': openSheet('recur'); break;
+    case 'billremind': openSheet('settings', 'notify'); break;
+    case 'tmore': UI.tmore = true; keepScroll(render); var tmv = document.querySelector('#view .tmore'); if (tmv && !glassOn()) fadeIn(tmv, 220); break;   // (no fade over frosted glass)
+    default: return false;
+  }
+  return true;
+}
+// the Month tab: its groups and categories, and recurring bills
+function clickMonth(e, el, act, v) {
+  switch (act) {
     case 'recurmonth': openSheet('recurmonth', +v); break;
     case 'heroexp':
       UI.heroOpen = !UI.heroOpen;
@@ -9394,6 +9400,13 @@ document.addEventListener('click', function (e) {
       $('txlist').innerHTML = txListHtml(); syncEditPanel(); refreshFilterBtn(); sideExtra();
       var amsel = $('a_m'); if (amsel) amsel.value = v;
       window.scrollTo(0, 0); break;
+    default: return false;
+  }
+  return true;
+}
+// the Plan tab: budgets, paychecks, what-if, saving a plan
+function clickPlan(e, el, act, v) {
+  switch (act) {
     case 'psec':
       if (UI.psec === v) break;
       var pord = ['month', 'ahead', 'trips', 'goals'], pdir = pord.indexOf(v) > pord.indexOf(UI.psec || 'month') ? 1 : -1;
@@ -9608,6 +9621,13 @@ document.addEventListener('click', function (e) {
       save(); if (SHEET) closeSheet(); keepScroll(render);
       toast('Added ' + pn + ' — save your plan to keep it');
       break;
+    default: return false;
+  }
+  return true;
+}
+// opening things: new entry, Settings, welcome, tutorials, syncing
+function clickApp(e, el, act, v) {
+  switch (act) {
     case 'add': openSheet('add', newTxDraft('e')); break;
     case 'settings': openSheet('settings', v); break;
     case 'welcome': openSheet('welcome'); break;
@@ -9657,6 +9677,13 @@ document.addEventListener('click', function (e) {
       var stp = sync(act === 'syncnow').then(function (ok) { if (SHEET && SHEET.kind === 'status') renderSheet(); if (ok && act === 'syncnow') toast('Up to date'); });
       if (SHEET && SHEET.kind === 'status') renderSheet();
       break;
+    default: return false;
+  }
+  return true;
+}
+// Activity, the weekly check-in, bulk changes, goals, recaps and email alerts
+function clickActivity(e, el, act, v) {
+  switch (act) {
     case 'mprev': if (!el.disabled) { UI.ym--; render(); viewIn(); } break;
     case 'mnext': if (!el.disabled) { UI.ym++; render(); viewIn(); } break;
     case 'cat': openSheet('cat', { c: v, k: el.getAttribute('data-k') || 'e' }); break;
@@ -9831,6 +9858,13 @@ document.addEventListener('click', function (e) {
         if (SHEET && SHEET.kind === 'settings') renderSheet();
       }).catch(function (er) { UI.alertMsg = 'Couldn’t reach your sheet: ' + esc(errText(er)); if (SHEET && SHEET.kind === 'settings') renderSheet(); });
       break;
+    default: return false;
+  }
+  return true;
+}
+// the entry form: spreading, splitting, categories, the picker, delete and Undo
+function clickForm(e, el, act, v) {
+  switch (act) {
     case 'fspread': UI.spread = { n: 3 }; UI.split = null; rerenderForm(); break;
     case 'fspreadoff': UI.spread = null; rerenderForm(); break;
     case 'fspreadn': if (UI.spread) { UI.spread.n = +v; var sb = $('f_spreadbox'); if (sb) { sb.querySelectorAll('[data-act=fspreadn]').forEach(function (c) { var on = +c.getAttribute('data-v') === UI.spread.n; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); }); } refreshSpread(); } break;
@@ -9996,6 +10030,13 @@ document.addEventListener('click', function (e) {
       });
       break;
     case 'undo': lock('undo', doUndo); break;
+    default: return false;
+  }
+  return true;
+}
+// the Trends tab and Compare
+function clickTrends(e, el, act, v) {
+  switch (act) {
     case 'trend':
       if (v === 'trips') {                                 // trips live in Plan now
         if (SHEET) closeSheet();
@@ -10031,6 +10072,13 @@ document.addEventListener('click', function (e) {
       if (SHEET && SHEET.kind === 'cat' && chart === 'cat') { UI.ym = Math.min(nowYM(), nowYM() - (cols.length - 1 - +v)); renderSheet(); render(); }
       else keepScroll(render);
       break;
+    default: return false;
+  }
+  return true;
+}
+// trips
+function clickTrips(e, el, act, v) {
+  switch (act) {
     case 'tripview': UI.tripCat = null; openSheet('tripv', v); break;
     case 'tripby': UI.tripBy = v; renderSheet(); break;
     case 'tripcat': UI.tripCat = UI.tripCat === v ? null : v; var stp = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = stp; break;
@@ -10107,6 +10155,13 @@ document.addEventListener('click', function (e) {
       var ut = findTx(v);
       if (ut) { var un = ut.tr; tagEntries(un, [], [v]); renderSheet(); render(); flushSoon(); toast('Removed from ' + un); }
       break;
+    default: return false;
+  }
+  return true;
+}
+// Settings: the sheet connection, looks, icons, backup and reminders
+function clickSettings(e, el, act, v) {
+  switch (act) {
     case 'connect': connect(); break;
     case 'disconnect': disconnect(); break;
     case 'pal': S.cfg.pal = v; S.cfg.bg = ''; save(); applyTheme(); var scp = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scp; break;   // 2.55: a colour look has no picture
@@ -10156,12 +10211,25 @@ document.addEventListener('click', function (e) {
       break;
     case 'pushbills': if (S.push) { S.push.bills = v; save(); pushSchedule(true); renderSheet(); } break;
     case 'pushmonth': if (S.push) { S.push.month = v === 'on'; save(); pushSchedule(true); renderSheet(); } break;
+    case 'pushweek': if (S.push) { S.push.week = v === 'on'; save(); pushSchedule(true); renderSheet(); } break;
     case 'import':
       // restoring replaces everything on this phone, so it takes a second tap (and can be undone right after)
       if (UI.armed !== 'import') { arm('import', el, 'Replace all? Tap again'); break; }
       UI.armed = null; el.textContent = el.dataset.label || 'Import'; el.classList.remove('armed');
       $('importFile').click(); break;
+    default: return false;
   }
+  return true;
+}
+var CLICKS = [clickNav, clickMonth, clickPlan, clickApp, clickActivity, clickForm, clickTrends, clickTrips, clickSettings];
+document.addEventListener('click', function (e) {
+  var el = e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!el) return;
+  // a tap on a sheet or picker that is already on its way out (it fades or slides for a moment) does nothing
+  if (el.closest('#sheet') && (!SHEET || !$('sheet').classList.contains('on'))) return;
+  if (el.closest('#picker') && (!PICK || !$('picker').classList.contains('on'))) return;
+  var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
+  for (var ci = 0; ci < CLICKS.length; ci++) if (CLICKS[ci](e, el, act, v) !== false) return;
 });
 
 function refreshFilterBtn() {
