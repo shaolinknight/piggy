@@ -1534,7 +1534,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.60';
+var VERSION = '2.61';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -10613,6 +10613,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.61', items: [
+    ['🗓️', 'Weekly check-in reminder', 'Settings → Reminders can now nudge you on Sunday for the weekly check-in. It and the new-month reminder are simple on/off switches.'],
+    ['🧾', 'One home for bills', 'Recurring bills live in Plan → Bills. Email alerts moved into Reminders, and Quick add into This phone, so Settings is shorter.'],
+    ['📊', 'A shorter Trends', 'On your phone, Trends shows its three most useful cards first. The calendar, last month’s recap and Compare are under More.']
+  ] },
   { v: '2.60', items: [
     ['🔔', 'Reminders', 'Piggy can now remind you the day before a bill is due, and on the 1st to look over the month’s budget. Turn them on in Settings → Reminders.'],
     ['🔒', 'Just the reminder', 'Only the reminders’ words and times go to Piggy’s server. Your sheet, passcode and entries stay on your phone.']

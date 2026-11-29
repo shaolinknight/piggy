@@ -16,6 +16,21 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.61
+
+- **A weekly check-in reminder.** Settings → Reminders → **Weekly check-in**: a notification on Sunday at 9 am for the weekly check-in (a look back at the week before). It and **A new month** are now simple on/off switches; bills keep their choice of the day before, on the day, or off. Already have reminders on? The weekly one starts on by itself; switch it off if you don't want it.
+- **One home for bills.** Recurring bills are in **Plan → Bills** (the same list Settings used to open). The list now has a **Reminders** row that opens the reminder settings.
+- **A shorter Settings.** Its "Everyday" part is down from five sections to two:
+  - **Reminders** now also holds **Email alerts** (the daily email from your sheet), so both ways Piggy reaches you are in one place.
+  - **This phone** now also holds **Quick add** (open straight to a new entry).
+- **A shorter Trends on the phone.** It leads with its three most useful cards: the top "Worth knowing" note (**See all** for the rest), **Where it went**, and **Spending vs income**. The spending calendar, last month's recap and **Compare months** are one tap away under **More**. The page is about a third shorter. A computer still shows everything.
+- **Under the hood:** the code behind every button (one switch of about 1,000 lines) is split into nine smaller parts by area, with a new check that every button still has something to do. Nothing you'd notice.
+- No sheet script change (still 23; 22 works too). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-35`)
+
 ## What's new in 2.60: reminders
 
 - **Reminders on your iPhone (and Mac).** Settings → **Reminders** → **Turn on reminders**, then allow notifications. You get:

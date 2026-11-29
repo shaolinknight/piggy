@@ -17,7 +17,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - JS in one inline `<script>` (~638 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.60'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.61'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -49,7 +49,7 @@ Confirm these against the repo the first time you open it, and update this secti
 5. **Prefs** sync field by field (`prefsObj`, `prefsChanged`, the `chg` list, `keepUnchanged_` on the server). Lists such as bills and categories are merged by union on the client. Spread purchases (pay over N months) post each payment with a fixed `oid` `sp-<id>-<i>`.
 6. **Saving locally (2.56):** `STORE.set` reports failures to `saveFailed()` (toast once, `flushSoon()`, sync label "Can't save on this phone") and successes to `saveOk()`. A saved copy that won't parse is kept as `runway.v1.damaged` before anything is saved over it. Exports leave out `cfg.url`/`cfg.pass`; import keeps the current connection when the file has none, takes an `arm()` second tap, and has Undo. `newDay()` catches `NOW` up with the clock (at midnight, and when a new entry form opens).
 7. **Seeing problems (2.57):** `logErr()` keeps the last 30 problems in `S.errlog` (this device only; not in `PREF_KEYS`). Sync status lists them, shows "Waiting since" (`opAt()` reads the time out of an op's `oid`), and has Copy details (`copyDetails()`; no url or passcode). On a phone, stuck changes show as `#stuckbar` under the header (the header itself stays a dot so the month's name isn't squeezed); `staleNudge()` speaks up once per opening when a change has waited over a day. `monthStats()` and `budgetTotals()` round their sums to the cent (`cents()`).
-8. **Reminders (2.60):** `S.push` (this device only; not synced, not exported) holds the Worker's id/token and the choices. `pushItems()` lists bills due in the next 45 days (not paid, skipped or autopay) and the next two 1sts, at 9 am local; `pushSchedule()` sends the list when its hash changes, and `save()` calls `pushSoon()` so it follows any change. `sw.js` shows a push and opens the app on tap.
+8. **Reminders (2.60):** `S.push` (this device only; not synced, not exported) holds the Worker's id/token and the choices (`bills`, `month`, `week`). `pushItems()` lists bills due in the next 45 days (not paid, skipped or autopay), the next two 1sts and the next six Sundays (weekly check-in), at 9 am local; `pushSchedule()` sends the list when its hash changes, and `save()` calls `pushSoon()` so it follows any change. `sw.js` shows a push and opens the app on tap.
 9. **A first load with a sheet but no data yet** shows `skeletonHtml()` (see `firstLoad()`).
 
 ## Rules
@@ -82,7 +82,7 @@ Confirm these against the repo the first time you open it, and update this secti
 ## Code style (match what's there)
 
 - **Plain ES5 in the single file:** `var`, function declarations, string-built HTML with `esc()` for anything user-supplied.
-  - Clicks route through one delegated handler on `data-act` / `data-v` (`document.addEventListener('click', …)`, with a big `switch (act)`).
+  - Clicks route through one delegated handler on `data-act` / `data-v`. Since 2.61 it asks nine area functions in turn (`CLICKS`: `clickNav`, `clickMonth`, `clickPlan`, `clickApp`, `clickActivity`, `clickForm`, `clickTrends`, `clickTrips`, `clickSettings`); each has a `switch (act)` whose `default:` returns false. Put a new action's `case` in the area it belongs to. `tests/static/actions.test.js` checks every `data-act` has a `case`.
   - State is `S`, saved with `save()`. View state is `UI`; `render()` redraws the current tab.
   - Sheets (bottom popups) use `openSheet(kind, arg)`, `renderSheet()`, `closeSheet()` and `sheetBack()`.
   - Use `$(id)` for `getElementById`.
@@ -95,6 +95,7 @@ Confirm these against the repo the first time you open it, and update this secti
   - Everything respects `prefers-reduced-motion`: the `REDUCED` flag (it updates live) plus the `@media (prefers-reduced-motion: reduce)` block, which swaps movement for fades rather than removing feedback.
 - **Inputs are at least 16px,** or iOS zooms in. Tap targets are at least 44px.
 - **Text contrast is at least 4.5:1** in every palette, light and dark (2.59). `tests/specs/clarity.spec.js` measures every text on every tab with `tests/support/contrast.js`; a new colour or tint must pass it. Colours mean one thing each: red = over or late, amber = needs attention, green = done or under.
+- **On/off settings** use `togHtml()` (a row with a switch, `role="switch"`, 2.61). Settings' "Everyday" group is Reminders (with email alerts inside) and This phone (with Quick add); recurring bills live in Plan → Bills only.
 - **Segmented controls** (`.seg`) are `role="group"` with `aria-pressed` on each button; only real tabs use `role="tablist"`/`role="tab"`. Exit words: **Done**, or **Cancel** for a popup holding something you might not keep.
 - **Destructive actions** get two-step confirms (`arm`) and an Undo toast.
 - **User-facing words are plain and friendly,** with no jargon. Every release:
