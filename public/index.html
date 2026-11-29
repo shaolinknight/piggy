@@ -6791,7 +6791,7 @@ function viewTrends() {
   }
   h += tseg;
   if (UI.trend === 'compare') h += trendCompare();
-  else h += trendOverview() + cmpEntry;
+  else h += trendOverview(cmpEntry);
   return h;
 }
 
@@ -6954,16 +6954,22 @@ function insightCards() {
   }
   return cards;
 }
-function trendOverview() {
+// 2.61: on a phone, Trends leads with its three most useful cards (the top insight, where the money went, spending
+// against income); the calendar, last month's recap and Compare fold under "More" (a computer shows them all)
+function trendOverview(cmpEntry) {
   var per = UI.period || 'month', h = '';
   var cards = insightCards();
   if (cards.length) {
-    h += '<div class="ovhead"><h3>Worth knowing</h3>' + (cards.length > 2 ? '<button class="linkbtn" data-act="allins">See all ' + cards.length + '</button>' : '') + '</div>' + cards.slice(0, 2).join('');
+    h += '<div class="ovhead"><h3>Worth knowing</h3>' + (cards.length > 1 ? '<button class="linkbtn" data-act="allins">See all ' + cards.length + '</button>' : '') + '</div>' + cards.slice(0, 1).join('');
   }
   h += '<div class="chips perchips">' + [['week', 'Week'], ['month', 'Month'], ['year', 'Year']].map(function (p) {
     return '<button class="chip' + (per === p[0] ? ' on' : '') + '" data-act="period" data-v="' + p[0] + '">' + p[1] + '</button>';
   }).join('') + '</div>';
-  h += per === 'week' ? trendWeek() : per === 'year' ? trendYear() : trendMonth();
+  if (per !== 'month') return h + (per === 'week' ? trendWeek() : trendYear()) + cmpEntry;
+  var P = trendMonth(true), more = [P.cal, P.recap, cmpEntry].filter(Boolean);
+  h += P.where + P.chart;
+  if (UI.tmore) h += '<div class="tmore">' + more.join('') + '</div>';
+  else h += '<button class="card bline tmorebtn" data-act="tmore" aria-expanded="false"><span><b>More</b><small>Spending calendar' + (P.recap ? ', ' + MONTHS[ymM(nowYM() - 1)] + ' recap' : '') + ', compare months</small></span><i class="chev"></i></button>';
   return h;
 }
 function trendInsights() {
@@ -6991,7 +6997,7 @@ function whereItWentHtml() {
   return h + '</section>';
 }
 
-function trendMonth() {
+function trendMonth(parts) {
   var cur = nowYM(), r = dataRange();
   var start = Math.max(r.lo, cur - 11), cols = [];
   for (var k = start; k <= cur; k++) {
@@ -7000,12 +7006,14 @@ function trendMonth() {
       aria: MONTHS[ymM(k)] + ' ' + ymY(k),
       info: '<b>' + MONTHS[ymM(k)] + ' ' + ymY(k) + (k === cur ? ' (so far)' : '') + '</b><br>Spent ' + money(s.spentAll) + (s.trip ? ' (' + money(s.trip) + ' on trips)' : '') + ' · Income ' + money(s.inc) + ' · Saved ' + money(s.saved) + ' · Net <b>' + signed(s.inc - s.spentAll - s.saved) + '</b>' });
   }
-  var rk = nowYM() - 1, h = (monthStats(rk).n ? '<button class="card bline" data-act="recap" data-v="' + rk + '"><span><b>' + MONTHS[ymM(rk)] + ' recap</b><small>How last month went</small></span><i class="chev rt"></i></button>' : '') +
-    calendarHtml() + '<section class="card"><div class="ghead"><h3>Spending vs income</h3><span>last 12 months</span></div>' +
-    barChart('m12', cols, { legend: ['Spent', 'Income'] }) + '</section>';
-  h += whereItWentHtml();
-
-  return h;
+  var rk = nowYM() - 1, P = {
+    recap: monthStats(rk).n ? '<button class="card bline" data-act="recap" data-v="' + rk + '"><span><b>' + MONTHS[ymM(rk)] + ' recap</b><small>How last month went</small></span><i class="chev rt"></i></button>' : '',
+    cal: calendarHtml(),
+    chart: '<section class="card"><div class="ghead"><h3>Spending vs income</h3><span>last 12 months</span></div>' + barChart('m12', cols, { legend: ['Spent', 'Income'] }) + '</section>',
+    where: whereItWentHtml()
+  };
+  if (parts) return P;
+  return P.recap + P.cal + P.chart + P.where;
 }
 
 function kpi(label, val, sub) { return '<div class="kpi"><span>' + label + '</span><b>' + val + '</b><small>' + sub + '</small></div>'; }
@@ -7865,7 +7873,7 @@ var TOURS = {
   trends: { name: 'Trends and the weekly check-in', sub: 'where your money goes', steps: [
     { go: tourTab('trends'), find: function () { return cardWith('Where it went'); }, t: 'Where it went', b: 'This month by category, compared with what you usually spend. Tap a category to see its history.' },
     { find: function () { return cardWith('Worth knowing'); }, opt: true, t: 'Worth knowing', b: 'Short notes when something changes — a category climbing, a good month, a habit worth a look.' },
-    { sel: '.cmpentry', t: 'Compare months', b: 'Any two months or years side by side.' },
+    { go: function () { if (!UI.tmore) { UI.tmore = true; render(); } }, sel: '.cmpentry', t: 'Compare months', b: 'Any two months or years side by side.' },   // (it's under More on a phone)
     { go: tourSheet('checkin'), find: function () { return document.querySelector('#sheet .kpis') || document.querySelector('#sheet section.card') || document.querySelector('#sheet .shead'); }, t: 'Weekly check-in', b: 'Every week Piggy sums up the last seven days and points out anything worth a second look, like a possible duplicate. Done on one device counts on all of them.' }
   ] },
   sheet: { name: 'Using a Google Sheet', sub: 'keeping everything backed up', steps: [
