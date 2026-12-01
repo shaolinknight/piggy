@@ -16,6 +16,22 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.63: payment plans
+
+- **Each purchase you're paying off has a Payment plan.** Open it from **Plan → Ahead → Paying off** (tap the purchase), or from any of its payments in Activity (**Payment plan ›**). It shows:
+  - what's paid and what's left, with a progress bar;
+  - **this month's payment**, which you can change: paid extra this month? Type the real amount and the rest of the schedule shrinks as you type (or grows, if you paid less);
+  - **then pay the rest**: over a number of months (− / +), at a **monthly amount** you pick (finishing sooner or later), or **pay it all now**;
+  - **every payment month by month**, marked this month or coming, updating as you change anything above;
+  - **Change the total** (for a partial refund or an add-on), and **Delete the whole purchase** (two taps, with Undo).
+- **Save the plan** changes this month's entry to the amount you typed (it goes to your sheet), and the later payments follow the new schedule as their months come. Undo puts it all back.
+- This replaces "Change the spread", which sat inside a payment's edit form and, from Plan → Paying off, opened the payment inside the Activity list on the phone.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-37`)
+
 ## What's new in 2.62
 
 - **Tap a bar, see its number.** Charts that start on a particular bar (next month in "Your year has seasons", your busiest day in "big spending day", this month in a category's charts) put the line above the bars back on that bar every time they redrew, so tapping another bar highlighted it but the line kept saying December or Saturday. Each chart now starts on its bar once, then follows your taps. Charts inside popups (a category, **See all** insights) also redraw their line when you tap.
