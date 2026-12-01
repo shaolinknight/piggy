@@ -327,6 +327,13 @@ details.sub .subin>.aprow:first-child,details.sub .subin>.flabel:first-child{mar
 .rline{margin:0 0 8px;font-size:14px}
 .splitbtn{display:inline-block;margin-top:8px;font-size:14px}
 .split{margin-top:10px;background:var(--p2);border-radius:var(--r2);padding:10px 12px}
+/* 2.63: the payment plan popup */
+.spcard .sptitle b{display:block;font-size:17px}.spcard .sptitle small{display:block;color:var(--t2);font-size:13px;margin:2px 0 10px}
+.spstep{display:flex;align-items:center;gap:12px;margin-top:10px}.spstep #sp_left{flex:1;text-align:center}.spstep small{color:var(--t2)}
+.sprows .strow span small{display:block;color:var(--t2);font-size:12px;font-weight:400}
+.sprows .strow.spnow{background:var(--acd)}
+.sprows .strow{padding:9px 14px;border-top:1px solid var(--b1)}.sprows .strow:first-child{border-top:0}
+.sprows .strow b{text-align:right}
 .splithead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .sprow{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .sprow.main{font-size:14px;color:var(--t2);display:block}
@@ -1534,7 +1541,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.62';
+var VERSION = '2.63';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -3996,7 +4003,7 @@ function spreadPartHtml(t) {
   var sib = spreadSiblings(t), sid = spFor(t), later = sid ? spLeft(S.spreads[sid]) : 0, all = sib.length + later;
   return '<div class="field spreadpart"><div class="hint">Payment ' + si.i + ' of ' + si.n + ' of a ' + money(si.tot, true) + ' purchase spread over ' + si.n + ' months.' +
     (later ? ' ' + later + ' more ' + (later === 1 ? 'comes' : 'come') + ' as ' + (later === 1 ? 'its month arrives' : 'their months arrive') + '.' : '') + '</div>' +
-    (sid ? spEditHtml(S.spreads[sid], sib) : '') +
+    (sid ? '<button type="button" class="btn" style="width:100%;margin-top:8px" data-act="spplan" data-v="' + esc(sid) + '" id="f_spplan">Payment plan ›</button>' : '') +
     (all > 1 ? '<button type="button" class="btn danger" style="width:100%;margin-top:8px" data-act="fspreaddel" id="f_spreaddel">Delete the whole purchase (' + all + ' payments)</button>' : '') + '</div>';
 }
 // 2.39/2.40: change a spread you've already made. Payments made stay as they were; what's left of the total is paid
@@ -4006,6 +4013,12 @@ var SP_MAX = 60;
 // E = { tot, mode: 'n' | 'amt' | 'now', left (months still to pay), each (monthly amount) }
 function spPlan(sp, sib, E) {
   var paid = spPaid(sp, sib), idx = Object.keys(paid).map(Number), made = idx.length, top = idx.length ? Math.max.apply(null, idx) : 0;
+  // 2.63: this month's payment, at the amount you typed (more now, less later; or the other way round)
+  if (E.curI && paid[E.curI] !== undefined && E.cur !== undefined && E.cur !== '') {
+    var cv = Math.round((+E.cur || 0) * 100) / 100;
+    if (!(cv >= 0)) return { err: 'Enter this month’s payment.' };
+    paid[E.curI] = cv;
+  }
   var paidSum = Math.round(idx.reduce(function (a, i) { return a + paid[i]; }, 0) * 100) / 100, tot = Math.round((+E.tot || 0) * 100) / 100, rest = Math.round((tot - paidSum) * 100) / 100;
   if (!(tot > 0)) return { err: 'Enter the total.' };
   if (rest < -0.004) return { err: 'You’ve already paid ' + money(paidSum, true) + ', more than that total.' };
@@ -4028,39 +4041,69 @@ function spPlan(sp, sib, E) {
   return { amts: amts, n: amts.length, made: made, top: top, left: share.length, paidSum: paidSum, rest: Math.max(0, rest), share: share,
     each: share.length ? share[share.length > 1 ? 1 : 0] : 0, lastAmt: share.length ? share[share.length - 1] : 0, now: share.length ? 0 : Math.max(0, rest), nowPay: top ? base[top - 1] : 0 };
 }
+// in words: what's left once this month's payment is in, and how the rest is paid
 function spPlanSummary(sp, pl) {
   if (pl.err) return '<span style="color:var(--bad)">' + pl.err + '</span>';
-  var h = pl.made ? pl.made + ' paid (' + money(pl.paidSum, true) + ') stay as they were. ' : '';
-  if (!pl.left) return h + (pl.now > 0.004 ? '<b>' + money(pl.now, true) + '</b> goes on this month’s payment (' + money(pl.nowPay, true) + ' in all), and it’s paid off.' : 'Nothing left to pay.');
+  var h = '<b>' + money(pl.rest, true) + ' left</b>' + (pl.made ? ' after ' + money(pl.paidSum, true) + ' paid' : '');
+  if (!pl.left) return pl.now > 0.004 ? '<b>' + money(pl.now, true) + '</b> goes on this month’s payment (' + money(pl.nowPay, true) + ' in all), and it’s paid off.' : 'Paid off: nothing left to pay.';
   var last = parseD(addMonthsStr(sp.d, pl.n - 1)), lm = MON[last.getMonth()] + ' ’' + String(last.getFullYear()).slice(2);
   var even = pl.share.every(function (a) { return Math.abs(a - pl.share[pl.share.length > 1 ? 1 : 0]) < 0.02; });
-  return h + '<b>' + money(pl.each, true) + ' a month</b> for ' + pl.left + ' more month' + (pl.left === 1 ? '' : 's') +
+  return h + ': <b>' + money(pl.each, true) + ' a month</b> for ' + pl.left + ' more month' + (pl.left === 1 ? '' : 's') +
     (!even && pl.left > 1 ? ' (the last one ' + money(pl.lastAmt, true) + ')' : '') + ', last one ' + lm + '.';
 }
 function spEditStart(sp, sib) {
-  var paid = spPaid(sp, sib), made = Object.keys(paid).length, left = Math.max(1, sp.n - made);
-  return { tot: sp.tot, mode: 'n', left: left, each: spAmt(sp, Math.min(sp.n, made + 1)), was: left };
+  var paid = spPaid(sp, sib), made = Object.keys(paid).length, left = Math.max(1, sp.n - made), cur = nowYM(), curI = 0;
+  sib.forEach(function (t) { if (ymKey(t.y, t.m) === cur) curI = spreadInfo(t).i; });
+  return { tot: sp.tot, mode: 'n', left: left, each: spAmt(sp, Math.min(sp.n, made + 1)), was: left, curI: curI, cur: curI ? paid[curI] : undefined, curWas: curI ? paid[curI] : undefined };
 }
-function spEditHtml(sp, sib) {
-  if (!UI.spEdit) return '<button type="button" class="linkbtn" style="margin-top:8px" data-act="spedit" id="f_spedit">Change the spread</button>';
-  var E = UI.spEdit, pl = spPlan(sp, sib, E), modes = [['n', 'Number of months'], ['amt', 'Monthly amount'], ['now', 'Pay it off now']];
-  var h = '<div class="split" id="f_spedbox" style="margin-top:10px"><div class="splithead"><b>Change the spread</b><button type="button" class="linkbtn" data-act="speditoff">Cancel</button></div>' +
-    '<div class="field"><label for="sp_tot">Total</label><input id="sp_tot" inputmode="decimal" value="' + (+E.tot).toFixed(2) + '"><div class="hint">Lower it for a partial refund, raise it for an add-on.</div></div>' +
-    '<div class="flabel">Pay the rest by</div><div class="chips" role="radiogroup" aria-label="How to pay the rest" id="sp_modes">' + modes.map(function (m) {
-      return '<button type="button" class="chip' + (E.mode === m[0] ? ' on' : '') + '" role="radio" aria-checked="' + (E.mode === m[0]) + '" data-act="spmode" data-v="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>';
-  if (E.mode === 'n') h += '<div class="spstep" style="display:flex;align-items:center;gap:12px;margin-top:10px"><button type="button" class="btn stepb" data-act="spstep" data-v="-1" id="sp_minus" aria-label="One month fewer"' + (E.left <= 1 ? ' disabled' : '') + '>−</button>' +
-    '<span id="sp_left" style="flex:1;text-align:center"><b>' + E.left + '</b> more month' + (E.left === 1 ? '' : 's') + (E.left !== E.was ? ' <small style="color:var(--t2)">(was ' + E.was + ')</small>' : '') + '</span>' +
+// 2.63: a purchase you're paying off has its own popup: what's paid and what's left, this month's payment (pay more
+// now and see the rest shrink), how to pay the rest, and every payment month by month, updating as you type.
+// UI.spPlan = { id (in S.spreads), E (see spPlan) }
+function spPosted(sp) { return S.tx.filter(function (t) { return spMatches(sp, t); }); }
+function spPlanHtml() {
+  var P = UI.spPlan, sp = P && S.spreads[P.id];
+  var h = '<div class="shead"><h2>Payment plan</h2><button data-act="close">Done</button></div>';
+  if (!sp || sp.del) return h + '<div class="hint">This purchase is gone.</div>';
+  var sib = spPosted(sp), E = P.E, paidNow = sib.reduce(function (a, t) { return a + t.a; }, 0), pct = Math.min(1, sp.tot > 0 ? paidNow / sp.tot : 0);
+  h += '<section class="card spcard"><div class="sptitle"><b>' + esc(sp.v || sp.c) + '</b><small>' + esc(sp.c) + ' · ' + money(sp.tot, true) + ' over ' + sp.n + ' month' + (sp.n === 1 ? '' : 's') + '</small></div>' +
+    '<div class="meter"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div>' +
+    '<div class="mlab"><span>' + money(paidNow, true) + ' paid</span><span>' + money(Math.max(0, sp.tot - paidNow), true) + ' left</span></div></section>';
+  if (E.curI) h += '<div class="field"><label for="sp_cur">' + MONTHS[ymM(nowYM())] + '’s payment</label><div class="amtwrap"><span class="cur" aria-hidden="true">$</span><input id="sp_cur" class="amtin" inputmode="decimal" value="' + (+E.cur).toFixed(2) + '"></div>' +
+    '<div class="hint">Paid more this month? Put it here and the rest shrinks.</div></div>';
+  var modes = [['n', 'Over months'], ['amt', 'Monthly amount'], ['now', 'Pay it all now']];
+  h += '<div class="flabel">Then pay the rest</div><div class="seg" role="group">' + modes.map(function (m) {
+    return '<button type="button" class="' + (E.mode === m[0] ? 'on' : '') + '" aria-pressed="' + (E.mode === m[0]) + '" data-act="spmode" data-v="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>';
+  if (E.mode === 'n') h += '<div class="spstep"><button type="button" class="btn stepb" data-act="spstep" data-v="-1" id="sp_minus" aria-label="One month fewer"' + (E.left <= 1 ? ' disabled' : '') + '>−</button>' +
+    '<span id="sp_left"><b>' + E.left + '</b> more month' + (E.left === 1 ? '' : 's') + (E.left !== E.was ? ' <small>(was ' + E.was + ')</small>' : '') + '</span>' +
     '<button type="button" class="btn stepb" data-act="spstep" data-v="1" id="sp_plus" aria-label="One month more"' + (E.left >= SP_MAX ? ' disabled' : '') + '>+</button></div>';
-  if (E.mode === 'amt') h += '<div class="field" style="margin-top:10px"><label for="sp_each">Each month</label><input id="sp_each" inputmode="decimal" value="' + (E.each ? (+E.each).toFixed(2) : '') + '"><div class="hint">Pay more to finish sooner, less to stretch it out. The last payment is whatever is left.</div></div>';
-  return h + '<div class="hint" id="sp_sum" style="margin-top:8px">' + spPlanSummary(sp, pl) + '</div>' +
-    '<button type="button" class="btn pri" style="width:100%;margin-top:10px" data-act="spsave" id="sp_save"' + (pl.err ? ' disabled' : '') + '>Update the spread</button></div>';
+  if (E.mode === 'amt') h += '<div class="field" style="margin-top:10px"><label for="sp_each">Each month</label><div class="amtwrap"><span class="cur" aria-hidden="true">$</span><input id="sp_each" class="amtin" inputmode="decimal" value="' + (E.each ? (+E.each).toFixed(2) : '') + '"></div><div class="hint">Pay more to finish sooner.</div></div>';
+  h += '<div id="sp_prev">' + spPreviewHtml(sp, sib, E) + '</div>';
+  h += '<details class="sub" data-sec="sp_more"' + (isOpen('sp_more') ? ' open' : '') + '><summary>Change the total<span>' + money(+E.tot, true) + '</span></summary><div class="subin">' +
+    '<div class="field"><label for="sp_tot">Total</label><div class="amtwrap"><span class="cur" aria-hidden="true">$</span><input id="sp_tot" class="amtin" inputmode="decimal" value="' + (+E.tot).toFixed(2) + '"></div><div class="hint">Lower it for a partial refund, raise it for an add-on.</div></div></div></details>';
+  h += '<button type="button" class="btn danger" style="width:100%;margin-top:14px" data-act="spdel" id="sp_del">Delete the whole purchase</button>';
+  return h + '<div class="btns stickybar"><button type="button" class="btn pri" data-act="spsave" id="sp_save">Save the plan</button></div>';
 }
-function spEditLive() {   // typing in the total or monthly amount: refresh the summary without redrawing the form
-  var f = $('txform'), tx1 = f && findTx(f.getAttribute('data-id')), id1 = tx1 && spFor(tx1); if (!id1 || !UI.spEdit) return;
-  var pl1 = spPlan(S.spreads[id1], spreadSiblings(tx1), UI.spEdit), sm = $('sp_sum'), sb = $('sp_save');
-  if (sb) sb.disabled = !!pl1.err; if (sm) sm.innerHTML = spPlanSummary(S.spreads[id1], pl1);
+// what the plan would be: the summary, then every payment month by month (paid ✓, this month, coming)
+function spPreviewHtml(sp, sib, E) {
+  var pl = spPlan(sp, sib, E), h = '<div class="hint" id="sp_sum" style="margin:10px 0 8px">' + spPlanSummary(sp, pl) + '</div>';
+  if (pl.err) return h;
+  var cur = nowYM();
+  h += '<div class="list sprows">' + pl.amts.map(function (a, i) {
+    var k = spPartKey(sp, i + 1), st = i + 1 <= pl.top ? (k === cur ? 'This month' : 'Paid ✓') : 'Coming';
+    return '<div class="strow' + (k === cur ? ' spnow' : '') + '"><span>' + MONTHS[ymM(k)] + ' ' + ymY(k) + '<small>' + st + '</small></span><b>' + money(a, true) + '</b></div>';
+  }).join('') + '</div>';
+  return h;
 }
-
+function spPlanLive() {   // typing an amount: refresh the summary and the months below without redrawing the inputs
+  var P = UI.spPlan, sp = P && S.spreads[P.id], box = $('sp_prev'); if (!sp || !box) return;
+  var pl = spPlan(sp, spPosted(sp), P.E), sb = $('sp_save');
+  box.innerHTML = spPreviewHtml(sp, spPosted(sp), P.E); if (sb) sb.disabled = !!pl.err;
+}
+function openSpPlan(id) {
+  var sp = S.spreads[id]; if (!sp || sp.del) return;
+  UI.spPlan = { id: id, E: spEditStart(sp, spPosted(sp)) };
+  openSheet('spplan', id);
+}
 // "$238 left" / "$51 over" / "no budget" for a category in a given month.
 function catStatus(c, kind, key) {
   if (!c || kind === 'i') return { t: '', cls: '' };
@@ -7199,7 +7242,7 @@ function openSheet(kind, arg) {
   UI.selFor = {};                                                    // charts in a new popup start on their default bar
   UI.catTouched = false; UI.tripTouched = false; UI.catAuto = false;
   if (kind === 'settings') { UI.open = {}; UI.lookTab = null; }      // every visit starts with the sections closed (and Appearance on your look's tab)
-  if (kind === 'add' || kind === 'edit') { UI.split = null; UI.spread = null; UI.spEdit = null; UI.fmore = false; UI.logAgain = null; }
+  if (kind === 'add' || kind === 'edit') { UI.split = null; UI.spread = null; UI.fmore = false; UI.logAgain = null; }
   if (kind === 'settings') UI.alertMsg = '';
   renderSheet();
   var wasOpen = $('sheet').classList.contains('on');
@@ -7372,6 +7415,8 @@ function renderSheet() {
   } else if (SHEET.kind === 'edit') {
     var et = findTx(SHEET.arg);
     h += '<div class="shead"><h2>Edit entry</h2><button data-act="close">Cancel</button></div>' + (et ? txForm(et, false) : '<div class="hint">This entry is gone.</div>');
+  } else if (SHEET.kind === 'spplan') {
+    h += spPlanHtml();
   } else if (SHEET.kind === 'welcome') {
     h += welcomeHtml();
   } else if (SHEET.kind === 'starter') {
@@ -9752,17 +9797,7 @@ function clickActivity(e, el, act, v) {
       if (SHEET) closeSheet();
       keepScroll(render); toast('Week checked ✓'); confetti(); break;
     case 'ciok': S.ciOk = S.ciOk || {}; var cot = findTx(v); S.ciOk[cot ? txSig(cot) : v] = 1; save(); queuePrefs(); flushSoon(); renderSheet(); keepScroll(render); break;
-    case 'spopen': {   // 2.40: a "Paying off" line opens its latest payment with Change the spread ready
-      var spo = S.spreads[v], pts = spo ? S.tx.filter(function (t) { return spMatches(spo, t); }) : [];
-      if (!pts.length) break;
-      pts.sort(function (a, b) { return spreadInfo(b).i - spreadInfo(a).i; });
-      var pt = pts[0];
-      closeSheet(); UI.tab = 'activity'; UI.q = ''; UI.am = ''; UI.fk = 'all'; UI.asort = 'new'; UI.lim = 100000; UI.edit = pt.id; UI.editTop = null;
-      UI.split = null; UI.spread = null; UI.fmore = true; UI.spEdit = spEditStart(spo, spreadSiblings(pt)); render();
-      anchorTx(pt.id, 120, true);
-      setTimeout(function () { var bx = $('f_spedbox'); if (bx) bx.scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' }); }, 60);
-      break;
-    }
+    case 'spopen': openSpPlan(v); break;     // 2.63: a "Paying off" line opens its payment plan
     case 'logagain': {   // 2.40: a copy of this entry, dated today, ready to check and add
       var la = findTx($('txform').getAttribute('data-id')); if (!la) break;
       var nd = newTxDraft(la.k), td = todayStr(), tp = tripFor(td);
@@ -9878,30 +9913,41 @@ function clickForm(e, el, act, v) {
     case 'fspread': UI.spread = { n: 3 }; UI.split = null; rerenderForm(); break;
     case 'fspreadoff': UI.spread = null; rerenderForm(); break;
     case 'fspreadn': if (UI.spread) { UI.spread.n = +v; var sb = $('f_spreadbox'); if (sb) { sb.querySelectorAll('[data-act=fspreadn]').forEach(function (c) { var on = +c.getAttribute('data-v') === UI.spread.n; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); }); } refreshSpread(); } break;
-    case 'spedit': { var st0 = findTx($('txform').getAttribute('data-id')), sid0 = st0 && spFor(st0); if (!sid0) break; UI.spEdit = spEditStart(S.spreads[sid0], spreadSiblings(st0)); rerenderForm(); var bx = $('f_spedbox'); if (bx) bx.scrollIntoView({ block: 'nearest' }); break; }
-    case 'speditoff': UI.spEdit = null; rerenderForm(); break;
+    case 'spplan': openSpPlan(v); break;
     case 'spmode': case 'spstep':
-      if (!UI.spEdit) break;
-      var stv = $('sp_tot'), sev = $('sp_each'); if (stv && parseAmt(stv.value) > 0) UI.spEdit.tot = parseAmt(stv.value); if (sev && parseAmt(sev.value) > 0) UI.spEdit.each = parseAmt(sev.value);
-      if (act === 'spmode') UI.spEdit.mode = v; else UI.spEdit.left = Math.max(1, Math.min(SP_MAX, UI.spEdit.left + (+v)));
-      rerenderForm(); var fb = document.querySelector('[data-act="' + act + '"][data-v="' + v + '"]'); if (fb && !fb.disabled) fb.focus();
+      if (!UI.spPlan) break;
+      var spE = UI.spPlan.E;
+      if (act === 'spmode') spE.mode = v; else spE.left = Math.max(1, Math.min(SP_MAX, spE.left + (+v)));
+      var spst = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = spst;
+      var fb = document.querySelector('#sheet [data-act="' + act + '"][data-v="' + v + '"]'); if (fb && !fb.disabled) try { fb.focus({ preventScroll: true }); } catch (x) {}
       break;
     case 'spsave':
       lock('save', function () {
-        var tx0 = findTx($('txform').getAttribute('data-id')), id0 = tx0 && spFor(tx0); if (!id0 || !UI.spEdit) return;
-        var old = S.spreads[id0], sib = spreadSiblings(tx0), E = UI.spEdit, tv = $('sp_tot'), ev = $('sp_each'); if (tv) E.tot = parseAmt(tv.value); if (ev) E.each = parseAmt(ev.value);
-        var pl = spPlan(old, sib, E); if (pl.err) return;
-        var nid2 = 's' + hashStr([id0, E.tot, pl.n, Date.now()].join('|'));
+        var P = UI.spPlan, old = P && S.spreads[P.id]; if (!old) return;
+        var sib = spPosted(old), E = P.E, pl = spPlan(old, sib, E); if (pl.err) return;
+        var nid2 = 's' + hashStr([P.id, E.tot, pl.n, Date.now()].join('|'));
         var nsp = JSON.parse(JSON.stringify(old)); nsp.tot = Math.round(E.tot * 100) / 100; nsp.n = pl.n; nsp.amts = pl.amts; nsp.done = {}; nsp.at = Date.now(); delete nsp.del;
         for (var di = 1; di <= pl.top; di++) nsp.done[di] = 1;      // payments made (or deleted) never come back
         var befores = [];
         sib.forEach(function (t) { var i = spreadInfo(t).i; befores.push({ id: t.id, before: editTx(t.id, spPart(nsp, i)), after: pick(spPart(nsp, i)) }); });
         old.del = 1; S.spreads[nid2] = nsp; save(); queuePrefs();
-        UI.spEdit = null; UI.edit = null; if (SHEET) closeSheet(); render(); flushSoon();
-        toast(pl.left ? 'Spread updated · ' + money(pl.each, true) + ' a month for ' + pl.left + ' more' : 'Paid off', function () {
+        UI.spPlan = null; UI.edit = null; if (SHEET) closeSheet(); render(); flushSoon();
+        toast(pl.left ? 'Plan saved · ' + money(pl.each, true) + ' a month for ' + pl.left + ' more' : 'Paid off', function () {
           befores.forEach(function (b) { var ft = resolveTx(b.id, b.after); if (ft) editTx(ft.id, b.before); });
           S.spreads[nid2].del = 1; old.del = 0; save(); queuePrefs(); render(); flushSoon(); toast('Back as it was');
         });
+      });
+      break;
+    case 'spdel':
+      if (UI.armed !== 'spdel') { arm('spdel', el, 'Delete it all? Tap again'); break; }
+      UI.armed = null;
+      lock('save', function () {
+        var P = UI.spPlan, sp = P && S.spreads[P.id]; if (!sp) return;
+        var sibs = spPosted(sp), copies = sibs.map(function (x) { return pick(x); }), spWas = JSON.parse(JSON.stringify(sp)), spid = P.id;
+        sibs.forEach(function (x) { deleteTx(x.id); });
+        sp.del = 1; save(); queuePrefs();
+        UI.spPlan = null; if (SHEET) closeSheet(); render(); flushSoon();
+        toast('Deleted the whole purchase', function () { copies.forEach(function (c) { addTx(c); }); S.spreads[spid] = spWas; S.spreads[spid].del = 0; save(); queuePrefs(); render(); flushSoon(); toast('Brought back'); });
       });
       break;
     case 'fspreaddel':
@@ -9927,7 +9973,7 @@ function clickForm(e, el, act, v) {
     case 'more': UI.lim += 200; keepScroll(function () { $('txlist').innerHTML = txListHtml(); }); break;
     case 'edit':
       if (isWide() && UI.tab === 'activity') {
-        UI.edit = UI.edit === v ? null : v; UI.editTop = el.getBoundingClientRect().top; UI.catTouched = false; UI.tripTouched = true; UI.fmore = false; UI.spread = null; UI.split = null; UI.spEdit = null;
+        UI.edit = UI.edit === v ? null : v; UI.editTop = el.getBoundingClientRect().top; UI.catTouched = false; UI.tripTouched = true; UI.fmore = false; UI.spread = null; UI.split = null;
         keepScroll(function () { $('txlist').innerHTML = txListHtml(); });
         syncEditPanel(!UI.kbNav); UI.kbNav = false;
         break;
@@ -9935,12 +9981,12 @@ function clickForm(e, el, act, v) {
       var etop = el.getBoundingClientRect().top;
       if (!isWide()) {
         if (UI.edit) { UI.edit = null; if ($('txlist')) $('txlist').innerHTML = txListHtml(); }
-        UI.editTop = etop; UI.fmore = false; UI.spread = null; UI.split = null; UI.spEdit = null;
+        UI.editTop = etop; UI.fmore = false; UI.spread = null; UI.split = null;
         openSheet('edit', v);
         UI.tripTouched = true;            // changing the date of an existing entry doesn't move it into a trip by itself
         break;
       }
-      UI.edit = UI.edit === v ? null : v; UI.catTouched = false; UI.tripTouched = true; UI.fmore = false; UI.spread = null; UI.split = null; UI.spEdit = null;
+      UI.edit = UI.edit === v ? null : v; UI.catTouched = false; UI.tripTouched = true; UI.fmore = false; UI.spread = null; UI.split = null;
       if (UI.edit) UI.editTop = etop;
       flipRows(function () { $('txlist').innerHTML = txListHtml(); });
       var nf = UI.edit && $('txform');
@@ -10288,7 +10334,11 @@ document.addEventListener('input', function (e) {
   else if (t.hasAttribute && t.hasAttribute('data-split-a') && UI.split) { UI.split[+t.getAttribute('data-split-a')].a = t.value; refreshSplit(); }
   else if (t.id === 'f_a' && UI.split) refreshSplit();
   else if ((t.id === 'f_a' || t.id === 'f_d') && UI.spread) refreshSpread();
-  else if ((t.id === 'sp_tot' || t.id === 'sp_each') && UI.spEdit) { var pv0 = parseAmt(t.value); if (t.id === 'sp_tot') UI.spEdit.tot = pv0 || 0; else UI.spEdit.each = pv0 || 0; spEditLive(); }
+  else if ((t.id === 'sp_tot' || t.id === 'sp_each' || t.id === 'sp_cur') && UI.spPlan) {
+    var pv0 = parseAmt(t.value), spE2 = UI.spPlan.E;
+    if (t.id === 'sp_tot') spE2.tot = pv0 || 0; else if (t.id === 'sp_each') spE2.each = pv0 || 0; else spE2.cur = t.value.trim() === '' ? '' : (isNaN(pv0) ? -1 : pv0);
+    spPlanLive();
+  }
   if (t.id === 'f_a' || t.id === 'f_ow') refreshOwed();
   else if (/^gl_(target|base|by)$/.test(t.id)) { var gn = $('gl_need'); if (gn) gn.innerHTML = goalNeedText(); }
 });
@@ -10627,6 +10677,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.63', items: [
+    ['💳', 'A payment plan for each payoff', 'Something you’re paying off over months now has its own Payment plan: what’s paid and what’s left, every payment month by month, and a box for this month’s payment. Pay more now and watch the rest shrink before you save.'],
+    ['🧭', 'Easy to find', 'Open it from Plan → Ahead → Paying off, or from any of its payments in Activity.']
+  ] },
   { v: '2.62', items: [
     ['📊', 'Tap a bar, see its number', 'In every chart, the line above the bars now shows the month or day you tap, in popups too. Tapping a month in a category’s chart no longer switches the month you’re on.'],
     ['✓', 'Smoother check-offs', 'A bill you check off now fades away where it is, instead of sliding off the side of its card.']
