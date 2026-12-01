@@ -1534,7 +1534,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.61';
+var VERSION = '2.62';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -10627,6 +10627,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.62', items: [
+    ['📊', 'Tap a bar, see its number', 'In every chart, the line above the bars now shows the month or day you tap, in popups too. Tapping a month in a category’s chart no longer switches the month you’re on.'],
+    ['✓', 'Smoother check-offs', 'A bill you check off now fades away where it is, instead of sliding off the side of its card.']
+  ] },
   { v: '2.61', items: [
     ['🗓️', 'Weekly check-in reminder', 'Settings → Reminders can now nudge you on Sunday for the weekly check-in. It and the new-month reminder are simple on/off switches.'],
     ['🧾', 'One home for bills', 'Recurring bills live in Plan → Bills. Email alerts moved into Reminders, and Quick add into This phone, so Settings is shorter.'],

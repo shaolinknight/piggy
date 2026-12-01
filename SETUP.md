@@ -16,6 +16,17 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.62
+
+- **Tap a bar, see its number.** Charts that start on a particular bar (next month in "Your year has seasons", your busiest day in "big spending day", this month in a category's charts) put the line above the bars back on that bar every time they redrew, so tapping another bar highlighted it but the line kept saying December or Saturday. Each chart now starts on its bar once, then follows your taps. Charts inside popups (a category, **See all** insights) also redraw their line when you tap.
+- **A category's chart no longer switches your month.** Tapping a month in a category's 12-month chart used to move the whole app to that month. It now just shows that month's amount (and its budget) on the line above the bars; the popup and the Month tab stay on the month you're looking at.
+- **Check-offs stay inside their card.** A bill you check off (or skip, or put off), a trip suggestion you dismiss, and an entry you delete from a list used to slide sideways as they faded, which pushed them past the edge of their card. They now fade and settle slightly where they are.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-36`)
+
 ## What's new in 2.61
 
 - **A weekly check-in reminder.** Settings → Reminders → **Weekly check-in**: a notification on Sunday at 9 am for the weekly check-in (a look back at the week before). It and **A new month** are now simple on/off switches; bills keep their choice of the day before, on the day, or off. Already have reminders on? The weekly one starts on by itself; switch it off if you don't want it.
