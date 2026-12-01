@@ -5057,7 +5057,7 @@ function planCatHtml(c) {
     if (v) any = true;
     cols.push({ label: MON[ymM(k)].charAt(0), vals: [Math.max(0, v)], over: g !== 'inc' && g !== 'save' && g !== 'give' && amt > 0 && v > amt, good: (g === 'save' || g === 'give') && amt > 0 && v >= amt, info: '<b>' + planMonthName(k) + '</b> · ' + money(v, true) });
   }
-  if (any) { UI.sel.pc = 5; h += '<div class="pchart" id="pc_chart">' + barChart('pc', cols, { line: amt, lineLabel: 'plan' }) + '</div>'; }
+  if (any) { selFirst('pc', 5, c); h += '<div class="pchart" id="pc_chart">' + barChart('pc', cols, { line: amt, lineLabel: 'plan' }) + '</div>'; }
   h += catHistoryHtml(c);
   h += '<div class="btns" style="margin-top:14px">' + (d && d.isNew ? '<button class="btn danger" data-act="pcrm">Remove</button>' :
     (d && d.rm ? '<button class="btn" data-act="pcrm">Keep it</button>' : '<button class="btn danger" data-act="pcrm" id="pc_rm">Remove category</button>')) +
@@ -6553,7 +6553,7 @@ function catCompareHtml(c, k, key) {
       info: '<b>' + MONTHS[mm] + '</b> · ' + y + ': ' + (fut ? '—' : money(a, true)) + ' · ' + (y - 1) + ': ' + money(b, true) + (fut ? '' : ' · <b>' + dolText(a - b) + '</b>') });
   }
   if (any) {
-    UI.sel.catyy = Math.min(11, m);
+    selFirst('catyy', Math.min(11, m), c + '|' + y);
     h += '<div class="ghead" style="margin-top:14px"><h3>' + y + ' vs ' + (y - 1) + '</h3><span>by month</span></div>' + barChart('catyy', cols, { legend: [String(y), String(y - 1)] });
   }
   return h + '</section>';
@@ -6797,6 +6797,13 @@ function viewTrends() {
   return h;
 }
 
+// 2.62: which bar a chart starts on (next month, your busiest day, the month you're looking at), set once for what
+// it shows (`ctx`) and on each new popup; after that it's the bar you tapped. Setting it on every redraw put the line
+// above the bars back on the default each time you tapped another bar.
+function selFirst(id, def, ctx) {
+  UI.selFor = UI.selFor || {};
+  if (UI.selFor[id] !== String(ctx) || UI.sel[id] === undefined) { UI.sel[id] = def; UI.selFor[id] = String(ctx); }
+}
 // Bar chart built from plain divs. cols: [{label, vals:[a,b], over, info}]
 function barChart(id, cols, opts) {
   opts = opts || {};
@@ -6888,7 +6895,7 @@ function insightCards() {
     var body = 'Your most expensive months have been <b>' + top.join(', ') + '</b>' + (years > 1 ? ' (over ' + years + ' years)' : ' last year') + '.';
     if (nextRank >= 0 && nextRank < 4 && order[nextRank].v - avgM / years > 25) body += ' <span class="up">Heads up:</span> ' + MONTHS[nextM] + ' usually runs about ' + money(order[nextRank].v - avgM / years) + ' above an average month.';
     var cols = byMon.map(function (v, i) { return { label: MON[i].charAt(0), vals: [v / years], info: '<b>' + MONTHS[i] + '</b> · usually ' + money(v / years) }; });
-    UI.sel.seas = nextM;
+    selFirst('seas', nextM, nowYM());
     cards.push(insightCard('☼', 'Your year has seasons', body, barChart('seas', cols, {})));
   }
   // 4. day of the week (dated, everyday purchases, last 6 months)
@@ -6902,7 +6909,7 @@ function insightCards() {
     var weeksN = Math.max(1, (NOW - since) / 604800000);
     var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DOWL = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
     var per = dowT.map(function (v) { return v / weeksN; }), mx = per.indexOf(Math.max.apply(null, per)), mn = per.indexOf(Math.min.apply(null, per));
-    UI.sel.dow = mx;
+    selFirst('dow', mx, nowYM());
     cards.push(insightCard('◷', DOWL[mx] + ' are your big spending day',
       'You spend about <b>' + money(per[mx]) + '</b> on a typical ' + DOW[mx] + ', and least on ' + DOWL[mn] + ' (' + money(per[mn]) + ').',
       barChart('dow', per.map(function (v, i) { return { label: DOW[i].charAt(0), vals: [v], info: '<b>' + DOWL[i] + '</b> · about ' + money(v) + ' each' }; }), {}) +
@@ -7189,6 +7196,7 @@ function openSheet(kind, arg) {
     else { SHEET.top = $('sheet').scrollTop; SHEET_STACK.push(SHEET); }
   } else if (!SHEET) SHEET_STACK = [];
   SHEET = { kind: kind, arg: arg };
+  UI.selFor = {};                                                    // charts in a new popup start on their default bar
   UI.catTouched = false; UI.tripTouched = false; UI.catAuto = false;
   if (kind === 'settings') { UI.open = {}; UI.lookTab = null; }      // every visit starts with the sections closed (and Appearance on your look's tab)
   if (kind === 'add' || kind === 'edit') { UI.split = null; UI.spread = null; UI.spEdit = null; UI.fmore = false; UI.logAgain = null; }
@@ -7478,7 +7486,7 @@ function catSheetHtml(c, k) {
     cols.push({ label: MON[ymM(x)].charAt(0), vals: [v + tv], trip: tv, over: bx && v > bx && !isYearly(c) && !moreIsGood(c, x), good: bx && v >= bx && moreIsGood(c, x), mark: bx,
       info: '<b>' + MONTHS[ymM(x)] + ' ' + ymY(x) + '</b> · ' + money(v, true) + (bx ? ' of ' + money(bx) + ' budget' : '') + (tv ? ' · plus ' + money(tv) + ' on trips' : '') });
   }
-  UI.sel.cat = Math.max(0, cols.length - 1 - (cur - key));
+  selFirst('cat', Math.max(0, cols.length - 1 - (cur - key)), c + '|' + key);
   var h = '<div class="shead"><h2>' + esc(c) + '</h2><button data-act="close">Done</button></div>';
   h += '<section class="card"><div class="kpis">' + kpi(MON[ymM(key)] + ' ' + ymY(key), money(k === 'i' ? (monthStats(key).icat[c] || 0) : (monthStats(key).cat[c] || 0), true), bud ? 'budget ' + money(bud) : (k === 'i' ? 'income' : 'no budget set')) +
     kpi('Monthly average', money(n ? sum / n : 0), 'last ' + n + ' full months') + '</div>' +
@@ -10068,10 +10076,14 @@ function clickTrends(e, el, act, v) {
       var chart = el.getAttribute('data-chart');
       UI.sel[chart] = +v;
       if (chart === 'w8') { UI.wk = (UI.wkWin || 0) - (7 - +v); keepScroll(render); break; }
+      // 2.62: a chart in a popup (a category, All insights) redraws the popup, or its line above the bars kept
+      // showing the month it opened on while a different bar was picked
+      var inSheet = el.closest('#sheet');
       var plot = el.parentNode, cols = plot.querySelectorAll('.col');
       for (var i = 0; i < cols.length; i++) cols[i].classList.toggle('sel', i === +v);
       // re-render just to refresh the readout text
-      if (SHEET && SHEET.kind === 'cat' && chart === 'cat') { UI.ym = Math.min(nowYM(), nowYM() - (cols.length - 1 - +v)); renderSheet(); render(); }
+      // (a category's own chart used to switch the whole month you were on; now it just shows the month you tap)
+      if (inSheet) { var pst = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = pst; }
       else keepScroll(render);
       break;
     default: return false;
