@@ -2589,7 +2589,9 @@ function glideFrom(y, dy, root) {
   })(root || $('view'));
 }
 // a row leaves (slides out and fades), then the rest close the gap smoothly
-function leaveThen(el, fn, dir) {
+// a row that's done (a bill checked off, a suggestion dismissed) goes away in place: it fades and settles slightly,
+// staying inside its card. 2.62: it used to slide sideways, which pushed it past the card's edge as it went.
+function leaveThen(el, fn) {
   if (REDUCED && el && el.animate && !window.__instantNumbers) {            // fades away, no sliding
     if (typeof SHEET_BUSY !== 'undefined') SHEET_BUSY = Math.max(SHEET_BUSY, Date.now() + 500);
     var fa = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
@@ -2598,7 +2600,7 @@ function leaveThen(el, fn, dir) {
   }
   if (REDUCED || !el || !el.animate) { flipRows(fn); return; }
   if (typeof SHEET_BUSY !== 'undefined') SHEET_BUSY = Math.max(SHEET_BUSY, Date.now() + 700);
-  var a = el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (dir || -28) + 'px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+  var a = el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
   a.onfinish = function () { flipRows(fn); };
 }
 // entries you just added get a little entrance the first time you see them — on whichever screen that is
@@ -4422,7 +4424,7 @@ function checkThen(btn, fn) {
   SHEET_BUSY = Date.now() + 1200;
   drawCheck(btn);
   var row = btn.closest('.brow');
-  setTimeout(function () { leaveThen(row, fn, 32); }, 380);
+  setTimeout(function () { leaveThen(row, fn); }, 380);
 }
 var ALLDONE = '<div class="alldone"><svg class="ck big" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>All checked off</b><span>Nothing left to mark right now.</span></div>';
 function afterBillMark() {
@@ -9358,7 +9360,7 @@ function clickMonth(e, el, act, v) {
       S.blink = S.blink || {}; S.blink[lk] = el.getAttribute('data-sig');
       S.bmark = S.bmark || {}; S.bmark[lk] = 'paid'; save(); queuePrefs();
       var lrow = el.closest('.brow');
-      if (lrow) leaveThen(lrow, afterBillMark, 28); else afterBillMark();
+      if (lrow) leaveThen(lrow, afterBillMark); else afterBillMark();
       toast(lb.name + ' checked off — no new entry', function () { S.blink[lk] = ''; S.bmark[lk] = 'x'; save(); queuePrefs(); keepScroll(render); if (SHEET) renderSheet(); flushSoon(); toast('Undone'); });
       break;
     case 'billall':
@@ -9375,13 +9377,13 @@ function clickMonth(e, el, act, v) {
       var sb = recurByName(v); if (!sb) break;
       S.bmark = S.bmark || {}; S.bmark[billKey(sb, el.getAttribute('data-d'))] = 'skip'; save(); queuePrefs();
       var skr = el.closest('.brow');
-      if (skr) leaveThen(skr, afterBillMark, 28); else afterBillMark();
+      if (skr) leaveThen(skr, afterBillMark); else afterBillMark();
       toast(sb.name + ' skipped this time'); break;
     case 'billlater':
       BILL_LATER[v] = 1;
       var lr = el.closest('.brow');
       var laterDone = function () { if (billsToCheck(SHEET && SHEET.arg && SHEET.arg.start).filter(function (x) { return !BILL_LATER[billKey(x.b, x.d)]; }).length) renderSheet(); else closeSheet(); };
-      if (lr) leaveThen(lr, laterDone, 28); else laterDone();
+      if (lr) leaveThen(lr, laterDone); else laterDone();
       break;
     case 'recurlog':
       lock('recurlog', function () {
@@ -10021,7 +10023,7 @@ function clickForm(e, el, act, v) {
           flushSoon();
         };
         if (!REDUCED && row0 && row0.animate) {          // the entry slides away first, then the rest move up
-          [row0, fm0].forEach(function (x) { if (x && x.animate) x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-28px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }); });
+          [row0, fm0].forEach(function (x) { if (x && x.animate) x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }); });
           setTimeout(go, 200);
         } else if (REDUCED && row0 && row0.animate && !window.__instantNumbers) {      // reduce motion: it fades away instead
           [row0, fm0].forEach(function (x) { if (x && x.animate) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }); });
@@ -10121,7 +10123,7 @@ function clickTrips(e, el, act, v) {
       var tdr = el.closest('.crow');
       if (SHEET && SHEET.kind === 'tripassign') { UI.assign = null; closeSheet(); tdr = null; }
       var tdDone = function () { keepScroll(render); toast(MONTHS[ymM(+v)] + '’s travel put away', function () { delete S.tdis[v]; save(); queuePrefs(); keepScroll(render); flushSoon(); }); };
-      if (tdr) leaveThen(tdr, tdDone, 28); else tdDone();
+      if (tdr) leaveThen(tdr, tdDone); else tdDone();
       break;
     case 'tripfrommonth':
       var tk = +v, ty = ymY(tk), tm = ymM(tk);
