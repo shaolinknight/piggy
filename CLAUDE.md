@@ -17,7 +17,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - JS in one inline `<script>` (~638 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.63'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.64'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -115,6 +115,7 @@ These all shipped as bugs before. Don't reintroduce them.
   - **Haptics need a workaround.** `haptic()` clicks a hidden `<input type="checkbox" switch>` (iOS 18+). That synthetic click and its focus events are swallowed at the `window` capture phase (`HAPT_BUSY`, `#hapt`). Keep it that way, or every capture-phase click handler will see phantom taps.
   - **Focusing an input scrolls the page.** iOS scrolls the page to "help" whenever an input gets focus. The sheet and the bottom search therefore focus inputs themselves on `touchend` with `focus({preventScroll:true})` (see `TAPF`).
 - **The keyboard is a visual-viewport problem.** Sheets fit above it using `visualViewport` (`fitSheet`, `FULLH`). Measure the full height when the keyboard is down, never while it's moving.
+- **Every popup can be dismissed** by a pull down and by a button at its top (the category picker had neither on a phone until 2.64). An entry is never saved without a category (`submitForm` checks; the field gets `.need`).
 - **One form at a time.** Two `#txform` / `#f_a` elements in the DOM made new entries silently save nothing. Ids must stay unique.
 - **Editing on a phone is a popup (2.58).** Below the wide layout, tapping an entry opens `openSheet('edit', id)` (`editSheet()`, `leaveEditSheet()` goes back to a parent popup); `UI.edit` and the inline form are only the computer's panel now. The toast sits at the bottom on phones unless a popup is open (`body.locked`).
 - **Ghost taps.** If something moves out from under a finger between `pointerdown` and `click`, the click lands on whatever is underneath. Guard against it, as the keypad does with `PAD_DOWN`.

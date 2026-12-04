@@ -16,6 +16,17 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.64
+
+- **The category list closes like any iPhone sheet.** Pull it down (from its top, or from the list when it's scrolled to the top), or tap **Cancel**, now at the top right under a small handle. Before, the only way out on the phone was a small Cancel beside the search box at the bottom, so it felt like you had to pick a category to get out.
+- **Closing without choosing changes nothing:** an entry keeps the category it had.
+- **An expense or income still can't be saved without a category.** If it has none, Save says "Pick a category.", scrolls to the category field and outlines it in red until you pick one.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-38`)
+
 ## What's new in 2.63: payment plans
 
 - **Each purchase you're paying off has a Payment plan.** Open it from **Plan → Ahead → Paying off** (tap the purchase), or from any of its payments in Activity (**Payment plan ›**). It shows:
