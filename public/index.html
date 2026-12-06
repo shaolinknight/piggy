@@ -1554,7 +1554,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.65';
+var VERSION = '2.66';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -10921,6 +10921,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.66', items: [
+    ['💡', 'Smarter insights', 'Trends → See all now spots a category running ahead of usual, regular charges you might have forgotten (and price rises), the budget that keeps slipping with what would fix it, and what a daily habit costs in a year.'],
+    ['🎚️', 'Switches for everything', 'Split across categories and Spread over a few months are switches now, like the other options.'],
+    ['⌨️', 'Keyboard fix', 'Putting the keyboard away now always gives the entry its full height back.']
+  ] },
   { v: '2.65', items: [
     ['🧾', 'Split a bill with any number of people', 'Pick how many people, including you, and mark who’s paid you back, one at a time. What you paid counts in full until they do, then goes down with each payback.'],
     ['📋', 'See it in Activity', 'A split bill shows what it costs you now, with the full total underneath and how many have paid you back.'],

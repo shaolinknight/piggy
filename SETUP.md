@@ -16,6 +16,21 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.66
+
+- **More useful insights** (Trends → **See all**). Four new ones, each pointing at something you can do:
+  - **Ahead of usual this month:** a category where you've spent a lot more by today than you usually have by this day of the month (from the last 6 months), while there's time to slow down. Tap one to see that category.
+  - **Charges that come back every month:** the same store at about the same amount month after month that isn't on your bills list (streaming, apps, memberships), what they add up to in a year, and any that **went up** in price. Rent-like regular bills and places you shop often are left out.
+  - **The budget that keeps slipping:** an everyday budget that's gone over in most of the last 6 months, by how much, the budget that would match what you really spend, and (when it fits) how many fewer trips a month to its most frequent store would close the gap.
+  - **What a habit costs in a year:** the small purchase you make most often, what it adds up to over a year, and what one fewer a week would keep.
+- **Split across categories** and **Spread over a few months** are switches now, like the rest of More options; turning one on shows its choices underneath.
+- **Fixed: the entry didn't take its full height back when the keyboard went down.** If the iPhone put the keyboard away while the box you'd been typing in was still selected, the entry stayed squeezed into the space above where the keyboard had been. It now grows back once the keyboard has stayed down for a moment.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-40`)
+
 ## What's new in 2.65: splitting a bill
 
 - **Split with any number of people.** In a new expense (or an existing one), **More options → Split with others** (a switch). Then:
