@@ -6988,6 +6988,95 @@ function avgRange(k0, k1, f) {
   for (var k = k0; k <= k1; k++) { if (k < r.lo) continue; var ms = monthStats(k); if (!ms.n) continue; t += f(ms); n++; }
   return n ? { v: t / n, n: n } : { v: 0, n: 0 };
 }
+// ---- 2.66: helpers for the insights that point at something to do
+// what you spend on everyday things (not bills, savings, giving or trips), entry by entry, with the day of the month
+function everydayTx(k0, k1) {
+  return allTx().filter(function (t) {
+    if (t.k !== 'e' || t.tr || t.fs || spreadInfo(t)) return false;
+    var k = ymKey(t.y, t.m), g = k >= k0 && k <= k1 ? groupOf(low(t.c), k) : '';
+    return g && g !== 'bills' && g !== 'save' && g !== 'give' && g !== 'inc';
+  });
+}
+function dayOf(t) { return t.d ? +t.d.slice(8, 10) : 15; }
+// categories running ahead of where they usually are by this day of the month (the last 6 months, at the same day)
+function aheadOfUsual(cur, day) {
+  if (day < 5) return [];
+  var past = {}, now = {}, months = {};
+  everydayTx(cur - 6, cur).forEach(function (t) {
+    var k = ymKey(t.y, t.m), c = low(t.c);
+    if (k === cur) { now[c] = (now[c] || 0) + share(t); return; }
+    months[k] = 1;
+    if (dayOf(t) <= day) past[c] = (past[c] || 0) + share(t);
+  });
+  var n = Object.keys(months).length; if (n < 3) return [];
+  return Object.keys(now).map(function (c) { return { c: c, now: now[c], usual: (past[c] || 0) / n }; })
+    .filter(function (x) { return x.now - x.usual >= 40 && x.now >= x.usual * 1.5; })
+    .sort(function (a, b) { return (b.now - b.usual) - (a.now - a.usual); }).slice(0, 3);
+}
+// the same store, about the same amount, month after month, that isn't one of your recurring bills
+function repeatCharges(cur) {
+  var span = 4, by = {};
+  allTx().forEach(function (t) {
+    var k = ymKey(t.y, t.m);
+    if (t.k !== 'e' || !t.v || t.a <= 0 || t.tr || spreadInfo(t) || k < cur - span || k > cur) return;
+    var v = low(t.v); (by[v] = by[v] || []).push(t);
+  });
+  var bills = recurBills().map(function (b) { return { n: low(b.name), c: low(b.c), a: +b.a || 0 }; });
+  var list = [];
+  Object.keys(by).forEach(function (v) {
+    var ts = by[v].sort(function (a, b) { return ymKey(a.y, a.m) - ymKey(b.y, b.m) || (a.d < b.d ? -1 : 1); });
+    var mset = {}; ts.forEach(function (t) { mset[ymKey(t.y, t.m)] = 1; });
+    var full = 0; for (var k = cur - span; k < cur; k++) if (mset[k]) full++;
+    if (full < 3 || ts.length > Object.keys(mset).length * 1.5) return;           // monthly, not a store you shop at often
+    var amts = ts.map(function (t) { return t.a; }), last = amts[amts.length - 1], prev = amts.slice(0, -1), lo = Math.min.apply(null, prev), hi = Math.max.apply(null, prev);
+    // already on your bills list: by name, or a bill in the same category for about the same amount (rent, insurance…)
+    var c0 = low(ts[ts.length - 1].c);
+    if (bills.some(function (b) { return (b.n && (v.indexOf(b.n) >= 0 || b.n.indexOf(v) >= 0)) || (b.c === c0 && b.a > 0 && Math.abs(b.a - last) <= Math.max(2, b.a * 0.15)); })) return;
+    if (groupOf(c0) === 'bills' && !/subscri|stream|app|member/.test(c0)) return;   // the big regular bills aren't news
+    if (hi > lo * 1.25) return;                                                    // the same thing each time, not shopping
+    var was = last; for (var wi = prev.length - 1; wi >= 0 && Math.abs(was - last) < 0.005; wi--) was = prev[wi];   // the amount before it last changed
+    var rose = last > was * 1.04 && last - was >= 1;
+    if (last > hi * 1.6) return;
+    list.push({ v: ts[ts.length - 1].v, c: ts[ts.length - 1].c, n: full, last: last, was: was, rose: rose });
+  });
+  list.sort(function (a, b) { return b.last - a.last; });
+  return { list: list, span: span, month: list.reduce(function (a, x) { return a + x.last; }, 0) };
+}
+// the everyday budget that's over most months, and what would fix it
+function slippingBudget(cur) {
+  var best = null;
+  Object.keys(bmap(cur)).forEach(function (c) {
+    var b = bmap(cur)[c], g = groupOf(c, cur);
+    if (!b || b.rm || !(b.a > 0) || g === 'bills' || g === 'save' || g === 'give' || g === 'inc' || isYearly(c)) return;
+    var over = 0, of = 0, gap = 0, spent = 0;
+    for (var k = cur - 6; k < cur; k++) {
+      var s = monthStats(k); if (!s.n) continue;
+      var bk = budgetOf(c, k), sp = s.cat[c] || 0; if (!(bk > 0)) continue;
+      of++; spent += sp; if (sp > bk + 5) { over++; gap += sp - bk; }
+    }
+    if (of < 4 || over < Math.ceil(of * 2 / 3)) return;
+    var by = gap / over;
+    if (!best || by > best.by) best = { c: c, bud: b.a, over: over, of: of, by: by, real: Math.ceil(spent / of / 5) * 5 };
+  });
+  if (!best) return null;
+  // its most frequent store lately: how many fewer visits would close the gap
+  var stores = {};
+  everydayTx(cur - 3, cur - 1).forEach(function (t) { if (low(t.c) !== best.c || !t.v) return; var v = low(t.v); stores[v] = stores[v] || { v: t.v, n: 0, a: 0 }; stores[v].n++; stores[v].a += share(t); });
+  var top = Object.keys(stores).map(function (v) { return stores[v]; }).sort(function (a, b) { return b.n - a.n; })[0];
+  if (top && top.n >= 6) {
+    var ticket = top.a / top.n, fewer = Math.ceil(best.by / ticket);
+    if (fewer <= top.n / 3) { best.v = top.v; best.ticket = ticket; best.fewer = fewer; }
+  }
+  return best;
+}
+// the small purchase you make most often, and what it adds up to in a year
+function habitCost(cur) {
+  var by = {};
+  everydayTx(cur - 3, cur - 1).forEach(function (t) { if (!t.v || t.a <= 0) return; var v = low(t.v); by[v] = by[v] || { v: t.v, n: 0, a: 0 }; by[v].n++; by[v].a += share(t); });
+  var top = Object.keys(by).map(function (v) { return by[v]; }).filter(function (x) { return x.n >= 9 && x.a / x.n <= 30; }).sort(function (a, b) { return b.n - a.n; })[0];
+  if (!top) return null;
+  return { v: top.v, perMonth: Math.round(top.n / 3), ticket: top.a / top.n, year: top.a / 3 * 12 };
+}
 function insightCards() {
   var cur = nowYM(), r = dataRange(), cards = [];
   var y = ymY(cur), m = ymM(cur), dim = daysIn(y, m), day = NOW.getDate();
@@ -7003,6 +7092,12 @@ function insightCards() {
         '<span class="' + (diff > 0 ? 'up' : 'down') + '">' + money(Math.abs(diff)) + (diff > 0 ? ' more' : ' less') + '</span> than your usual ' + money(usual.v) + '.') +
       '<details class="itip"><summary>ⓘ <span>How this is worked out</span></summary><div class="hint">Bills are counted at their budget; everything else at your daily rate so far (' + money(flexSoFar / day) + ' a day, trips included).</div></details>'));
   }
+  // 2.66: a category running ahead of where it usually is by this day of the month, while there's time to slow down
+  var ahead = aheadOfUsual(cur, day);
+  if (ahead.length) cards.push(insightCard('⏱', 'Ahead of usual this month', 'By the ' + ordinal(day) + ' you usually spend less than this:',
+    '<div class="inslist">' + ahead.map(function (x) {
+      return '<button class="insrow" data-act="cat" data-v="' + esc(x.c) + '" data-k="e"><b>' + esc(x.c) + '</b><span class="up">+' + money(x.now - x.usual) + '</span><small>' + money(x.now) + ' so far · usually about ' + money(x.usual) + ' by now</small></button>';
+    }).join('') + '</div>'));
   // 2. what's going up / down: last 3 months vs the 6 before
   var recent = {}, before = {}, nR = 0, nB = 0;
   for (var k = cur - 3; k < cur; k++) { var s1 = monthStats(k); if (!s1.n) continue; nR++; Object.keys(s1.cat).forEach(function (c) { recent[c] = (recent[c] || 0) + s1.cat[c]; }); }
@@ -7096,6 +7191,24 @@ function insightCards() {
     body2 += streak >= 2 ? ' You’ve stayed within your everyday budget <b>' + streak + ' months in a row</b>. 🎉' : (streak === 1 ? ' Last month you stayed within your everyday budget.' : '');
     cards.push(insightCard('◎', 'Saving', body2));
   }
+  // 2.66: the more useful ones: what keeps coming back, the budget that keeps slipping, what a habit costs in a year
+  var rep2 = repeatCharges(cur);
+  if (rep2.list.length >= 2) cards.push(insightCard('↻', 'Charges that come back every month',
+    rep2.list.length + ' regular charges that aren’t on your bills list come to about <b>' + money(rep2.month) + ' a month</b>, ' + money(rep2.month * 12) + ' a year. Worth a look for anything you’ve stopped using.',
+    '<div class="inslist">' + rep2.list.slice(0, 6).map(function (x) {
+      return '<div class="insrow"><b>' + esc(x.v) + '</b><span>' + money(x.last, true) + '</span><small>' + esc(x.c) + ' · ' + x.n + ' of the last ' + rep2.span + ' months' +
+        (x.rose ? ' · <span class="up">went up from ' + money(x.was, true) + '</span>' : '') + '</small></div>';
+    }).join('') + '</div>'));
+  var slip = slippingBudget(cur);
+  if (slip) cards.push(insightCard('⚑', 'The budget that keeps slipping',
+    '<b>' + esc(slip.c) + '</b> has gone over its ' + money(slip.bud) + ' budget in <b>' + slip.over + ' of the last ' + slip.of + ' months</b>, by about ' + money(slip.by) + ' a month.' +
+    ' A budget of <b>' + money(slip.real) + '</b> would match what you really spend' +
+    (slip.fewer ? ', or about <b>' + slip.fewer + ' fewer trip' + (slip.fewer === 1 ? '' : 's') + ' a month to ' + esc(slip.v) + '</b> (about ' + money(slip.ticket, true) + ' each) would close the gap.' : '.'),
+    '<div class="btns" style="margin-top:10px"><button class="btn" data-act="cat" data-v="' + esc(slip.c) + '" data-k="e">See ' + esc(slip.c) + '</button></div>'));
+  var hab = habitCost(cur);
+  if (hab) cards.push(insightCard('☕', 'What a habit costs in a year',
+    '<b>' + esc(hab.v) + '</b>: about ' + hab.perMonth + ' times a month, ' + money(hab.ticket, true) + ' each. That’s about <b>' + money(hab.year) + ' a year</b>' +
+    ' — one fewer a week would keep about ' + money(hab.ticket * 52) + '.'));
   // 8. big purchases lately
   var big = S.tx.filter(function (t) { return t.k === 'e' && ymKey(t.y, t.m) >= cur - 3 && groupOf(t.c) !== 'bills' && groupOf(t.c) !== 'save'; })
     .sort(function (p, q) { return q.a - p.a; }).slice(0, 5);
