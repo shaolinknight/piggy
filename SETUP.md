@@ -16,6 +16,22 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.65: splitting a bill
+
+- **Split with any number of people.** In a new expense (or an existing one), **More options → Split with others** (a switch). Then:
+  - **People, including you** with − / + (2 up to 30): what the others owe is worked out as an even split, and you can still type an uneven amount;
+  - **Paid you back** with − / +: how many of them have paid you so far.
+- **What counts is what you've really paid.** A split bill counts in full until people pay you back; each payback brings it down by their share. (Before, only your share counted from the start, and paid back was all or nothing.)
+- **Owed to you** (Activity, or the reminder on Month) shows each split as "1 of 3 paid back · $60.00 left", with **+1 paid back** and **All paid back** (each with Undo).
+- **Activity** shows a split bill's amount as what it costs you now, with "of $120.00" (the full total) under it, and "1 of 3 paid back".
+- **In your sheet:** the "owed back" column of a split made in 2.65 holds what's been paid back so far, and "paid back" the date of the latest payback; the note ends with the split, like "$90.00 owed by 3" (the app hides that part). So the sheet's own "amount − owed back" counts the same as the app. Owed entries from before 2.65 are untouched and work as they did; if you open one and save it, it switches to the new way (owed by one person; if it was already paid back, it stays paid back).
+- **More options is one tidy list:** Refund or return (a switch), Trip, Paid with, Split with others, Split across categories, Spread over a few months, Notes, evenly spaced.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-39`)
+
 ## What's new in 2.64
 
 - **The category list closes like any iPhone sheet.** Pull it down (from its top, or from the list when it's scrolled to the top), or tap **Cancel**, now at the top right under a small handle. Before, the only way out on the phone was a small Cancel beside the search box at the bottom, so it felt like you had to pick a category to get out.
