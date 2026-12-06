@@ -10698,7 +10698,7 @@ function keepInView(sh) {
   if (Math.abs(dy) < 2) return;
   try { sh.scrollBy({ top: dy, behavior: REDUCED ? 'auto' : 'smooth' }); } catch (e) { sh.scrollTop += dy; }
 }
-function fitSheet(ensure) {
+function fitSheet(ensure, settled) {
   var vv = window.visualViewport, sh = $('sheet');
   if (!vv || !sh) return;
   if (isMouse()) { if (sh.classList.contains('kb')) unfitSheet(sh); return; }   // no on-screen keyboard on a computer
@@ -10721,7 +10721,10 @@ function fitSheet(ensure) {
       if (Math.abs(dyb) > 2 && Math.abs(dyb) < 500) sh.animate([{ transform: 'translateY(' + dyb + 'px)' }, { transform: 'none' }], { duration: 260, easing: EASE_IOS });
     }
     if (ensure) keepInView(sh);
-  } else if (sh.classList.contains('kb') && !typing) unfitSheet(sh);   // moving between boxes: the keyboard can blink, keep the layout
+  // the keyboard has gone down: the popup takes its full height again. Moving between boxes the keyboard can blink, so
+  // while a box is focused that waits until it has stayed down (2.66: the iPhone can put the keyboard away with the box
+  // still focused, and the popup used to stay squeezed into the space the keyboard had left)
+  } else if (sh.classList.contains('kb') && (!typing || settled)) unfitSheet(sh);
 }
 function unfitSheet(sh) {
   sh = sh || $('sheet'); if (!sh) return;
@@ -10730,7 +10733,7 @@ function unfitSheet(sh) {
 var FIT_T = [];
 function refitSoon() {          // the iPhone settles the keyboard size over a few frames; check a few times
   FIT_T.forEach(clearTimeout);
-  FIT_T = [0, 120, 350, 650].map(function (ms) { return setTimeout(function () { fitSheet(ms === 350); }, ms); });   // one gentle scroll, once the keyboard has settled
+  FIT_T = [0, 120, 350, 650].map(function (ms) { return setTimeout(function () { fitSheet(ms === 350, ms >= 350); }, ms); });   // one gentle scroll, once the keyboard has settled
 }
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', function () { fitSheet(false); refitSoon(); fitPicker(); fitQDock(); });
