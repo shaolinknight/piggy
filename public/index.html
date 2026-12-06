@@ -327,6 +327,19 @@ details.sub .subin>.aprow:first-child,details.sub .subin>.flabel:first-child{mar
 .rline{margin:0 0 8px;font-size:14px}
 .splitbtn{display:inline-block;margin-top:8px;font-size:14px}
 .split{margin-top:10px;background:var(--p2);border-radius:var(--r2);padding:10px 12px}
+/* 2.65: More options as one grouped list: each option a section with the same padding, divided by hairlines */
+.fopts{border:1px solid var(--b1);border-radius:var(--r2);background:var(--p1);margin-top:4px}
+.fopt{padding:12px 14px}.fopt+.fopt{border-top:1px solid var(--b1)}
+.fopt>.field,.fopt .field:last-child{margin-bottom:0}.fopt>.field{margin-top:0}
+.fopt .tog{padding:0;min-height:44px}
+.foptlinks{display:flex;flex-direction:column;gap:4px}.foptlinks .splitbtn{display:flex;align-items:center;min-height:44px;width:100%;text-align:left;text-decoration:none}
+.foptlinks .splitbtn::before{content:'›';order:2;margin-left:auto;font-size:22px;line-height:1;color:var(--t3)}   /* (::after is the link's larger tap area) */
+.steprow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.steprow>span:first-child{font-weight:600;font-size:15px}
+.stepper{display:flex;align-items:center;gap:10px}.stepper .stepv{min-width:64px;text-align:center}.stepper .stepb{width:44px;height:44px}
+.owrow2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.owrow2 label{font-weight:600;font-size:15px}.owrow2 .spa{flex:0 0 130px;width:130px}
+#f_owhint{margin-top:10px}
+.amt .amtof{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-top:1px}
+.owbtns{margin-top:10px}
 /* 2.63: the payment plan popup */
 .spcard .sptitle b{display:block;font-size:17px}.spcard .sptitle small{display:block;color:var(--t2);font-size:13px;margin:2px 0 10px}
 .spstep{display:flex;align-items:center;gap:12px;margin-top:10px}.spstep #sp_left{flex:1;text-align:center}.spstep small{color:var(--t2)}
@@ -804,7 +817,6 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .owrow .spa{position:relative;flex:0 0 120px;width:120px}
 .owrow .spa .cur{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--t2);pointer-events:none}
 .owrow .spa input{width:100%;min-height:44px;border-radius:var(--r2);border:1px solid var(--b2);background:var(--p1);padding:0 10px 0 22px}
-.owsplit{margin:0;flex-wrap:nowrap}
 .owitem{padding:12px 14px;border-top:1px solid var(--b1)}
 .owitem:first-child{border-top:0}
 .owitem .l1{display:flex;justify-content:space-between;gap:10px}
@@ -1546,7 +1558,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.64';
+var VERSION = '2.65';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2033,7 +2045,7 @@ function monthStats(key) {
     s.n++;
     if (t.k === 'i') { s.inc += t.a; s.icat[low(t.c)] = (s.icat[low(t.c)] || 0) + t.a; return; }
     var c = low(t.c), g = groupOf(c, key), a = share(t);
-    if (t.ow) s.owed += +t.ow;
+    s.owed += owLeft(t);
     // paid out of savings: not this month's spending, and it comes off that savings account
     if (t.fs) { s.fromSave += a; s.fromSaveBy[low(t.fs)] = (s.fromSaveBy[low(t.fs)] || 0) + a; if (t.tr) { s.tripBy[t.tr] = (s.tripBy[t.tr] || 0); } return; }
     if (t.tr) {
@@ -3068,7 +3080,7 @@ function attnItems(key) {
     sub: 'Open Piggy there and pull down to refresh, so both stay in step', act: 'olddevx', go: 'OK' });
   var ow = owedOpen();
   if (ow.length) {
-    var otot = ow.reduce(function (a, x) { return a + (+x.ow); }, 0);
+    var otot = ow.reduce(function (a, x) { return a + owLeft(x); }, 0);
     if (dis['owed'] !== String(r2(otot))) out.push({ id: 'owed', sig: String(r2(otot)), pri: 7, ico: '↩︎', t: 'Owed to you · ' + money(otot), sub: ow.length + ' purchase' + (ow.length === 1 ? '' : 's') + (ow[0].d ? ' · oldest ' + shortDate(ow[0].d) : ''), act: 'owed', go: 'Open' });
   }
   return out.sort(function (a, b) { return a.pri - b.pri; });
@@ -3139,7 +3151,7 @@ function inOutHtml(key, s, bt, isCur) {
     h += '<div class="stats">' + stat('In', money(inc)) + stat('Out', money(out)) + stat('Saved', money(saved)) + stat('Net', signed(net)) + '</div>' +
       '<div class="iohint">' + (isCur && exp > inc ? 'About ' + money(exp - inc) + ' more pay expected this month (' + (bt.inc > 0 ? 'your planned income' : 'your recent average') + '). ' : '') +
       '“Out” is everything you spent, trips included' + (saved ? '; money moved to savings is counted separately' : '') + '.' +
-      (s.fromSave ? ' ' + money(s.fromSave) + ' paid from savings isn’t counted.' : '') + (s.owed ? ' Only your share counts on purchases others owe you for.' : '') + '</div>';
+      (s.fromSave ? ' ' + money(s.fromSave) + ' paid from savings isn’t counted.' : '') + (s.owed > 0.004 ? ' A bill you split counts in full until people pay you back.' : '') + '</div>';
   }
   return h;
 }
@@ -3690,14 +3702,19 @@ function txRowCells(t) {
   var det = [];
   if (t.n && spreadBase(t)) det.push(esc(spreadInfo(t) ? spreadBase(t) : t.n));
   if (t.fs) det.push('from ' + esc(t.fs));
-  if (+t.ow > 0) det.push(t.pb ? 'your share ' + money(share(t), true) + ' · paid back ✓' : 'your share ' + money(share(t), true) + ' · ' + money(+t.ow, true) + ' owed');
+  if (owTracked(t)) det.push(owStatus(t));
   var date = t.d ? shortDate(t.d) : MON[t.m];
   if (flatSort() || UI.q) date += ' <small>' + t.y + '</small>';
   return '<span class="td td-d">' + date + '</span>' +
     '<span class="td td-v"><b>' + esc(t.v || '—') + '</b>' + (t.p ? '<span class="pend" title="Waiting to reach your sheet">• waiting to sync</span>' : '') + '</span>' +
     '<span class="td td-c"><span class="cpill' + (t.k === 'i' ? ' in' : '') + '">' + esc(t.c) + '</span></span>' +
     '<span class="td td-n">' + spreadBadge(t) + (t.tr ? '<span class="tbadge"><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + det.join(' · ') + '</span>' +
-    '<span class="amt' + (t.k === 'i' ? ' in' : '') + '">' + (t.k === 'i' ? '+' : '') + money(t.a, true) + '</span>';
+    '<span class="amt' + (t.k === 'i' ? ' in' : '') + '">' + amtHtml(t) + '</span>';
+}
+// 2.65: a split bill shows what it costs you now (the total until people pay you back), with the total under it
+function amtHtml(t) {
+  if (t.k === 'i') return '+' + money(t.a, true);
+  return owTracked(t) ? money(share(t), true) + '<small class="amtof">of ' + money(t.a, true) + '</small>' : money(t.a, true);
 }
 function txItem(t) {
   if (UI.tab === 'activity' && isWide()) {
@@ -3712,19 +3729,19 @@ function txItem(t) {
   if (t.v) bits.push(t.c);
   if (t.d) bits.push(shortDate(t.d) + (flatSort() && UI.tab === 'activity' ? ' ' + t.y : ''));
   else if (flatSort() && UI.tab === 'activity') bits.push(MON[t.m] + ' ' + t.y);
-  if (t.n) bits.push(spreadInfo(t) ? spreadBase(t) : t.n);
+  if (t.n) bits.push(spreadInfo(t) ? spreadBase(t) : oweBase(t.n));
   bits = bits.filter(function (b) { return b; });
   if (t.fs) bits.push('from ' + t.fs);
-  if (+t.ow > 0) bits.push(t.pb ? 'your share ' + money(share(t), true) + ' · paid back ✓' : 'your share ' + money(share(t), true) + ' · ' + money(+t.ow, true) + ' owed');
+  if (owTracked(t)) bits.push(owStatus(t));
   if (UI.bulk && !UI.bulkOne && UI.tab === 'activity') {
     var on = !!UI.bulk[t.id];
     return '<button class="tx sel' + (on ? ' on' : '') + '" data-act="bsel" data-v="' + esc(t.id) + '" aria-pressed="' + on + '"><i class="btick">' + (on ? '✓' : '') + '</i>' +
       '<div class="tl"><b>' + esc(title) + '</b><small>' + spreadBadge(t) + (t.tr ? '<span class="tbadge"><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + esc(bits.join(' · ')) + '</small></div>' +
-      '<div class="amt' + (t.k === 'i' ? ' in' : '') + '">' + (t.k === 'i' ? '+' : '') + money(t.a, true) + '</div></button>';
+      '<div class="amt' + (t.k === 'i' ? ' in' : '') + '">' + amtHtml(t) + '</div></button>';
   }
   var btn = '<button class="tx" data-act="edit" data-v="' + esc(t.id) + '" aria-expanded="' + (UI.edit === t.id) + '">' +
     '<div class="tl"><b>' + esc(title) + (t.p ? '<span class="pend" title="Waiting to reach your sheet">• waiting to sync</span>' : '') + '</b><small>' + spreadBadge(t) + (t.tr ? '<span class="tbadge"><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + esc(bits.join(' · ')) + '</small></div>' +
-    '<div class="amt' + (t.k === 'i' ? ' in' : '') + '">' + (t.k === 'i' ? '+' : '') + money(t.a, true) + '</div></button>';
+    '<div class="amt' + (t.k === 'i' ? ' in' : '') + '">' + amtHtml(t) + '</div></button>';
   if (UI.tab !== 'activity') return btn.replace('<button class="tx"', '<button data-fk="' + esc(t.id) + '" class="tx"');
   // swipe left to delete, right to change (Activity only)
   return '<div class="swipe" data-fk="' + esc(t.id) + '" data-id="' + esc(t.id) + '"><span class="swa swl">Change</span><span class="swa swr">Delete</span>' + btn + '</div>';
@@ -3742,7 +3759,7 @@ function txForm(t, isNew) {
   var refund = kind === 'e' && t.a < 0;
   // a trip that's on now (or that this date falls in) sits right under the store, not in More options
   var tripUp = kind === 'e' && !!(t.tr || tripFor(t.d) || (isNew && activeTripNow()));
-  var moreOpen = UI.fmore || window.__openMore === true || refund || !!t.n || !!(t.fs) || +t.ow > 0 || !!UI.split || !!UI.spread;
+  var moreOpen = UI.fmore || window.__openMore === true || refund || !!oweBase(t.n) || !!(t.fs) || owTracked(t) || !!UI.split || !!UI.spread;
   var h = '<form class="form" id="txform" data-id="' + esc(t.id || '') + '" data-new="' + (isNew ? 1 : 0) + '" data-m="' + t.m + '" data-y="' + t.y + '" autocomplete="off">';
   h += '<div class="seg' + (isNew ? '' : ' kseg') + '" role="group"><button type="button" class="' + (kind === 'e' ? 'on' : '') + '" aria-pressed="' + !!(kind === 'e') + '" data-act="fkind" data-v="e">Expense</button><button type="button" class="' + (kind === 'i' ? 'on' : '') + '" aria-pressed="' + !!(kind === 'i') + '" data-act="fkind" data-v="i">Income</button></div>';
   h += '<div class="field"><label for="f_a">Amount</label><div class="amtwrap"><span class="cur" aria-hidden="true">$</span><input id="f_a" ' + (padOn() ? 'class="amtin padin" readonly inputmode="none"' : 'class="amtin" inputmode="decimal"') + ' placeholder="0.00" value="' + (t.a ? Math.abs(t.a).toFixed(2) : '') + '"></div>' + (padOn() ? '<div class="padexpr" id="f_expr" aria-live="polite" hidden></div>' : '') + '</div>';
@@ -3763,14 +3780,15 @@ function txForm(t, isNew) {
   if (kind === 'e') extras.push('refund'); if (kind === 'e' && !tripUp) extras.push('trip'); if (kind === 'e') extras.push('paid with', 'split the bill');
   if (isNew && kind === 'e') extras.push('split', 'spread'); extras.push('notes');
   h += '<button type="button" class="moreopt" data-act="fmore" id="f_moreb" aria-expanded="' + moreOpen + '"><span>More options</span><small>' + (moreOpen ? '' : extras.join(' · ')) + '</small><i class="chev' + (moreOpen ? ' up' : '') + '"></i></button>';
-  h += '<div class="fmore" id="f_more"' + (moreOpen ? '' : ' hidden') + '>';
-  if (kind === 'e') h += '<div class="chips" style="margin:0 0 10px"><button type="button" class="chip' + (refund ? ' on' : '') + '" data-act="frefund" id="f_refund" aria-pressed="' + refund + '">Refund / return</button></div>';
-  if (!tripUp) h += tripField;
-  if (kind === 'e') h += payWithHtml(t) + owedHtml(t);
-  if (isNew && kind === 'e') h += '<div class="field">' + (UI.spread ? '' : splitHtml()) + (UI.split ? '' : spreadHtml()) + '</div>';
-  if (!isNew && kind === 'e') h += spreadInfo(t) ? spreadPartHtml(t) : (t.a > 0 && !(+t.ow > 0) ? '<div class="field">' + spreadHtml() + '</div>' : '');   // 2.35: spread an existing purchase too
-  h += '<div class="field"><label for="f_n">Notes</label><input id="f_n" value="' + esc(t.n) + '" placeholder="optional"></div>';
-  h += '</div>';
+  // 2.65: the extras sit in one grouped list, evenly spaced: switches for what's on or off, then the rest
+  h += '<div class="fmore" id="f_more"' + (moreOpen ? '' : ' hidden') + '><div class="fopts">';
+  if (kind === 'e') h += '<div class="fopt">' + switchRow('frefund', 'Refund or return', 'Money back for something you bought', refund, 'f_refund') + '</div>';
+  if (!tripUp) h += '<div class="fopt">' + tripField + '</div>';
+  if (kind === 'e') { var pw = payWithHtml(t); if (pw) h += '<div class="fopt">' + pw + '</div>'; h += owedHtml(t); }
+  if (isNew && kind === 'e') h += '<div class="fopt foptlinks">' + (UI.spread ? '' : splitHtml()) + (UI.split ? '' : spreadHtml()) + '</div>';
+  if (!isNew && kind === 'e') { var spx = spreadInfo(t) ? spreadPartHtml(t) : (t.a > 0 && !owTracked(t) ? spreadHtml() : ''); if (spx) h += '<div class="fopt foptlinks">' + spx + '</div>'; }   // 2.35: spread an existing purchase too
+  h += '<div class="fopt"><div class="field"><label for="f_n">Notes</label><input id="f_n" value="' + esc(oweBase(t.n)) + '" placeholder="optional"></div></div>';
+  h += '</div></div>';
   h += '<div class="hint" id="f_err" role="alert"></div>';
   if (!isNew && !t.demo && !spreadInfo(t) && !/split of \$/.test(t.n || '') && t.a > 0) h += '<button type="button" class="linkbtn logagain" data-act="logagain" id="f_again">Log this again for today</button>';
   // the preview note goes above the buttons: nothing may sit below a bar that pins to the bottom
@@ -3816,44 +3834,90 @@ function payWithHtml(t) {
     cats.map(function (c) { return '<option value="' + esc(c) + '"' + (fs === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
     '</select></span></div><div class="hint" id="f_fshint"' + (fs ? '' : ' hidden') + '>Comes out of ' + esc(fs || 'savings') + ', not this month’s budget.</div></div>';
 }
-// ---- "others owe me": count only your share; keep a list until it's paid back
+// ---- 2.65: splitting a bill with others. What you paid counts in full until people pay you back; each payback
+// brings it down. The split rides in the note (" · $90.00 owed by 3", like a spread's "2 of 6 · …") and the sheet's
+// "owed back" column holds what's been paid back so far, so the sheet's own "amount − owed back" agrees with the app.
+// Entries from before 2.65 (no note tail) keep their old meaning: "owed back" is what was owed, counted out from the
+// start, and "paid back" is the day it all came back.
+var OWE_RE = /(?: · )?\$([\d,]+\.\d\d) owed by (\d+)$/;
+function oweInfo(t) { var m = t && t.n && String(t.n).match(OWE_RE); return m ? { owed: parseAmt(m[1]), by: +m[2] } : null; }
+function oweBase(n) { return String(n || '').replace(OWE_RE, ''); }
+function oweTail(owed, by) { return '$' + Number(owed).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' owed by ' + by; }
+function owLeft(t) { var o = oweInfo(t); if (o) return Math.max(0, r2(o.owed - (+t.ow || 0))); return +t.ow > 0 && !t.pb ? +t.ow : 0; }
+function owBackN(t) { var o = oweInfo(t); return o ? Math.min(o.by, Math.round((+t.ow || 0) / (o.owed / o.by))) : 0; }
+function owTracked(t) { return t.k === 'e' && (!!oweInfo(t) || +t.ow > 0); }
+// "2 of 3 paid back" / "nobody's paid back yet" / (old entries) "$40.00 owed" or "paid back ✓"
+function owStatus(t) {
+  var o = oweInfo(t);
+  if (!o) return +t.ow > 0 ? (t.pb ? 'paid back ✓' : money(+t.ow, true) + ' owed') : '';
+  var k = owBackN(t);
+  return k >= o.by ? 'all ' + o.by + ' paid back ✓' : k + ' of ' + o.by + ' paid back';
+}
 function owedHtml(t) {
-  var ow = +t.ow || 0, open = ow > 0;
-  var h = '<div class="field owf"><button type="button" class="linkbtn" data-act="fowopen" id="f_owopen"' + (open ? ' hidden' : '') + '>Split the bill / someone owes me</button>' +
-    '<div id="f_owbox"' + (open ? '' : ' hidden') + '><span class="flabel">Others owe me</span><div class="owrow"><span class="spa"><span class="cur" aria-hidden="true">$</span><input id="f_ow" ' + padAttrs() + ' placeholder="0.00" value="' + (ow ? ow.toFixed(2) : '') + '" aria-label="Amount others owe you"></span>' +
-    '<span class="chips owsplit"><button type="button" class="chip" data-act="fowsplit" data-v="2">Split 2</button><button type="button" class="chip" data-act="fowsplit" data-v="3">3</button><button type="button" class="chip" data-act="fowsplit" data-v="4">4</button></span></div>' +
-    '<div class="hint" id="f_owhint">' + owedHint(t.a, ow, t.pb) + '</div></div><input type="hidden" id="f_pb" value="' + esc(t.pb || '') + '"></div>';
+  var o = oweInfo(t), old = !o && +t.ow > 0, on = !!o || old;
+  // an older entry opens in the new terms: what was owed is now owed by one person, paid back or not
+  var owed = o ? o.owed : old ? +t.ow : 0, by = o ? o.by : 1, back = o ? owBackN(t) : old && t.pb ? 1 : 0;
+  var people = by + 1;
+  var h = '<div class="fopt" id="f_owf">' + switchRow('fowtog', 'Split with others', 'They pay you back over time', on, 'f_owon') +
+    '<div id="f_owbox"' + (on ? '' : ' hidden') + '>' +
+    stepRow('People, including you', 'fowp', '<b id="f_owpn">' + people + '</b>', 2, 30, people) +
+    '<div class="owrow owrow2"><label for="f_ow">They owe you</label><span class="spa"><span class="cur" aria-hidden="true">$</span><input id="f_ow" ' + padAttrs() + ' placeholder="0.00" value="' + (owed ? owed.toFixed(2) : '') + '" aria-label="What the others owe you, in all"></span></div>' +
+    stepRow('Paid you back', 'fowk', '<b id="f_owkn">' + back + '</b> of <span id="f_owbyn">' + by + '</span>', 0, by, back) +
+    '<div class="hint" id="f_owhint"></div></div>' +
+    '<input type="hidden" id="f_owby" value="' + by + '"><input type="hidden" id="f_owk" value="' + back + '"><input type="hidden" id="f_owk0" value="' + back + '"><input type="hidden" id="f_pb" value="' + esc(t.pb || '') + '"></div>';
   return h;
 }
-function owedHint(a, ow, pb) {
-  a = Math.abs(+a || 0); ow = +ow || 0;
-  if (!ow) return 'Only your share counts toward your budget.';
-  if (ow > a) return '<span style="color:var(--bad)">That’s more than the purchase.</span>';
-  return 'Your share: <b>' + money(a - ow, true) + '</b>' + (pb ? ' · paid back ' + shortDate(pb) + ' ✓' : ' · it’ll stay on your “Owed to you” list until it’s paid back');
+function stepRow(label, act, mid, lo, hi, val) {
+  return '<div class="steprow"><span>' + label + '</span><span class="stepper"><button type="button" class="btn stepb" data-act="' + act + '" data-v="-1" aria-label="Fewer"' + (val <= lo ? ' disabled' : '') + '>−</button>' +
+    '<span class="stepv">' + mid + '</span><button type="button" class="btn stepb" data-act="' + act + '" data-v="1" aria-label="More"' + (val >= hi ? ' disabled' : '') + '>+</button></span></div>';
+}
+function switchRow(act, label, sub, on, id) {
+  return '<button type="button" class="tog" role="switch" aria-checked="' + !!on + '" data-act="' + act + '"' + (id ? ' id="' + id + '"' : '') + '><span><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><i aria-hidden="true"></i></button>';
+}
+// what the split section says right now, read from the form
+function owForm() {
+  var on = $('f_owon') && $('f_owon').getAttribute('aria-checked') === 'true';
+  var by = +(($('f_owby') || {}).value || 1), k = +(($('f_owk') || {}).value || 0), owed = parseAmt(($('f_ow') || {}).value || '0');
+  return { on: !!on, by: by, k: Math.min(k, by), owed: isNaN(owed) ? 0 : r2(owed) };
+}
+function owSteppers() {      // the − / + buttons stop at their ends; the counts read what the form holds
+  var by = +(($('f_owby') || {}).value || 1), k = +(($('f_owk') || {}).value || 0);
+  if (!$('f_owpn')) return;
+  $('f_owpn').textContent = by + 1; $('f_owkn').textContent = k; $('f_owbyn').textContent = by;
+  var b = function (act, d) { return document.querySelector('#f_owbox [data-act="' + act + '"][data-v="' + d + '"]'); };
+  b('fowp', '-1').disabled = by <= 1; b('fowp', '1').disabled = by >= 29; b('fowk', '-1').disabled = k <= 0; b('fowk', '1').disabled = k >= by;
 }
 function refreshOwed() {
   var hint = $('f_owhint'); if (!hint) return;
-  hint.innerHTML = owedHint(parseAmt(($('f_a') || {}).value || '0'), parseAmt(($('f_ow') || {}).value || '0'), ($('f_pb') || {}).value);
+  var F = owForm(), a = Math.abs(parseAmt(($('f_a') || {}).value || '0') || 0);
+  if (!F.on) return;
+  if (F.owed > a + 0.005) { hint.innerHTML = '<span style="color:var(--bad)">That’s more than the purchase.</span>'; return; }
+  var backAmt = F.by ? r2(F.owed * F.k / F.by) : 0, counts = r2(a - backAmt);
+  hint.innerHTML = 'Each person: <b>' + money(F.owed / F.by, true) + '</b>. Counts as <b>' + money(counts, true) + '</b> for you now' +
+    (F.k < F.by ? ', going down to ' + money(a - F.owed, true) + ' as they pay you back.' : ': everyone’s paid you back.');
 }
-function owedOpen() { return S.tx.filter(function (t) { return t.k === 'e' && +t.ow > 0 && !t.pb; }).sort(function (a, b) { return (a.d || '') < (b.d || '') ? -1 : 1; }); }
+function owedOpen() { return S.tx.filter(function (t) { return t.k === 'e' && owLeft(t) > 0.004; }).sort(function (a, b) { return (a.d || '') < (b.d || '') ? -1 : 1; }); }
 function owedLineHtml() {
   var list = owedOpen(); if (!list.length) return '';
-  var tot = list.reduce(function (x, t) { return x + (+t.ow); }, 0);
+  var tot = list.reduce(function (x, t) { return x + owLeft(t); }, 0);
   return '<button class="card bline owline" data-act="owed"><span><b>Owed to you · ' + money(tot) + '</b><small>' + list.length + ' purchase' + (list.length === 1 ? '' : 's') +
     (list[0].d ? ' · oldest ' + shortDate(list[0].d) : '') + '</small></span><i class="chev rt"></i></button>';
 }
 function owedSheetHtml() {
-  var list = owedOpen(), tot = list.reduce(function (x, t) { return x + (+t.ow); }, 0);
-  var back = S.tx.filter(function (t) { return t.k === 'e' && +t.ow > 0 && t.pb; }).sort(function (a, b) { return a.pb < b.pb ? 1 : -1; }).slice(0, 8);
+  var list = owedOpen(), tot = list.reduce(function (x, t) { return x + owLeft(t); }, 0);
+  var back = S.tx.filter(function (t) { return t.k === 'e' && owTracked(t) && owLeft(t) <= 0.004 && t.pb; }).sort(function (a, b) { return a.pb < b.pb ? 1 : -1; }).slice(0, 8);
   var h = '<div class="shead"><h2>Owed to you</h2><button data-act="close">Done</button></div>';
-  h += '<div class="sub" style="margin:-6px 0 12px">' + (list.length ? money(tot) + ' waiting to be paid back' : 'Nobody owes you anything right now.') + '</div>';
+  h += '<div class="sub" style="margin:-6px 0 12px">' + (list.length ? money(tot, true) + ' still to come back' : 'Nobody owes you anything right now.') + '</div>';
   if (list.length) h += '<div class="list">' + list.map(function (t) {
-    return '<div class="owitem"><div class="l1"><b>' + esc(t.v || t.c) + '</b><em>' + money(+t.ow, true) + '</em></div>' +
-      '<div class="l2">' + (t.d ? shortDate(t.d) + ' · ' : '') + esc(t.c) + ' · you paid ' + money(t.a, true) + ', your share ' + money(share(t), true) + (t.n ? ' · ' + esc(t.n) : '') + '</div>' +
-      '<button class="btn pri owpaid" data-act="owpaid" data-v="' + esc(t.id) + '">Paid back ✓</button></div>'; }).join('') + '</div>';
+    var o = oweInfo(t);
+    return '<div class="owitem"><div class="l1"><b>' + esc(t.v || t.c) + '</b><em>' + money(owLeft(t), true) + ' left</em></div>' +
+      '<div class="l2">' + (t.d ? shortDate(t.d) + ' · ' : '') + esc(t.c) + ' · you paid ' + money(t.a, true) + (o ? ' · ' + owStatus(t) + ' · ' + money(o.owed / o.by, true) + ' each' : '') + '</div>' +
+      '<div class="btns owbtns">' + (o && o.by - owBackN(t) > 1 ? '<button class="btn" data-act="owone" data-v="' + esc(t.id) + '">+1 paid back</button>' : '') +
+      '<button class="btn pri" data-act="owpaid" data-v="' + esc(t.id) + '">' + (o && o.by - owBackN(t) > 1 ? 'All paid back' : 'Paid back ✓') + '</button></div></div>'; }).join('') + '</div>';
   if (back.length) h += '<div class="flabel" style="margin-top:16px">Paid back</div><div class="list">' + back.map(function (t) {
-    return '<div class="owitem done"><div class="l1"><b>' + esc(t.v || t.c) + '</b><em>' + money(+t.ow, true) + '</em></div><div class="l2">paid back ' + shortDate(t.pb) + '</div></div>'; }).join('') + '</div>';
-  h += '<div class="hint" style="margin-top:12px">When someone pays you back, tap Paid back instead of logging their payment as income, so it isn’t counted twice.</div>';
+    var o = oweInfo(t);
+    return '<div class="owitem done"><div class="l1"><b>' + esc(t.v || t.c) + '</b><em>' + money(o ? o.owed : +t.ow, true) + '</em></div><div class="l2">' + (o ? 'all ' + o.by + ' paid back' : 'paid back') + ' · last ' + shortDate(t.pb) + '</div></div>'; }).join('') + '</div>';
+  h += '<div class="hint" style="margin-top:12px">When someone pays you back, mark it here instead of logging their payment as income, so it isn’t counted twice. What you paid goes down by their part.</div>';
   return h;
 }
 
@@ -8163,15 +8227,21 @@ function formVals() {
   var kind = f.querySelector('.seg .on').getAttribute('data-v');
   var refundBtn = $('f_refund');
   var a = parseAmt($('f_a').value);
-  if (kind === 'e' && refundBtn && refundBtn.classList.contains('on') && a > 0) a = -a;
+  if (kind === 'e' && refundBtn && refundBtn.getAttribute('aria-checked') === 'true' && a > 0) a = -a;
   var dd = parseD($('f_d').value);
   // The date decides the month and year. Old entries without a date keep the month they were logged in.
   var m = dd ? dd.getMonth() : +f.getAttribute('data-m'), y = dd ? dd.getFullYear() : +f.getAttribute('data-y');
   var tr = kind === 'e' && $('f_tr') ? $('f_tr').value : '';
   var fs = kind === 'e' && $('f_fs') ? low($('f_fs').value) : '';
-  var ow = kind === 'e' && $('f_ow') ? parseAmt($('f_ow').value || '0') : 0;
-  return { k: kind, a: a, v: $('f_v').value.trim(), c: low($('f_c').value), d: dd ? $('f_d').value : '', m: m, y: y, n: $('f_n').value.trim(), tr: tr,
-    fs: fs, ow: isNaN(ow) || ow <= 0 ? 0 : r2(ow), pb: ow > 0 && $('f_pb') ? $('f_pb').value : '' };
+  // 2.65: a split keeps what was owed and by how many in the note; "owed back" is what's come back so far
+  var note = $('f_n').value.trim(), ow = 0, pb = '', F = kind === 'e' ? owForm() : { on: false };
+  if (F.on && F.owed > 0) {
+    note = (note ? note + ' · ' : '') + oweTail(F.owed, F.by);
+    ow = r2(F.owed * F.k / F.by);
+    var k0 = +(($('f_owk0') || {}).value || 0);
+    pb = F.k > k0 ? todayStr() : F.k > 0 ? (($('f_pb') || {}).value || todayStr()) : '';      // the day of the latest payback
+  }
+  return { k: kind, a: a, v: $('f_v').value.trim(), c: low($('f_c').value), d: dd ? $('f_d').value : '', m: m, y: y, n: note, tr: tr, fs: fs, ow: ow, pb: pb };
 }
 
 function hiddenV(kind, vk) { return !!(S.hideV && S.hideV[kind + '|' + vk]); }
@@ -8340,12 +8410,13 @@ function submitForm() {
   }
   var isNew = f.getAttribute('data-new') === '1';
   if (isNew && !v.d) { err.textContent = 'Pick a date.'; err.style.color = 'var(--bad)'; return; }
-  if (v.ow && (v.a < 0 || v.ow > v.a + 0.005)) { err.textContent = 'What others owe can’t be more than the purchase.'; err.style.color = 'var(--bad)'; return; }
-  if (v.ow && UI.split && isNew) { err.textContent = 'Use either “split across categories” or “someone owes me” on one purchase, not both.'; err.style.color = 'var(--bad)'; return; }
-  if ((v.fs || v.ow) && sheetOld(13)) { err.textContent = 'Update the script in your sheet (script version 13) to use “paid with savings” or “owed”.'; err.style.color = 'var(--bad)'; return; }
+  var OF = v.k === 'e' ? owForm() : { on: false }, owing = OF.on && OF.owed > 0;
+  if (owing && (v.a < 0 || OF.owed > v.a + 0.005)) { err.textContent = 'What others owe can’t be more than the purchase.'; err.style.color = 'var(--bad)'; return; }
+  if (owing && UI.split && isNew) { err.textContent = 'Use either “split across categories” or “someone owes me” on one purchase, not both.'; err.style.color = 'var(--bad)'; return; }
+  if ((v.fs || owing) && sheetOld(13)) { err.textContent = 'Update the script in your sheet (script version 13) to use “paid with savings” or “owed”.'; err.style.color = 'var(--bad)'; return; }
   if (v.k === 'e' && UI.spread) {
     if (v.a < 0) { err.textContent = 'A refund can’t be spread.'; err.style.color = 'var(--bad)'; return; }
-    if (v.ow) { err.textContent = 'Use either “spread over months” or “someone owes me” on one purchase, not both.'; err.style.color = 'var(--bad)'; return; }
+    if (owing) { err.textContent = 'Use either “spread over months” or “someone owes me” on one purchase, not both.'; err.style.color = 'var(--bad)'; return; }
     if (!v.d) { err.textContent = 'Pick a date.'; err.style.color = 'var(--bad)'; return; }
     return saveSpread(v, isNew ? null : f.getAttribute('data-id'));
   }
@@ -9824,17 +9895,30 @@ function clickActivity(e, el, act, v) {
       hideVendor(uk[0], uk.slice(1).join('|'), false);
       toast('“' + uk.slice(1).join('|') + '” will be suggested again');
       renderSheet(); break;
-    case 'fowopen': $('f_owopen').hidden = true; $('f_owbox').hidden = false; try { $('f_ow').focus(); } catch (er) {} break;
-    case 'fowsplit':
-      var fa = parseAmt($('f_a').value || '0');
-      if (!(fa > 0)) { $('f_owhint').innerHTML = '<span style="color:var(--bad)">Enter the amount first.</span>'; break; }
-      $('f_ow').value = (fa - r2(fa / +v)).toFixed(2); refreshOwed(); break;
+    case 'fowtog':
+      var owOn = el.getAttribute('aria-checked') !== 'true';
+      el.setAttribute('aria-checked', owOn); $('f_owbox').hidden = !owOn;
+      if (owOn && !(parseAmt($('f_ow').value || '0') > 0)) { var fa0 = parseAmt($('f_a').value || '0'); if (fa0 > 0) $('f_ow').value = r2(fa0 - fa0 / (+$('f_owby').value + 1)).toFixed(2); }
+      owSteppers(); refreshOwed(); break;
+    case 'fowp': case 'fowk':
+      var oby = +$('f_owby').value, ok = +$('f_owk').value;
+      if (act === 'fowp') {                         // people, including you: an even split of what you paid
+        oby = Math.max(1, Math.min(29, oby + (+v)));
+        var fa1 = parseAmt($('f_a').value || '0'); if (fa1 > 0) $('f_ow').value = r2(fa1 - fa1 / (oby + 1)).toFixed(2);
+        $('f_owby').value = oby; ok = Math.min(ok, oby);
+      } else ok = Math.max(0, Math.min(oby, ok + (+v)));
+      $('f_owk').value = ok;
+      owSteppers(); refreshOwed(); break;
     case 'owed': openSheet('owed'); break;
-    case 'owpaid':
+    case 'owpaid': case 'owone':
+      // 2.65: one more person paid you back, or everyone did; what you paid goes down by their part
       var ot = findTx(v); if (!ot) break;
-      var obefore = pick(ot), onext = pick(ot); onext.pb = todayStr();
+      var oo = oweInfo(ot), obefore = pick(ot), onext = pick(ot), was = owLeft(ot);
+      onext.pb = todayStr();
+      if (oo) { var kk = act === 'owone' ? Math.min(oo.by, owBackN(ot) + 1) : oo.by; onext.ow = r2(oo.owed * kk / oo.by); }
       editTx(v, onext); renderSheet(); keepScroll(render); flushSoon();
-      toast('Marked paid back · ' + money(+ot.ow, true), function () { var ft = resolveTx(v, onext); if (ft) editTx(ft.id, obefore); renderSheet(); render(); flushSoon(); });
+      var gotBack = r2(was - owLeft(findTx(v) || onext));
+      toast((act === 'owone' ? 'One more paid back · ' : 'Paid back · ') + money(gotBack > 0 ? gotBack : +ot.ow, true), function () { var ft = resolveTx(v, onext); if (ft) editTx(ft.id, obefore); renderSheet(); render(); flushSoon(); });
       break;
     case 'ysf': UI.tab = 'trends'; UI.trend = 'overview'; UI.period = 'year'; render(); window.scrollTo(0, 0); break;
     case 'cidone':
@@ -10058,7 +10142,7 @@ function clickForm(e, el, act, v) {
       e.preventDefault(); rerenderForm({ k: v, c: '' });
       if ($('txform') && $('txform').getAttribute('data-new') === '1') focusAmount();
       break;
-    case 'frefund': e.preventDefault(); el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on')); break;
+    case 'frefund': e.preventDefault(); el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true'); break;
     case 'fcat': e.preventDefault(); UI.catTouched = true; UI.catAuto = false; setCat(v); if ($('f_cauto')) $('f_cauto').textContent = ''; break;
     case 'ftrip':
       e.preventDefault(); UI.tripTouched = true;
@@ -10722,6 +10806,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.65', items: [
+    ['🧾', 'Split a bill with any number of people', 'Pick how many people, including you, and mark who’s paid you back, one at a time. What you paid counts in full until they do, then goes down with each payback.'],
+    ['📋', 'See it in Activity', 'A split bill shows what it costs you now, with the full total underneath and how many have paid you back.'],
+    ['✨', 'Tidier More options', 'The extra choices when you log something sit in one neat list, with a switch for Refund.']
+  ] },
   { v: '2.64', items: [
     ['👇', 'Close the category list your way', 'Pull it down, or tap Cancel at the top. Your entry keeps the category it had.'],
     ['🏷️', 'Every entry has a category', 'Save still needs one, and now points you right to the category field if it’s missing.']
