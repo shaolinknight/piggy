@@ -325,15 +325,12 @@ details.sub .subin>.aprow:first-child,details.sub .subin>.flabel:first-child{mar
 .recap .ghead{margin-bottom:0}
 .rx{width:36px;height:36px;margin:-8px -8px -8px 0;font-size:22px;color:var(--t3);border-radius:var(--r2)}
 .rline{margin:0 0 8px;font-size:14px}
-.splitbtn{display:inline-block;margin-top:8px;font-size:14px}
 .split{margin-top:10px;background:var(--p2);border-radius:var(--r2);padding:10px 12px}
 /* 2.65: More options as one grouped list: each option a section with the same padding, divided by hairlines */
 .fopts{border:1px solid var(--b1);border-radius:var(--r2);background:var(--p1);margin-top:4px}
 .fopt{padding:12px 14px}.fopt+.fopt{border-top:1px solid var(--b1)}
 .fopt>.field,.fopt .field:last-child{margin-bottom:0}.fopt>.field{margin-top:0}
 .fopt .tog{padding:0;min-height:44px}
-.foptlinks{display:flex;flex-direction:column;gap:4px}.foptlinks .splitbtn{display:flex;align-items:center;min-height:44px;width:100%;text-align:left;text-decoration:none}
-.foptlinks .splitbtn::before{content:'›';order:2;margin-left:auto;font-size:22px;line-height:1;color:var(--t3)}   /* (::after is the link's larger tap area) */
 .steprow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.steprow>span:first-child{font-weight:600;font-size:15px}
 .stepper{display:flex;align-items:center;gap:10px}.stepper .stepv{min-width:64px;text-align:center}.stepper .stepb{width:44px;height:44px}
 .owrow2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.owrow2 label{font-weight:600;font-size:15px}.owrow2 .spa{flex:0 0 130px;width:130px}
@@ -347,7 +344,6 @@ details.sub .subin>.aprow:first-child,details.sub .subin>.flabel:first-child{mar
 .sprows .strow.spnow{background:var(--acd)}
 .sprows .strow{padding:9px 14px;border-top:1px solid var(--b1)}.sprows .strow:first-child{border-top:0}
 .sprows .strow b{text-align:right}
-.splithead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .sprow{display:flex;gap:6px;align-items:center;margin-bottom:8px}
 .sprow.main{font-size:14px;color:var(--t2);display:block}
 .sprow select{flex:1;min-width:0;min-height:44px;font-size:16px;border-radius:var(--r2);border:1px solid var(--b2);background:var(--p1);color:var(--t1);padding:0 8px}
@@ -3785,8 +3781,8 @@ function txForm(t, isNew) {
   if (kind === 'e') h += '<div class="fopt">' + switchRow('frefund', 'Refund or return', 'Money back for something you bought', refund, 'f_refund') + '</div>';
   if (!tripUp) h += '<div class="fopt">' + tripField + '</div>';
   if (kind === 'e') { var pw = payWithHtml(t); if (pw) h += '<div class="fopt">' + pw + '</div>'; h += owedHtml(t); }
-  if (isNew && kind === 'e') h += '<div class="fopt foptlinks">' + (UI.spread ? '' : splitHtml()) + (UI.split ? '' : spreadHtml()) + '</div>';
-  if (!isNew && kind === 'e') { var spx = spreadInfo(t) ? spreadPartHtml(t) : (t.a > 0 && !owTracked(t) ? spreadHtml() : ''); if (spx) h += '<div class="fopt foptlinks">' + spx + '</div>'; }   // 2.35: spread an existing purchase too
+  if (isNew && kind === 'e') { if (!UI.spread) h += '<div class="fopt">' + splitHtml() + '</div>'; if (!UI.split) h += '<div class="fopt">' + spreadHtml() + '</div>'; }
+  if (!isNew && kind === 'e') { var spx = spreadInfo(t) ? spreadPartHtml(t) : (t.a > 0 && !owTracked(t) ? spreadHtml() : ''); if (spx) h += '<div class="fopt">' + spx + '</div>'; }   // 2.35: spread an existing purchase too
   h += '<div class="fopt"><div class="field"><label for="f_n">Notes</label><input id="f_n" value="' + esc(oweBase(t.n)) + '" placeholder="optional"></div></div>';
   h += '</div></div>';
   h += '<div class="hint" id="f_err" role="alert"></div>';
@@ -3923,9 +3919,11 @@ function owedSheetHtml() {
 
 // ---- split one purchase across categories (new expenses only). The category above gets whatever's left.
 function splitHtml() {
-  if (!UI.split) return '<button type="button" class="linkbtn splitbtn" data-act="fsplit" id="f_split">Split across categories</button>';
+  // 2.66: an on/off switch like the other options; turned on, the parts appear under it
+  var sw = switchRow(UI.split ? 'fsplitoff' : 'fsplit', 'Split across categories', 'Part groceries, part household…', !!UI.split, 'f_split');
+  if (!UI.split) return sw;
   var cats = catList('e');
-  var h = '<div class="split" id="f_parts"><div class="splithead"><b>Split</b><button type="button" class="linkbtn" data-act="fsplitoff">Don’t split</button></div>' +
+  var h = sw + '<div class="split" id="f_parts">' +
     '<div class="sprow main"><span id="f_splitmain">' + splitMainText() + '</span></div>';
   UI.split.forEach(function (p, i) {
     h += '<div class="sprow"><select data-split-c="' + i + '" aria-label="Category ' + (i + 2) + '"><option value="">Category…</option>' + cats.map(function (c) {
@@ -3949,8 +3947,9 @@ function refreshSplit() { var m = $('f_splitmain'); if (m) m.innerHTML = splitMa
 // first), dated the same day of each month, noted "2 of 3 · $600.00 over 3 months" so the parts find each other.
 var SPREAD_N = [2, 3, 4, 6, 12];
 function spreadHtml() {
-  if (!UI.spread) return '<button type="button" class="linkbtn splitbtn" data-act="fspread" id="f_spread">Spread over a few months</button>';
-  var h = '<div class="split" id="f_spreadbox"><div class="splithead"><b>Spread over</b><button type="button" class="linkbtn" data-act="fspreadoff">Don’t spread</button></div>' +
+  var sw = switchRow(UI.spread ? 'fspreadoff' : 'fspread', 'Spread over a few months', 'A big purchase, paid off month by month', !!UI.spread, 'f_spread');
+  if (!UI.spread) return sw;
+  var h = sw + '<div class="split" id="f_spreadbox"><div class="flabel" style="margin-top:0">Over</div>' +
     '<div class="chips" role="radiogroup" aria-label="Number of months">' + SPREAD_N.map(function (n) {
       return '<button type="button" class="chip' + (UI.spread.n === n ? ' on' : '') + '" role="radio" aria-checked="' + (UI.spread.n === n) + '" data-act="fspreadn" data-v="' + n + '">' + n + ' months</button>'; }).join('') + '</div>' +
     '<div class="hint" id="f_spreadsum" style="margin-top:8px">' + spreadSumText() + '</div></div>';
