@@ -146,3 +146,17 @@ test('every picture, day and night, is there to load', async function ({ page, a
     expect((await vars()).ac).not.toBe(seen[0].ac);
   });
 });
+
+// 2.68: each season has its own colours (cities share the neutral glass), and the glass has its bright rim
+test('each season has its own colours', async function ({ page, app }) {
+  await app.boot({ state: boot.connectedState() });
+  await app.synced();
+  var ac = {};
+  for (var k of ['nyc', 'tokyo', 'spring', 'summer', 'autumn', 'winter']) {
+    ac[k] = await page.evaluate(function (k) { var R = window.__runway; R.S.cfg.bg = k; R.S.cfg.glass = 'on'; R.save(); R.applyTheme(); return getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(); }, k);
+  }
+  expect(ac.tokyo).toBe(ac.nyc);
+  var seasons = [ac.spring, ac.summer, ac.autumn, ac.winter];
+  expect(new Set(seasons.concat(ac.nyc)).size).toBe(5);
+  expect(await page.evaluate(function () { return getComputedStyle(document.querySelector('#view .card')).boxShadow; })).toMatch(/inset/);
+});

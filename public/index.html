@@ -1502,9 +1502,12 @@ html[data-bg] .psegs{box-shadow:none}
 @media (min-width:960px){html[data-bg] .top{background:var(--p1)}}
 /* frosted glass: the page's cards and lists, the tabs and popups let the picture through, blurred. Only big surfaces
    blur (rows inside a list don't), and glass on glass is avoided: cards inside a popup stay solid. */
-html[data-glass]{--gf:blur(16px) saturate(1.5) brightness(1.06);--ga:68%}
-html[data-glass][data-tone=dark]{--gf:blur(16px) saturate(1.4) brightness(.8);--ga:62%}
+/* 2.68: clearer glass: less tint, a stronger blur, and a bright rim along the top edge, the way light catches glass */
+html[data-glass]{--gf:blur(20px) saturate(1.8) brightness(1.08);--ga:54%;--grim:rgba(255,255,255,.55);--gedge:rgba(255,255,255,.35)}
+html[data-glass][data-tone=dark]{--gf:blur(20px) saturate(1.6) brightness(.78);--ga:52%;--grim:rgba(255,255,255,.14);--gedge:rgba(255,255,255,.08)}
 html[data-glass] #view .card,html[data-glass] #view .list,html[data-glass] .tabs{background:color-mix(in srgb,var(--p1) var(--ga),transparent);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] #view .card,html[data-glass] #view .list{border:1px solid var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
+html[data-glass] .tabs{border-top-color:var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
 @media (min-width:960px){html[data-glass] .top{background:color-mix(in srgb,var(--p1) var(--ga),transparent);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}}
 html[data-glass] #view .swipe .tx{background:transparent}
 html[data-glass] #view .swipe.l .tx,html[data-glass] #view .swipe.r .tx{background:var(--p1)}          /* solid while dragged: the action under it shows only beside it */
@@ -1682,9 +1685,11 @@ var SCENES = {
 };
 // 2.67: a city or season brings its own colours: clear neutral glass and a calm blue, so the cards, the tab bar and
 // the + button no longer carry the colour look picked before it (an Ember red over New York). The colour look stays
-// saved and comes back when you pick a colour again.
+// saved and comes back when you pick a colour again. 2.68: each season tints the glass and picks its own accent
+// (SEASON_PAL); cities keep the neutral glass. Red, amber and green keep their meanings (over, needs attention, done),
+// so a season's accent is only for buttons, links and the selected tab.
 var GLASS_PAL = {
-  light: { bg:'#edf0f4',p1:'#ffffff',p2:'#e8ecf1',b1:'#d9dee5',b2:'#bfc6cf',t1:'#13171c',t2:'#454e59',t3:'#535c67',ac:'#1d5bbf',acd:'#dbe6f7',bf:'#ffffff',ok:'#2c7332',bad:'#b3261e',warn:'#8a5100',s1:'#3f7fd0',s2:'#b3324e',s3:'#6a7f95',ha:'#dde8f7',hb:'#ece6f5',gb:'#2b5c8a',gg:'#b3324e',gd:'#3a8fb0',go:'#6a5fb8',gn:'#7f8fa3',gs:'#2f8a74' },
+  light: { bg:'#edf0f4',p1:'#ffffff',p2:'#e8ecf1',b1:'#d9dee5',b2:'#bfc6cf',t1:'#13171c',t2:'#424a55',t3:'#4b535e',ac:'#1a53ae',acd:'#dbe6f7',bf:'#ffffff',ok:'#23652a',bad:'#a3201a',warn:'#7a4700',s1:'#3f7fd0',s2:'#b3324e',s3:'#6a7f95',ha:'#dde8f7',hb:'#ece6f5',gb:'#2b5c8a',gg:'#b3324e',gd:'#3a8fb0',go:'#6a5fb8',gn:'#7f8fa3',gs:'#2f8a74' },
   dark:  { bg:'#0f1216',p1:'#181b20',p2:'#23272d',b1:'#2c3138',b2:'#424951',t1:'#eff2f5',t2:'#c6ccd3',t3:'#a8afb8',ac:'#8cb8ff',acd:'#1e2d47',bf:'#0a1424',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#6f9fe0',s2:'#d26078',s3:'#8899aa',ha:'#1e3048',hb:'#2b1d3e',gb:'#6ba0d1',gg:'#d5687f',gd:'#6db4cf',go:'#8279c3',gn:'#8e9cae',gs:'#6eceb7' }
 };
 // the whole background (falling petals, leaves or snow on top, then the picture strip, then the sky), and a small one
@@ -1695,6 +1700,27 @@ function sceneBg(k, dark) {
     'url(scenes/' + k + (dark ? '-night' : '-day') + '.svg) center bottom/auto 560px repeat-x,' + s[dark ? 'night' : 'day'].sky;
 }
 function sceneTile(k, dark) { return 'url(scenes/' + k + (dark ? '-night' : '-day') + '.svg) center bottom/auto 75% no-repeat,' + SCENES[k][dark ? 'night' : 'day'].sky; }
+var SEASON_PAL = {
+  spring: { light: { bg:'#f9eef3',p1:'#fffafc',p2:'#f6e8ef',b1:'#ecd9e3',b2:'#d6bccb',ac:'#962a6c',acd:'#f8dcec',ha:'#fbdcea',hb:'#e6f2da' },
+            dark:  { bg:'#191326',p1:'#221a30',p2:'#2d2440',b1:'#382d4b',b2:'#4e4264',ac:'#f39ccf',acd:'#4a2342',bf:'#2a0b20',ha:'#4a2342',hb:'#26381e' } },
+  summer: { light: { bg:'#eaf6f8',p1:'#fbfeff',p2:'#e2f1f4',b1:'#cfe5ea',b2:'#afcdd5',ac:'#095f73',acd:'#d4eef4',ha:'#d2f0f6',hb:'#fff0c8' },
+            dark:  { bg:'#0b1726',p1:'#112136',p2:'#1a2d45',b1:'#213752',b2:'#33506f',ac:'#6fd3ea',acd:'#123c4a',bf:'#041a22',ha:'#123c4a',hb:'#3d3416' } },
+  autumn: { light: { bg:'#f8efe6',p1:'#fffbf6',p2:'#f3e6d8',b1:'#e8d6c3',b2:'#d1b8a0',ac:'#8c3d0e',acd:'#f7e0cc',ha:'#fbdcbc',hb:'#f2d9c8' },
+            dark:  { bg:'#1b1220',p1:'#261a26',p2:'#33232f',b1:'#3e2c36',b2:'#56404b',ac:'#f4a268',acd:'#4a2a18',bf:'#2a1206',ha:'#4a2a18',hb:'#3e2032' } },
+  winter: { light: { bg:'#edf3fa',p1:'#fbfdff',p2:'#e6eef7',b1:'#d6e1ee',b2:'#b7c7da',ac:'#21538f',acd:'#dae7f6',ha:'#dbe8f7',hb:'#eaf0f8' },
+            dark:  { bg:'#0c1527',p1:'#132036',p2:'#1c2c46',b1:'#233553',b2:'#364d72',ac:'#9fc7f5',acd:'#1d3150',bf:'#071426',ha:'#1d3150',hb:'#1f2b44' } }
+};
+// the colours with a picture on: the neutral glass, tinted by the season
+function scenePal(k) {
+  var t = SEASON_PAL[k] || {}, out = {};
+  ['light', 'dark'].forEach(function (m) {
+    var o = {}, x;
+    for (x in GLASS_PAL[m]) o[x] = GLASS_PAL[m][x];
+    for (x in t[m]) o[x] = t[m][x];
+    out[m] = o;
+  });
+  return out;
+}
 function scene() { return SCENES[S.cfg.bg] || null; }
 // frosted glass needs a picture to show through; it's on unless turned off, or the phone asks for less see-through
 function glassOn() {
@@ -2119,7 +2145,7 @@ function catList(kind) {
 
 // ------------------------------------------------------------------ theme
 function applyTheme() {
-  var sc = scene(), pal = sc ? GLASS_PAL : PALETTES[S.cfg.pal] || PALETTES.coastline, root = document.documentElement;
+  var sc = scene(), pal = sc ? scenePal(S.cfg.bg) : PALETTES[S.cfg.pal] || PALETTES.coastline, root = document.documentElement;
   var dark = S.cfg.mode === 'dark' || (S.cfg.mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   if (sc) { root.setAttribute('data-bg', S.cfg.bg); root.style.setProperty('--sc', sceneBg(S.cfg.bg, dark)); }
   else { root.removeAttribute('data-bg'); root.style.removeProperty('--sc'); }
