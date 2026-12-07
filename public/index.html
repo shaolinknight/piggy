@@ -1560,7 +1560,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.67';
+var VERSION = '2.68';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -10967,6 +10967,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.68', items: [
+    ['🌸', 'Seasons in their own colours', 'Spring is blossom pink, Summer sea blue, Autumn rust and Winter icy blue, and the glass is clearer, with a soft bright edge.'],
+    ['🏷️', 'Tidier category picker', 'With the keyboard up, the search sits right above it, “Create” no longer touches the first match, and the entry behind never peeks through when you scroll.']
+  ] },
   { v: '2.67', items: [
     ['🏙️', 'Clear glass for cities and seasons', 'With a city or season picked, the cards, the tab bar and the + button are now clear frosted glass with a calm blue, instead of keeping the colours of the look you had before. Pick a colour again and your old look comes back.']
   ] },

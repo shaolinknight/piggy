@@ -16,6 +16,21 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.68
+
+- **Seasons have their own colours.** Spring is blossom pink, Summer sea blue, Autumn rust and Winter icy blue: the glass takes a light tint of the season, and buttons, links and the selected tab use its colour. Cities keep the clear, neutral glass from 2.67. Red, amber and green still mean over, needs attention and done.
+- **Clearer glass** for every city and season: less tint, a softer, stronger blur, and a thin bright edge along the top of each card and the tab bar. Text was measured over the pictures, in light and dark, and still reads at 4.5:1 or better; the greens, reds and ambers on the light glass are a shade deeper for that.
+- **Category picker, with the keyboard up:**
+  - the search box sits right above the keyboard (the room kept for the Home Screen bar is dropped while the keyboard covers it);
+  - "+ Create …" has space between it and the first match;
+  - when the iPhone scrolls the page while you type (for example when making a new category), the picker follows, so the entry behind it no longer shows;
+  - making a new category hides the search bar, so the form gets the room.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-42`)
+
 ## What's new in 2.67
 
 - **Cities and seasons are clear frosted glass.** With a picture picked (Settings → Appearance → Cities or Seasons), the cards, the tab bar, popups and the + button no longer keep the colours of the colour look you had before (an Ember-red + button over New York, say). They're neutral glass, a little more see-through than before, with a calm blue for buttons and the selected tab. Red, amber and green still mean over, needs attention and done. Your colour look stays saved: pick a colour again and it comes back.
