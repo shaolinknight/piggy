@@ -11121,6 +11121,23 @@ function newsHtml(arg) {
 
 // ---- 2.44: Piggy's own keypad for amounts (phones and tablets). The iPhone keyboard never opens for the amount, so
 // nothing jumps; it adds and subtracts (12.50+4.25), and the amount box always holds the plain total for the rest of the app.
+// ---- 2.69: a popup still sliding into place (Settings rises for about half a second) moves its rows under a finger
+// between press and lift, and the iPhone sends the tap to whatever is under it at the lift: tapping Appearance opened
+// Categories. The tap goes to what was pressed.
+var SLIDE_DOWN = null;
+document.addEventListener('pointerdown', function (e) {
+  var sh = $('sheet'), t = e.target && e.target.closest ? e.target.closest('#sheet summary, #sheet button, #sheet [data-act]') : null;
+  SLIDE_DOWN = sh && t ? { el: t, top: sh.getBoundingClientRect().top } : null;
+}, true);
+document.addEventListener('click', function (e) {
+  var d = SLIDE_DOWN; SLIDE_DOWN = null;
+  if (!d || HAPT_BUSY || !e.isTrusted) return;
+  var sh = $('sheet'), t = e.target && e.target.closest ? e.target.closest('#sheet summary, #sheet button, #sheet [data-act]') : null;
+  if (!sh || t === d.el || Math.abs(sh.getBoundingClientRect().top - d.top) < 8) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (document.contains(d.el)) d.el.click();
+}, true);
+
 var PAD_DOWN = 0;
 window.addEventListener('click', function (e) {
   if (HAPT_BUSY || (e.target && e.target.closest && e.target.closest('#hapt'))) return;      // the haptic switch, not a finger
