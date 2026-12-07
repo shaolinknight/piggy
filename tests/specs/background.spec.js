@@ -107,3 +107,42 @@ test('every picture, day and night, is there to load', async function ({ page, a
   }, files);
   codes.forEach(function (c, i) { expect(c, files[i]).toMatch(/^200 image\/svg\+xml/); });
 });
+
+// 2.67: a picture brings clear, neutral glass and its own calm accent: nothing is tinted by the colour look picked
+// before it, and picking a colour again brings that look back
+['light', 'dark'].forEach(function (mode) {
+  test('a city or season is neutral glass, whatever colour came before (' + mode + ')', async function ({ page, app }) {
+    var audit = require('../support/contrast');
+    await page.emulateMedia({ colorScheme: mode });
+    await app.boot({ state: boot.connectedState() });
+    await app.synced();
+    function vars() {
+      return page.evaluate(function () {
+        var cs = getComputedStyle(document.documentElement), tab = getComputedStyle(document.querySelector('.tabs')).backgroundColor;
+        return { ac: cs.getPropertyValue('--ac').trim(), p1: cs.getPropertyValue('--p1').trim(), fab: getComputedStyle(document.getElementById('fab')).backgroundColor, tab: tab };
+      });
+    }
+    var seen = [];
+    for (var pal of ['ember', 'spring', 'lavender']) {
+      await page.evaluate(function (p) { var R = window.__runway; R.S.cfg.pal = p; R.S.cfg.bg = 'nyc'; R.S.cfg.glass = 'on'; R.save(); R.applyTheme(); R.render(); }, pal);
+      seen.push(await vars());
+    }
+    expect(seen[1]).toEqual(seen[0]);                                   // the same glass after Ember, Spring or Lavender
+    expect(seen[2]).toEqual(seen[0]);
+    expect(seen[0].tab).toMatch(/^(rgba|color)\(/);                     // the tab bar lets the picture through
+
+    // the text reads well on the glass colours (solid, with glass off, so the check can measure them)
+    await page.evaluate(function () { var R = window.__runway; R.S.cfg.glass = 'off'; R.save(); R.applyTheme(); R.render(); });
+    var bad = [];
+    for (var tab of ['month', 'activity', 'plan', 'trends']) {
+      await page.tap('.tab[data-v="' + tab + '"]');
+      await page.waitForTimeout(300);
+      (await audit(page, '#view')).forEach(function (x) { bad.push(tab + ': "' + x.text + '" ' + x.ratio); });
+    }
+    expect(Array.from(new Set(bad))).toEqual([]);
+
+    // a colour again: that look's own accent is back
+    await page.evaluate(function () { var R = window.__runway; R.S.cfg.pal = 'ember'; R.S.cfg.bg = ''; R.save(); R.applyTheme(); });
+    expect((await vars()).ac).not.toBe(seen[0].ac);
+  });
+});
