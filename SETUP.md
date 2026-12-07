@@ -16,6 +16,16 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.69
+
+- **Fixed: tapping Appearance in Settings opened Categories.** Settings slides up for about half a second; a tap during the slide went to whatever row had moved under your finger by the time you lifted it. Now the tap goes to what you pressed, in any popup.
+- **Store suggestions are only taps now.** Pressing and holding a name under the store / from box used to stop Piggy suggesting it, and a slightly long tap could do that by accident. That's gone. **Settings → Name suggestions** now appears only when some names were hidden before, so you can tap **Show again** on them; once none are hidden, the section goes away.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-43`)
+
 ## What's new in 2.68
 
 - **Seasons have their own colours.** Spring is blossom pink, Summer sea blue, Autumn rust and Winter icy blue: the glass takes a light tint of the season, and buttons, links and the selected tab use its colour. Cities keep the clear, neutral glass from 2.67. Red, amber and green still mean over, needs attention and done.
