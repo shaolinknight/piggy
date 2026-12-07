@@ -41,7 +41,8 @@ async function one(look) {
   var mock = new MockSheet(); await mock.attach(ctx);
   var page = await ctx.newPage();
   var cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await boot.boot(page, site.url, { state: boot.connectedState(), clock: false });
+  var d0 = new Date();   // the real date runs here: this month's heads-up counts as seen, so it doesn't cover the screen
+  await boot.boot(page, site.url, { state: boot.connectedState({ hu: d0.getFullYear() * 12 + d0.getMonth() }), clock: false });
   await boot.synced(page);
   if (look[1]) {
     await page.evaluate(function (a) { var R = window.__runway; R.S.cfg.bg = a[0]; R.S.cfg.glass = a[1]; R.save(); }, [look[1], look[2]]);
