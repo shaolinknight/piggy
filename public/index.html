@@ -432,6 +432,7 @@ table.tb td:first-child{white-space:normal;overflow-wrap:anywhere;padding-right:
 #picker{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;
   padding:0 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(102%);visibility:hidden;transition:transform .24s cubic-bezier(.32,.72,0,1),visibility 0s .24s}
 #picker.on{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.32,.72,0,1)}
+@media (max-width:959px){#picker{box-shadow:0 100vh 0 0 var(--bg)}}   /* covers what's below it while the iPhone scrolls the page with the keyboard up */
 #picker{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
 .pktop{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;width:100%;max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 0 4px}
 .pktop b{font-family:var(--fdisp);font-size:1.15rem}
@@ -445,6 +446,8 @@ table.tb td:first-child{white-space:normal;overflow-wrap:anywhere;padding-right:
 .pkhead input{flex:1;min-width:0;min-height:46px;border-radius:var(--r2);border:1px solid var(--b2);background:var(--p1);padding:0 14px;font-size:16px}
 .pkhead button{color:var(--ac);font-weight:600;padding:8px 4px}
 #pk_body{max-width:520px;margin:0 auto}
+#picker.kb .pkhead{padding-bottom:10px}            /* the keyboard covers the home bar: no room kept for it */
+#picker.creating .pkhead{display:none}             /* making a new category: the search isn't in use, the form gets the room */
 .pksec{font-size:12px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 8px}
 .pkgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pkitem{display:block;text-align:left;min-height:58px;padding:9px 12px;border-radius:var(--r2);background:var(--p1);border:1px solid var(--b1);min-width:0}
@@ -453,7 +456,7 @@ table.tb td:first-child{white-space:normal;overflow-wrap:anywhere;padding-right:
 .pkitem small.over{color:var(--bad)}
 .pkitem small.muted{color:var(--t3)}
 .pkitem.on{border:2px solid var(--ac);background:var(--acd)}
-.pknew{display:block;width:100%;margin-top:16px;height:50px;border-radius:var(--r2);border:1px dashed var(--b2);color:var(--ac);font-weight:600}
+.pknew{display:block;width:100%;margin:16px 0 10px;height:50px;border-radius:var(--r2);border:1px dashed var(--b2);color:var(--ac);font-weight:600}
 /* flat cards sit on a slightly different panel so they still separate from the page */
 html[data-cards=flat] .card,html[data-cards=flat] .list,html[data-cards=flat] details.set{background:var(--p2)}
 html[data-cards=flat] .kpi,html[data-cards=flat] .newcat{background:var(--p1)}
@@ -4224,7 +4227,7 @@ function openPicker() {
   $('picker').classList.add('on');
   $('pk_body').scrollTop = 0;
 }
-function closePicker() { PICK = null; $('picker').classList.remove('on'); var pk = $('picker'); pk.style.height = ''; pk.style.top = ''; pk.style.transform = ''; pk.style.transition = ''; }
+function closePicker() { PICK = null; $('picker').classList.remove('on'); $('picker').classList.remove('kb'); var pk = $('picker'); pk.style.height = ''; pk.style.top = ''; pk.style.transform = ''; pk.style.transition = ''; }
 // 2.64: pull the picker down to close it (from its top, or from the list once it's scrolled to the top), like any
 // iPhone sheet. Closing without choosing keeps the category the entry had; with none, Save still asks for one.
 (function () {
@@ -4263,7 +4266,16 @@ function fitPicker() {
   if (!PICK || !vv || !pk || window.matchMedia('(min-width: 960px)').matches) return;
   var z = parseFloat(document.body.style.zoom) || 1;           // larger text zooms the page
   pk.style.height = (vv.height / z) + 'px'; pk.style.top = (vv.offsetTop / z) + 'px';
+  pk.classList.toggle('kb', Math.max(FULLH || 0, window.innerHeight || 0) - vv.height > 80);   // same full height as fitSheet
   var b = $('pk_body'); if (b && PICK.q) b.scrollTop = b.scrollHeight;
+}
+
+// the iPhone can scroll the page under the keyboard (a drag, or bringing a box into view): the picker follows, so
+// the entry behind it never shows (2.68)
+function fitPickerTop() {
+  var pk = $('picker'), vv = window.visualViewport;
+  if (!PICK || !vv || !pk || window.matchMedia('(min-width: 960px)').matches) return;
+  pk.style.top = (vv.offsetTop / (parseFloat(document.body.style.zoom) || 1)) + 'px';
 }
 
 function pickerCats() {
@@ -4285,6 +4297,7 @@ function renderPicker() {
   h += '<div id="pk_body"' + (PICK.q ? ' class="q"' : '') + '>' + pickerBody() + '</div>';
   h += '<div class="pkhead"><input id="pk_q" type="search" enterkeyhint="done" placeholder="Search or type a new one" value="' + esc(PICK.q) + '" autocomplete="off"></div>';
   $('picker').innerHTML = h;
+  $('picker').classList.toggle('creating', !!PICK.creating);
   fitPicker();
 }
 
@@ -10284,8 +10297,8 @@ function clickForm(e, el, act, v) {
     case 'openpicker': e.preventDefault(); openPicker(); break;
     case 'pkclose': closePicker(); break;
     case 'pkpick': UI.catTouched = true; UI.catAuto = false; setCat(v); closePicker(); if ($('f_cauto')) $('f_cauto').textContent = ''; break;
-    case 'pknew': PICK.creating = true; $('pk_body').innerHTML = pickerBody(); setTimeout(function () { var n = $('pk_name'); if (n) n.focus(); }, 30); break;
-    case 'pkback': PICK.creating = false; $('pk_body').innerHTML = pickerBody(); break;
+    case 'pknew': PICK.creating = true; $('pk_body').innerHTML = pickerBody(); $('picker').classList.add('creating'); setTimeout(function () { var n = $('pk_name'); if (n) n.focus(); }, 30); break;
+    case 'pkback': PICK.creating = false; $('pk_body').innerHTML = pickerBody(); $('picker').classList.remove('creating'); break;
     case 'pkgroup':
       PICK.gid = v;
       var gb = document.querySelectorAll('[data-act=pkgroup]');
@@ -10856,7 +10869,7 @@ function refitSoon() {          // the iPhone settles the keyboard size over a f
 }
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', function () { fitSheet(false); refitSoon(); fitPicker(); fitQDock(); });
-  window.visualViewport.addEventListener('scroll', function () { fitSheet(false); fitQDock(); });
+  window.visualViewport.addEventListener('scroll', function () { fitSheet(false); fitQDock(); fitPickerTop(); });
 }
 document.addEventListener('focusin', function (e) { var sh = $('sheet'); if (SHEET && sh && sh.contains(e.target)) refitSoon(); if (e.target.id === 'q') fitQDock(); });
 document.addEventListener('focusout', function (e) { if (e.target.id === 'q') setTimeout(fitQDock, 40); });
