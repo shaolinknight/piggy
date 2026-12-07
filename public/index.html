@@ -8411,9 +8411,9 @@ function hideVendor(kind, v, on) {
 }
 function hiddenSuggHtml() {
   var keys = Object.keys(S.hideV || {}).sort();
+  if (!keys.length) return '';             // 2.69: nothing can be hidden any more; this only brings back names hidden before
   var h = '<details class="set" data-sec="sugg"' + (isOpen('sugg') ? ' open' : '') + '><summary>Name suggestions<span>' + (keys.length ? keys.length + ' hidden' : 'none hidden') + '</span></summary><div class="inner">' +
-    '<div class="hint" style="margin-bottom:10px">When you add an entry, names you’ve used before show up under the store / from box. <b>Press and hold</b> one to stop suggesting it. Your past entries aren’t changed.</div>';
-  if (!keys.length) h += '<div class="hint">Nothing hidden.</div>';
+    '<div class="hint" style="margin-bottom:10px">These names were hidden from the suggestions under the store / from box. Tap Show again to have them suggested again.</div>';
   keys.forEach(function (k) {
     var i = k.indexOf('|');
     h += '<div class="ocat"><span>' + esc(k.slice(i + 1)) + ' <small class="hint">· ' + (k.slice(0, i) === 'i' ? 'income' : 'expense') + '</small></span><button class="btn unhide" data-act="unhidev" data-v="' + esc(k) + '">Show again</button></div>';
@@ -11593,28 +11593,6 @@ function monthSwipeEnd(e) {
 }
 document.addEventListener('touchend', monthSwipeEnd);
 document.addEventListener('touchcancel', function () { if (MSW) { var v = MSW.v; MSW = null; v.style.transform = ''; v.style.opacity = ''; v.style.transition = ''; } });
-
-// ---- press and hold a name suggestion to stop suggesting it
-var HOLD = null, HELD = false;
-document.addEventListener('pointerdown', function (e) {
-  var b = e.target.closest ? e.target.closest('#f_sugg button') : null;
-  HELD = false;
-  if (!b) return;
-  HOLD = { b: b, x: e.clientX, y: e.clientY, t: setTimeout(function () {
-    var v = b.getAttribute('data-v'), f = $('txform'); if (!f) return;
-    var kind = f.querySelector('.seg .on').getAttribute('data-v');
-    HELD = true; HOLD = null;
-    haptic();
-    hideVendor(kind, v, true); suggest();
-    toast('“' + v + '” won’t be suggested', function () { hideVendor(kind, v, false); suggest(); });
-  }, 550) };
-});
-['pointerup', 'pointercancel'].forEach(function (ev) { document.addEventListener(ev, function () { if (HOLD) { clearTimeout(HOLD.t); HOLD = null; } }); });
-document.addEventListener('pointermove', function (e) { if (HOLD && Math.abs(e.clientX - HOLD.x) + Math.abs(e.clientY - HOLD.y) > 10) { clearTimeout(HOLD.t); HOLD = null; } });
-document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('#f_sugg')) e.preventDefault(); });
-document.addEventListener('click', function (e) {     // a hold isn't a tap
-  if (HELD) { HELD = false; if (e.target.closest && e.target.closest('#f_sugg')) { e.stopPropagation(); e.preventDefault(); } }
-}, true);
 
 // ---- 2.38: swipe left/right on Plan to move between This month, Ahead, Trips and Goals
 var PSW = null;
