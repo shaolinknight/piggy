@@ -16,6 +16,16 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.67
+
+- **Cities and seasons are clear frosted glass.** With a picture picked (Settings → Appearance → Cities or Seasons), the cards, the tab bar, popups and the + button no longer keep the colours of the colour look you had before (an Ember-red + button over New York, say). They're neutral glass, a little more see-through than before, with a calm blue for buttons and the selected tab. Red, amber and green still mean over, needs attention and done. Your colour look stays saved: pick a colour again and it comes back.
+- Picking a ready-made look or **Surprise me** now switches from a picture back to colours, since their colours wouldn't show over a picture.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-41`)
+
 ## What's new in 2.66
 
 - **More useful insights** (Trends → **See all**). Four new ones, each pointing at something you can do:
