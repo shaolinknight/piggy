@@ -6232,7 +6232,7 @@ function tagEntries(name, addIds, removeIds) {
   save();
 }
 
-// Trends → Trips
+// Plan → Trips (trips moved from Trends)
 function trendTrips() {
   var h = '<button class="btn pri" style="width:100%;margin-bottom:12px" data-act="tripedit">+ New trip</button>';
   var list = tripsSorted(), cy = NOW.getFullYear(), yearTotal = 0, yearN = 0;
@@ -8554,9 +8554,24 @@ function dupOf(v) {
   });
   return hit;
 }
+// a trip typed into "+ New trip": made, and picked for this entry. Called by Create, and (2.70) by Save and by the
+// keyboard's return key, which used to save the entry and quietly drop the trip you'd typed.
+function formTripNew() {
+  var box = $('f_tripnew'), inp = $('f_tripname'), tn = inp ? inp.value.trim() : '';
+  if (!box || box.hidden || !tn) return false;
+  var made = !tripByName(tn);
+  if (made) { var td = $('f_d').value || todayStr(); saveTripLocal({ name: tn, start: td, end: td, budget: 0, notes: '' }); flushSoon(); }
+  UI.tripTouched = true;
+  $('f_tr').value = tripByName(tn).name;
+  inp.value = ''; box.hidden = true;
+  $('f_trips').innerHTML = tripChips({ tr: $('f_tr').value, d: $('f_d').value });
+  if (made) toast('Trip \u201c' + tn + '\u201d created — set its dates in Plan \u2192 Trips');
+  return true;
+}
 function submitForm() {
   var f = $('txform'); if (!f) return;
   padCommit();
+  formTripNew();
   var v = formVals(), err = $('f_err');
   if (isNaN(v.a) || v.a === 0) { err.textContent = 'Enter an amount.'; err.style.color = 'var(--bad)'; return; }
   if (!v.c) {
@@ -10311,14 +10326,7 @@ function clickForm(e, el, act, v) {
     case 'ftripnew': e.preventDefault(); $('f_tripnew').hidden = false; $('f_tripname').focus(); break;
     case 'ftripcreate':
       e.preventDefault();
-      var tn = $('f_tripname').value.trim();
-      if (!tn) { $('f_tripname').focus(); break; }
-      if (!tripByName(tn)) { var td = $('f_d').value || todayStr(); saveTripLocal({ name: tn, start: td, end: td, budget: 0, notes: '' }); flushSoon(); }
-      UI.tripTouched = true;
-      $('f_tr').value = tripByName(tn).name;
-      $('f_tripnew').hidden = true;
-      $('f_trips').innerHTML = tripChips({ tr: $('f_tr').value, d: $('f_d').value });
-      toast('Trip \u201c' + tn + '\u201d created — set its dates in Trends \u2192 Trips');
+      if (!formTripNew()) $('f_tripname').focus();
       break;
     case 'openpicker': e.preventDefault(); openPicker(); break;
     case 'pkclose': closePicker(); break;
@@ -10717,6 +10725,7 @@ document.addEventListener('keydown', function (e) {
   }
   // in the entry form: Enter saves (from any box), Shift+Enter adds it and opens a fresh form for the next one
   var tf = e.target && e.target.closest && e.target.closest('#txform');
+  if (e.key === 'Enter' && e.target && e.target.id === 'f_tripname' && !e.isComposing) { e.preventDefault(); formTripNew(); e.target.blur(); return; }
   if (e.key === 'Enter' && tf && !PICK && e.target.tagName !== 'TEXTAREA' && !e.isComposing) {
     if (e.target.tagName === 'BUTTON' && !(e.shiftKey || e.metaKey || e.ctrlKey)) return;   // a focused button does its own thing
     e.preventDefault();
