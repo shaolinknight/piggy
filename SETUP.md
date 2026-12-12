@@ -16,6 +16,16 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.70
+
+- **Fixed: a trip made from a new entry could be lost.** Under **Trip → + New trip**, only the **Create** button made the trip. Typing the name and then tapping **Save**, or the keyboard's return key, saved the entry without the trip, so it was nowhere in Plan → Trips. Now all three make the trip, put the entry in it, and send it to the sheet. The message after creating one now points to **Plan → Trips** (it said Trends).
+- Entries in a trip were already marked in Activity: a dot and the trip's name under the store.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-44`)
+
 ## What's new in 2.69
 
 - **Fixed: tapping Appearance in Settings opened Categories.** Settings slides up for about half a second; a tap during the slide went to whatever row had moved under your finger by the time you lifted it. Now the tap goes to what you pressed, in any popup.
