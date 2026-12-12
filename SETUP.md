@@ -16,6 +16,17 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.71
+
+- **A new trip pops up to be set up.** When you make a trip from an entry (Trip → + New trip) and save the entry, the trip opens in a popup titled **Set up …** so you can put in its real dates (flights are often bought months before), a budget and a colour. Make more than one with **Save & add another** and they come up one after another. **Cancel** leaves the trip as it is, starting on the entry's day; you can still change it in Plan → Trips.
+- **Trips have colours.** Pick one in **Plan → Trips → (a trip) → Edit**. The trip's dot uses it everywhere, and entries in the trip show its name on a tint of that colour in Activity. New trips get the colour fewest trips have.
+- Colours are kept with your settings (the sheet's "app settings" tab), so they reach your other devices. The Trips tab in the sheet doesn't change.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-45`)
+
 ## What's new in 2.70
 
 - **Fixed: a trip made from a new entry could be lost.** Under **Trip → + New trip**, only the **Create** button made the trip. Typing the name and then tapping **Save**, or the keyboard's return key, saved the entry without the trip, so it was nowhere in Plan → Trips. Now all three make the trip, put the entry in it, and send it to the sheet. The message after creating one now points to **Plan → Trips** (it said Trends).
