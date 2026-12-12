@@ -551,9 +551,13 @@ table.tb tr.tot td{font-weight:700;border-top:2px solid var(--b2)}
 /* trips */
 .col i.stk{display:flex;flex-direction:column;overflow:hidden}
 .col i.stk b.trip{display:block;flex:none;width:100%;background:var(--s3);border-bottom:2px solid var(--p1);border-radius:4px 4px 0 0}
-.tdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--s3);margin-right:6px;vertical-align:1px;flex:none}
+.tdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc,var(--s3));margin-right:6px;vertical-align:1px;flex:none}
 .sbadge{display:inline-block;font-weight:700;font-size:.78em;color:var(--ac);background:var(--acd);border-radius:6px;padding:0 5px;margin-right:4px;vertical-align:1px}
-.tbadge{display:inline-flex;align-items:center;font-weight:600;color:var(--t2);margin-right:2px}
+.tbadge{display:inline-flex;align-items:center;font-weight:600;color:var(--t1);margin-right:4px;padding:0 7px 0 6px;border-radius:999px;background:color-mix(in srgb,var(--tc,var(--s3)) 24%,transparent)}
+.tcols{display:flex;flex-wrap:wrap;gap:2px;justify-content:space-between}
+.tcol{width:44px;height:44px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:transparent;cursor:pointer}
+.tcol i{width:30px;height:30px;border-radius:50%;background:var(--tc,var(--s3));transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.tcol[aria-pressed=true] i{box-shadow:0 0 0 3px var(--p1),0 0 0 5px var(--t1);transform:scale(.9)}
 .bar.tbar i{background:var(--s3)}
 .bar.tbar i.over{background:var(--bad)}
 .tripcard{display:block;width:100%;text-align:left}
@@ -1560,7 +1564,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.70';
+var VERSION = '2.71';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -3269,7 +3273,7 @@ function viewMonth() {
       side += '<section class="card"><div class="ghead"><h3>Trips</h3><span class="num">' + (s.trip ? money(s.trip) + ' this month' : '') + '</span></div>';
       tlist.sort(function (a, b) { return (s.tripBy[b] || 0) - (s.tripBy[a] || 0); }).forEach(function (name) {
         var tt = tripByName(name);
-        side += '<button class="crow" data-act="tripview" data-v="' + esc(name) + '"><div class="l1"><b><i class="tdot"></i>' + esc(name) + '</b><em>' + money(s.tripBy[name] || 0, true) + '</em></div>' +
+        side += '<button class="crow" data-act="tripview" data-v="' + esc(name) + '"><div class="l1"><b><i class="tdot"' + tripStyle(name) + '></i>' + esc(name) + '</b><em>' + money(s.tripBy[name] || 0, true) + '</em></div>' +
           (tt ? '<div class="l2">' + tripRange(tt) + (tripBudget(tt) ? ' · ' + money(tripStats(tt.name).total) + ' of ' + money(tripBudget(tt)) + ' for the whole trip' : '') + '</div>' : '') + '</button>';
       });
       side += '</section>';
@@ -3740,7 +3744,7 @@ function txRowCells(t) {
   return '<span class="td td-d">' + date + '</span>' +
     '<span class="td td-v"><b>' + esc(t.v || '—') + '</b>' + (t.p ? '<span class="pend" title="Waiting to reach your sheet">• waiting to sync</span>' : '') + '</span>' +
     '<span class="td td-c"><span class="cpill' + (t.k === 'i' ? ' in' : '') + '">' + esc(t.c) + '</span></span>' +
-    '<span class="td td-n">' + spreadBadge(t) + (t.tr ? '<span class="tbadge"><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + det.join(' · ') + '</span>' +
+    '<span class="td td-n">' + spreadBadge(t) + (t.tr ? '<span class="tbadge"' + tripStyle(t.tr) + '><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + det.join(' · ') + '</span>' +
     '<span class="amt' + (t.k === 'i' ? ' in' : '') + '">' + amtHtml(t) + '</span>';
 }
 // 2.65: a split bill shows what it costs you now (the total until people pay you back), with the total under it
@@ -3768,11 +3772,11 @@ function txItem(t) {
   if (UI.bulk && !UI.bulkOne && UI.tab === 'activity') {
     var on = !!UI.bulk[t.id];
     return '<button class="tx sel' + (on ? ' on' : '') + '" data-act="bsel" data-v="' + esc(t.id) + '" aria-pressed="' + on + '"><i class="btick">' + (on ? '✓' : '') + '</i>' +
-      '<div class="tl"><b>' + esc(title) + '</b><small>' + spreadBadge(t) + (t.tr ? '<span class="tbadge"><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + esc(bits.join(' · ')) + '</small></div>' +
+      '<div class="tl"><b>' + esc(title) + '</b><small>' + spreadBadge(t) + (t.tr ? '<span class="tbadge"' + tripStyle(t.tr) + '><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + esc(bits.join(' · ')) + '</small></div>' +
       '<div class="amt' + (t.k === 'i' ? ' in' : '') + '">' + amtHtml(t) + '</div></button>';
   }
   var btn = '<button class="tx" data-act="edit" data-v="' + esc(t.id) + '" aria-expanded="' + (UI.edit === t.id) + '">' +
-    '<div class="tl"><b>' + esc(title) + (t.p ? '<span class="pend" title="Waiting to reach your sheet">• waiting to sync</span>' : '') + '</b><small>' + spreadBadge(t) + (t.tr ? '<span class="tbadge"><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + esc(bits.join(' · ')) + '</small></div>' +
+    '<div class="tl"><b>' + esc(title) + (t.p ? '<span class="pend" title="Waiting to reach your sheet">• waiting to sync</span>' : '') + '</b><small>' + spreadBadge(t) + (t.tr ? '<span class="tbadge"' + tripStyle(t.tr) + '><i class="tdot"></i>' + esc(t.tr) + '</span> ' : '') + esc(bits.join(' · ')) + '</small></div>' +
     '<div class="amt' + (t.k === 'i' ? ' in' : '') + '">' + amtHtml(t) + '</div></button>';
   if (UI.tab !== 'activity') return btn.replace('<button class="tx"', '<button data-fk="' + esc(t.id) + '" class="tx"');
   // swipe left to delete, right to change (Activity only)
@@ -6150,6 +6154,25 @@ function submitRecur() {
 var TRAVEL_CATS = /travel|trip|flight|airbnb|hotel|lodging/;
 
 function tripByName(n) { var w = low(n); for (var i = 0; i < S.trips.length; i++) if (low(S.trips[i].name) === w) return S.trips[i]; return null; }
+// 2.71: each trip can have its own colour (kept with your settings, so the sheet's Trips tab doesn't change).
+// It colours the trip's dot everywhere and tints its label on entries in Activity.
+var TRIP_COLORS = [['blue', '#3b7fd9'], ['teal', '#139c92'], ['green', '#3f9e48'], ['gold', '#d19a12'], ['orange', '#e46c2a'], ['pink', '#d9437a'], ['purple', '#8757d1']];
+function tripColHex(k) { for (var i = 0; i < TRIP_COLORS.length; i++) if (TRIP_COLORS[i][0] === k) return TRIP_COLORS[i][1]; return ''; }
+function tripCol(name) { return (S.tripCol && S.tripCol[low(name)]) || ''; }
+function tripStyle(name) { var c = tripColHex(tripCol(name)); return c ? ' style="--tc:' + c + '"' : ''; }
+// a new trip gets the colour fewest trips have, so trips side by side tell apart without picking
+function nextTripColor() {
+  var n = {}; S.trips.forEach(function (t) { var k = tripCol(t.name); if (k) n[k] = (n[k] || 0) + 1; });
+  var best = TRIP_COLORS[0][0];
+  TRIP_COLORS.forEach(function (c) { if ((n[c[0]] || 0) < (n[best] || 0)) best = c[0]; });
+  return best;
+}
+function setTripCol(name, k, old) {
+  S.tripCol = S.tripCol || {};
+  if (old && low(old) !== low(name)) delete S.tripCol[low(old)];
+  if (k && tripColHex(k)) S.tripCol[low(name)] = k; else delete S.tripCol[low(name)];
+  save(); queuePrefs();
+}
 function tripsSorted() { return S.trips.slice().sort(function (a, b) { return (b.start || '') < (a.start || '') ? -1 : 1; }); }
 function tripEnd(t) { return t.end || t.start || ''; }
 function tripFor(day) {
@@ -6213,6 +6236,7 @@ function saveTripLocal(trip, old) {
 }
 function deleteTripLocal(name) {
   removeTripLocal(name);
+  if (S.tripCol && S.tripCol[low(name)]) { delete S.tripCol[low(name)]; queuePrefs(); }
   if (!S.demo) S.outbox.push({ oid: nid('o'), op: 'tripdel', name: name });
   save();
 }
@@ -6256,7 +6280,7 @@ function trendTrips() {
     var dn = ph === 'now' ? Math.round((parseD(today) - parseD(t.start)) / 86400000) + 1 : 0, din = ph === 'soon' ? Math.round((parseD(t.start) - parseD(today)) / 86400000) : 0;
     var pill = ph === 'now' ? '<span class="tpill now">Day ' + dn + ' of ' + days + '</span>' : ph === 'soon' ? '<span class="tpill soon">In ' + din + ' day' + (din === 1 ? '' : 's') + '</span>' : ph === 'later' ? '<span class="tpill soon">No dates</span>' : '<span class="tpill past">Done</span>';
     h += '<div class="tripwrap ' + ph + '"><button class="card tripcard" data-act="tripview" data-v="' + esc(t.name) + '">' +
-      '<div class="l1"><b><i class="tdot"></i>' + esc(t.name) + pill + '</b><em>' + money(st.total) + '</em></div>' +
+      '<div class="l1"><b><i class="tdot"' + tripStyle(t.name) + '></i>' + esc(t.name) + pill + '</b><em>' + money(st.total) + '</em></div>' +
       '<div class="l2">' + tripRange(t) + (days ? ' · ' + days + ' day' + (days === 1 ? '' : 's') : '') + ' · ' + st.items.length + ' entr' + (st.items.length === 1 ? 'y' : 'ies') + '</div>' +
       (tb ? '<div class="bar tbar"><i class="' + (over ? 'over' : '') + '" style="width:' + Math.min(100, st.total / tb * 100).toFixed(1) + '%"></i></div>' +
         '<div class="l2">' + (over ? '<span class="up">' + money(st.total - tb) + ' over</span>' : money(tb - st.total) + ' left') + ' of ' + money(tb) + '</div>' : '') +
@@ -6316,7 +6340,7 @@ function tripNowHtml() {
   st.items.forEach(function (x) { if (x.d === today) todaySp += x.a; });
   var left = bud - st.total, pct = bud ? st.total / bud : 0;
   var h = '<button class="card tripnow" data-act="tripview" data-v="' + esc(t.name) + '">' +
-    '<div class="tnhead"><span class="eyebrow"><i class="tdot"></i>' + (now ? 'On a trip · day ' + dayN + ' of ' + days : 'Trip in ' + soonDays + ' day' + (soonDays === 1 ? '' : 's')) + '</span><span class="tnopen">Open ›</span></div>' +
+    '<div class="tnhead"><span class="eyebrow"><i class="tdot"' + tripStyle(t.name) + '></i>' + (now ? 'On a trip · day ' + dayN + ' of ' + days : 'Trip in ' + soonDays + ' day' + (soonDays === 1 ? '' : 's')) + '</span><span class="tnopen">Open ›</span></div>' +
     '<div class="tnname">' + esc(t.name) + '</div>';
   if (bud) {
     h += '<div class="meter tmeter"><i class="' + (pct > 1 ? 'over' : '') + '" style="width:' + Math.min(100, pct * 100).toFixed(1) + '%"></i>' +
@@ -6349,7 +6373,7 @@ function tripAssignHtml(k) {
   }
   var h = '<div class="shead"><h2>Add to a trip</h2><button data-act="close">Cancel</button></div>';
   h += '<div class="flabel">Which trip?</div><div class="cchips" style="margin-bottom:12px">' + tripsSorted().map(function (t) {
-    return '<button class="chip tchip' + (A.trip === t.name ? ' on' : '') + '" data-act="tassign" data-v="' + esc(t.name) + '"><i class="tdot"></i>' + esc(t.name) + (t.start ? ' <small>' + MON[+t.start.slice(5, 7) - 1] + ' ' + t.start.slice(2, 4) + '</small>' : '') + '</button>';
+    return '<button class="chip tchip' + (A.trip === t.name ? ' on' : '') + '" data-act="tassign" data-v="' + esc(t.name) + '"><i class="tdot"' + tripStyle(t.name) + '></i>' + esc(t.name) + (t.start ? ' <small>' + MON[+t.start.slice(5, 7) - 1] + ' ' + t.start.slice(2, 4) + '</small>' : '') + '</button>';
   }).join('') + '</div>';
   var list = S.tx.filter(function (x) { return x.k === 'e' && !x.tr && ymKey(x.y, x.m) === k && (A.all || TRAVEL_CATS.test(low(x.c))); })
     .sort(function (p, q) { return (q.d || '') < (p.d || '') ? -1 : 1; });
@@ -6374,7 +6398,7 @@ function tripViewHtml(name) {
   if (!t) return '<div class="shead"><h2>Trip</h2><button data-act="close">Done</button></div><div class="card empty">This trip was deleted.</div>';
   var st = tripStats(t.name), days = tripDays(t), bud = tripBudget(t), plan = t.plan || {};
   var left = bud - st.total, pct = bud > 0 ? st.total / bud : 0;
-  var h = '<div class="shead"><h2>' + esc(t.name) + '</h2><div class="sbtns"><button data-act="tripedit" data-v="' + esc(t.name) + '">Edit</button><button data-act="close">Done</button></div></div>';
+  var h = '<div class="shead"><h2><i class="tdot"' + tripStyle(t.name) + '></i>' + esc(t.name) + '</h2><div class="sbtns"><button data-act="tripedit" data-v="' + esc(t.name) + '">Edit</button><button data-act="close">Done</button></div></div>';
   h += '<div class="sub" style="margin:-6px 0 12px">' + tripRange(t) + (days ? ' · ' + days + ' days' : '') + (t.notes ? ' · ' + esc(t.notes) : '') + '</div>';
   // hero
   h += '<section class="card">';
@@ -6459,13 +6483,22 @@ function tripFormSum() {
   var hint = $('tp_bhint'); if (hint) hint.textContent = sum ? 'Total ' + money(sum) : 'The total is the categories added up.';
 }
 
-function tripEditHtml(name, preset) {
+function tripColsHtml(sel) {
+  return '<div class="field"><span class="flabel">Colour</span><div class="tcols" role="group" aria-label="Trip colour">' +
+    TRIP_COLORS.map(function (c) { return '<button type="button" class="tcol" data-act="tpcol" data-v="' + c[0] + '" aria-label="' + c[0] + '" aria-pressed="' + (sel === c[0]) + '" style="--tc:' + c[1] + '"><i></i></button>'; }).join('') +
+    '</div></div>';
+}
+function tripEditHtml(name, preset, setup) {
   var t = name ? tripByName(name) : null;
   var v = t || preset || { name: '', start: '', end: '', budget: '', notes: '' };
   var byCat = UI.tpmode ? UI.tpmode === 'cat' : planSum(v.plan) > 0;
-  var h = '<div class="shead"><h2>' + (t ? 'Edit trip' : 'New trip') + '</h2>' + (t ? '<button data-act="tripview" data-v="' + esc(t.name) + '">Cancel</button>' : '<button data-act="close">Cancel</button>') + '</div>';
-  h += '<form class="form" id="tripform" data-old="' + esc(t ? t.name : '') + '" data-mode="' + (byCat ? 'cat' : 'total') + '" autocomplete="off">' +
+  if (setup && !t) setup = false;
+  if (UI.tpcol == null) UI.tpcol = t ? tripCol(t.name) : nextTripColor();
+  var h = '<div class="shead"><h2>' + (setup ? 'Set up ' + esc(t.name) : t ? 'Edit trip' : 'New trip') + '</h2>' + (setup ? '<button data-act="tripsetupskip">Cancel</button>' : t ? '<button data-act="tripview" data-v="' + esc(t.name) + '">Cancel</button>' : '<button data-act="close">Cancel</button>') + '</div>';
+  if (setup) h += '<div class="sub" style="margin:-6px 0 12px">You made this trip while logging an entry, so it starts on that day. Put in the trip\u2019s real dates, a budget and a colour, or do it later in Plan \u2192 Trips.</div>';
+  h += '<form class="form" id="tripform" data-old="' + esc(t ? t.name : '') + '" data-mode="' + (byCat ? 'cat' : 'total') + '"' + (setup ? ' data-setup="1"' : '') + ' autocomplete="off">' +
     '<div class="field"><label for="tp_name">Name</label><input id="tp_name" value="' + esc(v.name) + '" placeholder="e.g. Japan"></div>' +
+    tripColsHtml(UI.tpcol) +
     '<div class="row2"><div class="field"><label for="tp_start">Start</label><input id="tp_start" type="date" value="' + esc(v.start || '') + '"></div>' +
     '<div class="field"><label for="tp_end">End</label><input id="tp_end" type="date" value="' + esc(v.end || '') + '"' + (v.start ? ' min="' + esc(v.start) + '"' : '') + '></div></div>' +
     '<div class="field"><span class="flabel">Trip budget (optional)</span><div class="seg tpmode" role="group">' +
@@ -6568,7 +6601,7 @@ function tripChips(t, isNew) {
   // only trips going on now or coming up — past ones are still reachable from the trip's page
   tripsSorted().slice().reverse().forEach(function (x) { if (list.length < 4 && (!x.start || tripEnd(x) >= today)) add(x); });
   var h = '<button type="button" class="chip' + (!sel ? ' on' : '') + '" data-act="ftrip" data-v="">Not a trip</button>';
-  list.forEach(function (x) { h += '<button type="button" class="chip tchip' + (low(sel) === low(x.name) ? ' on' : '') + '" data-act="ftrip" data-v="' + esc(x.name) + '"><i class="tdot"></i>' + esc(x.name) + '</button>'; });
+  list.forEach(function (x) { h += '<button type="button" class="chip tchip' + (low(sel) === low(x.name) ? ' on' : '') + '" data-act="ftrip" data-v="' + esc(x.name) + '"><i class="tdot"' + tripStyle(x.name) + '></i>' + esc(x.name) + '</button>'; });
   h += '<button type="button" class="chip" data-act="ftripnew">+ New trip</button>';
   return h;
 }
@@ -7492,6 +7525,8 @@ function openSheet(kind, arg) {
     if ($('txlist')) $('txlist').innerHTML = txListHtml();
     if ($('insp')) syncEditPanel(false);
   }
+  // a fresh entry form starts with no new trips waiting to be set up ("Save & add another" keeps them for the end)
+  if ((kind === 'add' || kind === 'edit') && !(SHEET && (SHEET.kind === 'add' || SHEET.kind === 'edit'))) UI.tripSetup = [];
   if (TOUR && !TOUR.nav) { var tov = $('tour'); if (tov && tov.parentNode) tov.parentNode.removeChild(tov); TOUR = null; }   // a sheet wins (unless the tour opened it)
   if (SHEET && $('sheet').classList.contains('on') && SHEET.kind !== kind) {
     var at = -1; SHEET_STACK.forEach(function (x, i) { if (x.kind === kind) at = i; });
@@ -7694,7 +7729,7 @@ function renderSheet() {
   } else if (SHEET.kind === 'tripv') {
     h += tripViewHtml(SHEET.arg);
   } else if (SHEET.kind === 'tripedit') {
-    h += tripEditHtml(SHEET.arg && SHEET.arg.name, SHEET.arg && SHEET.arg.preset);
+    h += tripEditHtml(SHEET.arg && SHEET.arg.name, SHEET.arg && SHEET.arg.preset, SHEET.arg && SHEET.arg.setup);
   } else if (SHEET.kind === 'tripfind') {
     h += tripFindHtml(SHEET.arg);
   } else if (SHEET.kind === 'plansave') {
@@ -8560,12 +8595,26 @@ function formTripNew() {
   var box = $('f_tripnew'), inp = $('f_tripname'), tn = inp ? inp.value.trim() : '';
   if (!box || box.hidden || !tn) return false;
   var made = !tripByName(tn);
-  if (made) { var td = $('f_d').value || todayStr(); saveTripLocal({ name: tn, start: td, end: td, budget: 0, notes: '' }); flushSoon(); }
+  if (made) {
+    var td = $('f_d').value || todayStr();
+    saveTripLocal({ name: tn, start: td, end: td, budget: 0, notes: '' }); setTripCol(tn, nextTripColor()); flushSoon();
+    UI.tripSetup = (UI.tripSetup || []).concat([tn]);      // its own popup comes up once the entry is saved (2.71)
+  }
   UI.tripTouched = true;
   $('f_tr').value = tripByName(tn).name;
   inp.value = ''; box.hidden = true;
   $('f_trips').innerHTML = tripChips({ tr: $('f_tr').value, d: $('f_d').value });
-  if (made) toast('Trip \u201c' + tn + '\u201d created — set its dates in Plan \u2192 Trips');
+  return true;
+}
+// 2.71: trips made while logging get a popup of their own once the entry is saved, one after another if there are
+// several, so the real dates (flights are often bought months ahead), a budget and a colour can go in straight away.
+function tripSetupNext() {
+  var q = UI.tripSetup || [];
+  while (q.length && !tripByName(q[0])) q.shift();
+  if (!q.length) return false;
+  if (SHEET && SHEET.kind !== 'tripedit') closeSheet();
+  UI.tpmode = null; UI.tpcol = null;
+  openSheet('tripedit', { name: q[0], setup: true });
   return true;
 }
 function submitForm() {
@@ -8630,6 +8679,7 @@ function submitForm() {
       else { closeSheet(); UI.ym = ymKey(v.y, v.m) <= nowYM() ? ymKey(v.y, v.m) : UI.ym; }
       render();
       toast('Added ' + money(v.a, true) + ' split ' + made.length + ' ways', undoSplit);
+      if (!again2) tripSetupNext();
       flushSoon(); return;
     }
     if (isNew) {
@@ -8644,6 +8694,7 @@ function submitForm() {
       UI.ym = ymKey(t.y, t.m) <= nowYM() ? ymKey(t.y, t.m) : UI.ym;
       render();
       toast('Added ' + money(t.a, true) + ' · ' + t.c, { type: 'add', id: t.id, after: pick(t) });
+      tripSetupNext();
     } else {
       var id = f.getAttribute('data-id');
       var near = neighborOf(id);
@@ -8652,7 +8703,7 @@ function submitForm() {
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       if (editSheet()) {
         leaveEditSheet(); typing = false;
-        if (SHEET) { render(); renderSheet(); if (before) toast('Saved', { type: 'edit', id: id, before: before, after: pick(v), top: top }); flushSoon(); return; }   // back in the popup it came from
+        if (SHEET) { render(); renderSheet(); if (before) toast('Saved', { type: 'edit', id: id, before: before, after: pick(v), top: top }); tripSetupNext(); flushSoon(); return; }   // back in the popup it came from
       }
       UI.edit = null;
       // land on the entry (it may have moved to another month), or where it was if the filters now hide it; the rest glide into place
@@ -8660,6 +8711,7 @@ function submitForm() {
       flipRows(function () { render(); landed = anchorTx(id, top, true) ? id : anchorTx(near, top, false) ? near : null; });
       if (landed) glideTo(landed, 'saved', typing);
       if (before) toast('Saved', { type: 'edit', id: id, before: before, after: pick(v), top: top });
+      tripSetupNext();
     }
     flushSoon();
   });
@@ -8694,6 +8746,7 @@ function saveSpread(v, editId) {
     else { closeSheet(); UI.ym = ymKey(v.y, v.m) <= nowYM() ? ymKey(v.y, v.m) : UI.ym; }
     render();
     toast((editId ? 'Spread ' : 'Added ') + money(v.a, true) + ' over ' + n + ' months · ' + money(amts[n - 1], true) + ' a month', undo);
+    if (!again) tripSetupNext();
     flushSoon();
   });
 }
@@ -8716,6 +8769,12 @@ function submitTrip() {
   if (isNaN(t.budget)) t.budget = 0;
   lock('trip', function () {
     saveTripLocal(t, old);
+    setTripCol(t.name, UI.tpcol, old);
+    if (f.getAttribute('data-setup')) {        // set up after logging an entry: on to the next new trip, or back to where you were
+      (UI.tripSetup || []).shift();
+      if (!tripSetupNext()) closeSheet();
+      render(); flushSoon(); toast('Trip saved'); return;
+    }
     openSheet('tripv', t.name); render(); flushSoon();
     toast(old ? 'Trip saved' : 'Trip created — now find its entries');
   });
@@ -9135,7 +9194,7 @@ var PREF_KEYS = ['pal', 'mode', 'style', 'corners', 'cards', 'density', 'icon', 
 function prefsObj() {
   var cfg = {};
   PREF_KEYS.forEach(function (k) { cfg[k] = S.cfg[k]; });
-  return { cfg: cfg, order: orderState(), catGroup: S.catGroup || {}, alerts: alertState(), yearly: S.yearly || {}, roll: S.roll || {}, hideV: S.hideV || {}, pay: S.pay || null, up: S.up || [], hu: S.hu || 0, bc: S.bc || 0, bm: S.bmark || {}, bl: S.blink || {}, dv: S.devs || {}, sp: S.spreads || {}, ck: S.checkin || {}, co: S.ciOk || {}, ds: S.dis || {}, bmo: S.bmo || 0, td: S.tdis || {}, ap: S.autopay || {}, at: S.prefsAt || 0 };
+  return { cfg: cfg, order: orderState(), catGroup: S.catGroup || {}, alerts: alertState(), yearly: S.yearly || {}, roll: S.roll || {}, hideV: S.hideV || {}, pay: S.pay || null, up: S.up || [], hu: S.hu || 0, bc: S.bc || 0, bm: S.bmark || {}, bl: S.blink || {}, dv: S.devs || {}, sp: S.spreads || {}, ck: S.checkin || {}, co: S.ciOk || {}, ds: S.dis || {}, bmo: S.bmo || 0, td: S.tdis || {}, ap: S.autopay || {}, tc: S.tripCol || {}, at: S.prefsAt || 0 };
 }
 // "heads up seen" doesn't count as a change by itself: a phone that hasn't caught up mustn't send an older month back
 // 2.32: which settings changed here since this device last saw the sheet's copy (cfg per setting), so the sheet keeps the rest
@@ -9177,6 +9236,7 @@ function adoptPrefs(p) {
   if (p.yearly && typeof p.yearly === 'object') S.yearly = p.yearly;
   if (p.roll && typeof p.roll === 'object') S.roll = p.roll;
   if (p.hideV && typeof p.hideV === 'object') S.hideV = p.hideV;
+  if (p.tc && typeof p.tc === 'object') S.tripCol = p.tc;
   if (p.pay === null || (p.pay && typeof p.pay === 'object')) S.pay = p.pay;
   if (Array.isArray(p.up)) S.up = p.up;
   S.cfg.launchAdd = !!c.launchAdd;
@@ -9297,6 +9357,7 @@ function applyPull(data) {
   if (data.prefs && +data.prefs.bc > (S.bc || 0)) S.bc = +data.prefs.bc;
   if (data.prefs && +data.prefs.bmo > (S.bmo || 0)) S.bmo = +data.prefs.bmo;
   if (data.prefs && data.prefs.td && typeof data.prefs.td === 'object' && !S.tdis) S.tdis = data.prefs.td;
+  if (data.prefs && data.prefs.tc && typeof data.prefs.tc === 'object' && !S.tripCol) S.tripCol = data.prefs.tc;
   if (data.prefs && data.prefs.ap && typeof data.prefs.ap === 'object' && (!S.autopay || (+data.prefs.at || 0) > (S.prefsAt || 0) && !S.outbox.some(function (op) { return op.op === 'prefs'; }))) S.autopay = data.prefs.ap;
   // 2.31: things you've done on one device count on all of them: bills checked off, weekly check-ins, "it's fine", dismissed reminders.
   // Each device adds the other's to its own; if this one knows something the sheet doesn't, it sends it back.
@@ -10449,7 +10510,12 @@ function clickTrips(e, el, act, v) {
       var lastA = $('tp_lines').querySelectorAll('[data-tpa]'); lastA[lastA.length - 1].focus();
       break;
     case 'tplrm': e.preventDefault(); el.parentNode.remove(); tripFormSum(); break;
-    case 'tripedit': UI.tpmode = null; openSheet('tripedit', { name: v || '' }); break;
+    case 'tripedit': UI.tpmode = null; UI.tpcol = null; openSheet('tripedit', { name: v || '' }); break;
+    case 'tpcol':
+      e.preventDefault(); UI.tpcol = v; haptic();
+      var tcb = el.parentNode.querySelectorAll('.tcol'); for (var tci = 0; tci < tcb.length; tci++) tcb[tci].setAttribute('aria-pressed', tcb[tci] === el);
+      break;
+    case 'tripsetupskip': (UI.tripSetup || []).shift(); if (!tripSetupNext()) closeSheet(); break;
     case 'tpmode':
       e.preventDefault(); UI.tpmode = v;
       var tfm = $('tripform'); tfm.setAttribute('data-mode', v);
@@ -10976,6 +11042,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.71', items: [
+    ['🗓️', 'Set up a new trip right away', 'Make a trip while logging an entry, and once you save, it pops up so you can put in its real dates, a budget and a colour. Make several and they come up one after another.'],
+    ['🎨', 'Trips have colours', 'Pick one in Plan → Trips → Edit. Entries in a trip show its name in that colour in Activity, so they stand out. New trips get a colour of their own to start.']
+  ] },
   { v: '2.70', items: [
     ['✈️', 'New trips from an entry stick', 'Typing a new trip’s name and then tapping Save, or the return key, now makes the trip and puts the entry in it. Before, only the Create button did.']
   ] },
