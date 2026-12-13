@@ -18,7 +18,7 @@ Don't use Settings → "Copy the script" for this: that button is for setting up
 
 ## What's new in 2.72
 
-- **Opening the app:** instead of a blank white screen, the iPhone shows Piggy's colour (light or dark) while it starts, then your icon pops in and the app fades up behind it (about 0.8 s, never waiting on the sheet: the app is drawn from this phone's copy underneath). It doesn't play again when Piggy reloads itself for an update, or when it opens straight to a new entry (Quick add).
+- **Opening the app:** instead of a blank white screen, the iPhone shows Piggy's colour (light or dark) while it starts, then your icon draws itself (its outline traces in, then it fills) and the app fades up behind it (about 1.3 s, never waiting on the sheet: the app is drawn from this phone's copy underneath). It doesn't play again when Piggy reloads itself for an update, or when it opens straight to a new entry (Quick add).
 - **Cards rise into place** one after another when the app opens and when you change tabs, and their budget bars and chart columns grow. With Reduce Motion on, things only fade in. With frosted glass on, cards slide without fading (fading would switch the frost off).
 - **Little wins:** the + button bounces when a new entry is saved; checking off the last bill of the month bursts into confetti.
 - iOS reads the start-up pictures when an app is added to the Home Screen, so the blank-screen part may only show after removing Piggy from the Home Screen and adding it again. That's optional: removing it also removes this phone's copy and its connection, so first make sure the sync dot is green (nothing waiting), and have your sheet's web app URL and passcode ready to connect again. The icon, the rising cards and the rest work without it.

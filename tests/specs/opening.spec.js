@@ -1,4 +1,4 @@
-// 2.72: opening the app shows its icon for a moment (instead of a blank screen), then the cards rise into place one
+// 2.72: opening the app draws its icon (outline, then fill) (instead of a blank screen), then the cards rise into place one
 // after another with their bars growing; a tab change does the cascade too. Not again when Piggy reloads itself.
 'use strict';
 var f = require('../support/fixtures');
@@ -8,7 +8,9 @@ test('opening: the icon pops in, then fades and the cards rise in', async functi
   await app.boot({ state: boot.connectedState(), flags: { __noSplash: false } });
   var sp = page.locator('#splash');
   await expect(sp).toHaveClass(/\bgo\b/);
-  expect(await page.locator('#splashIco').evaluate(function (e) { return e.style.backgroundImage; })).toContain('url(');
+  // the icon draws itself: its shapes are traced (a dash that runs to 0), then filled
+  expect(await page.locator('#splashIco svg .dr').count()).toBeGreaterThan(3);
+  await expect.poll(function () { return page.locator('#splashIco svg .df').first().evaluate(function (e) { return getComputedStyle(e).fillOpacity; }); }).toBe('1');
   await expect(page.locator('#splashName')).toHaveText('Piggy');
   await expect(page.locator('#view.enter .card[data-ci]').first()).toBeAttached();
   await expect(sp).toHaveCount(0);

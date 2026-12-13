@@ -878,10 +878,18 @@ button:active:not(:disabled){transform:scale(.97);transition:transform .08s}
 .tx:active,.scrow:active,.crow:active,.mghead:active{transform:none;background:var(--p2)}
 /* 2.72: opening the app. The icon pops in on the theme's colour, then fades as the app shows; nothing waits on the sheet */
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg)}
-#splash i{width:96px;height:96px;border-radius:22px;background:var(--p1) center/cover no-repeat;box-shadow:0 10px 30px rgba(0,0,0,.16);opacity:0}
+#splash i{width:96px;height:96px;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.16);opacity:0}
+#splash i svg{display:block;width:100%;height:100%}
+/* the icon draws itself: each shape's outline traces in, then they fill */
+#splash .dr{stroke-linecap:round;stroke-linejoin:round}
+#splash.go .dr{animation:sdraw .52s cubic-bezier(.45,0,.2,1) var(--d) both}
+#splash .df{fill-opacity:0}
+#splash.go .df{animation:sdraw .52s cubic-bezier(.45,0,.2,1) var(--d) both,sfill .32s ease-out .82s forwards}
+@keyframes sdraw{to{stroke-dashoffset:0}}
+@keyframes sfill{to{fill-opacity:1;stroke-opacity:0}}
 #splash b{font:600 22px/1.2 var(--fdisp);color:var(--t1);opacity:0}
-#splash.go i{animation:splashIn .52s cubic-bezier(.34,1.45,.64,1) both}
-#splash.go b{animation:splashUp .45s cubic-bezier(.2,.8,.2,1) .12s both}
+#splash.go i{animation:splashIn .45s cubic-bezier(.34,1.45,.64,1) both}
+#splash.go b{animation:splashUp .45s cubic-bezier(.2,.8,.2,1) .5s both}
 #splash.out{animation:splashOut .32s ease-in forwards;pointer-events:none}
 #splash.out i{opacity:1;animation:splashGrow .32s ease-in forwards}
 @keyframes splashIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
@@ -2875,15 +2883,31 @@ function splashGo(skip) {
   var sp = $('splash'); if (!sp) return;
   try { if (sessionStorage.getItem('piggy.opened')) skip = true; sessionStorage.setItem('piggy.opened', '1'); } catch (e) {}
   if (skip || window.__noSplash) { sp.parentNode.removeChild(sp); if (!skip) return; enterCards(); return; }
-  var ico = document.querySelector('link[rel="apple-touch-icon"]');
-  if (ico) $('splashIco').style.backgroundImage = 'url("' + ico.href + '")';
+  var box = $('splashIco');
+  box.innerHTML = iconSvg(S.cfg.icon || 'piggy');
+  if (!REDUCED) drawIcon(box.querySelector('svg'));
   $('splashName').textContent = S.cfg.appname || 'Piggy';
   sp.classList.add('go');
-  var at = Math.max(0, (REDUCED ? 450 : 800) - (window.performance ? performance.now() : 0));
+  var at = Math.max(0, (REDUCED ? 450 : 1350) - (window.performance ? performance.now() : 0));
   setTimeout(function () {
     sp.classList.add('out'); enterCards();
     setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 380);
   }, at);
+}
+// The icon's tile pops in, then every shape on it is traced as an outline (one after another) and filled in.
+function drawIcon(svg) {
+  if (!svg) return;
+  var els = svg.querySelectorAll('rect,circle,ellipse,path,line,polygon,polyline'), k = 0;
+  for (var i = 1; i < els.length; i++) {                    // the first is the tile itself
+    var el = els[i], len = 0;
+    try { len = el.getTotalLength(); } catch (e) { len = 0; }
+    if (!(len > 0)) continue;
+    var fill = el.getAttribute('fill'), filled = fill && fill !== 'none';
+    if (filled && !el.getAttribute('stroke')) { el.setAttribute('stroke', fill); el.setAttribute('stroke-width', '4'); }
+    el.style.strokeDasharray = len; el.style.strokeDashoffset = len;
+    el.style.setProperty('--d', (150 + k++ * 45) + 'ms');
+    el.setAttribute('class', filled ? 'dr df' : 'dr');
+  }
 }
 // 2.72: the + button gives a little bounce once a new entry is saved
 function fabPop() {
@@ -11136,7 +11160,7 @@ document.addEventListener('click', function (e) {
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
   { v: '2.72', items: [
-    ['🐷', 'A proper opening', 'Piggy starts on its own colour instead of a blank white screen, your icon pops in, and the app fades up behind it.'],
+    ['🐷', 'A proper opening', 'Piggy starts on its own colour instead of a blank white screen, your icon draws itself (outline first, then filled in), and the app fades up behind it.'],
     ['✨', 'Cards rise into place', 'When the app opens and when you change tabs, the cards come in one after another, and budget bars and chart bars grow into place.'],
     ['🎉', 'Little wins', 'The + button gives a small bounce when an entry is saved, and checking off the last bill of the month gets a burst of confetti.']
   ] },
