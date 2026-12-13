@@ -16,6 +16,19 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.72
+
+- **Opening the app:** instead of a blank white screen, the iPhone shows Piggy's colour (light or dark) while it starts, then your icon pops in and the app fades up behind it (about 0.8 s, never waiting on the sheet: the app is drawn from this phone's copy underneath). It doesn't play again when Piggy reloads itself for an update, or when it opens straight to a new entry (Quick add).
+- **Cards rise into place** one after another when the app opens and when you change tabs, and their budget bars and chart columns grow. With Reduce Motion on, things only fade in. With frosted glass on, cards slide without fading (fading would switch the frost off).
+- **Little wins:** the + button bounces when a new entry is saved; checking off the last bill of the month bursts into confetti.
+- iOS reads the start-up pictures when an app is added to the Home Screen, so the blank-screen part may only show after removing Piggy from the Home Screen and adding it again. That's optional: removing it also removes this phone's copy and its connection, so first make sure the sync dot is green (nothing waiting), and have your sheet's web app URL and passcode ready to connect again. The icon, the rising cards and the rest work without it.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/launch/` (new: 22 plain start-up pictures, one per iPhone screen size, light and dark)
+- `public/sw.js` (cache `piggy-shell-46`)
+
 ## What's new in 2.71
 
 - **A new trip pops up to be set up.** When you make a trip from an entry (Trip → + New trip) and save the entry, the trip opens in a popup titled **Set up …** so you can put in its real dates (flights are often bought months before), a budget and a colour. Make more than one with **Save & add another** and they come up one after another. **Cancel** leaves the trip as it is, starting on the entry's day; you can still change it in Plan → Trips.

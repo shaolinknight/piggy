@@ -1614,7 +1614,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.71';
+var VERSION = '2.72';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11135,6 +11135,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.72', items: [
+    ['🐷', 'A proper opening', 'Piggy starts on its own colour instead of a blank white screen, your icon pops in, and the app fades up behind it.'],
+    ['✨', 'Cards rise into place', 'When the app opens and when you change tabs, the cards come in one after another, and budget bars and chart bars grow into place.'],
+    ['🎉', 'Little wins', 'The + button gives a small bounce when an entry is saved, and checking off the last bill of the month gets a burst of confetti.']
+  ] },
   { v: '2.71', items: [
     ['🗓️', 'Set up a new trip right away', 'Make a trip while logging an entry, and once you save, it pops up so you can put in its real dates, a budget and a colour. Make several and they come up one after another.'],
     ['🎨', 'Trips have colours', 'Pick one in Plan → Trips → Edit. Entries in a trip show its name in that colour in Activity, so they stand out. New trips get a colour of their own to start.']
