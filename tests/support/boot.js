@@ -33,7 +33,7 @@ function contextOptions(o) {
 // Init flags the app already reads, plus the saved state (written once per tab, so reloads see what the app saved).
 async function prepare(page, o) {
   o = o || {};
-  var flags = Object.assign({ __noWelcome: true, __noTour: true, __noBillPrompt: true, __noNews: true, __noPad: true }, o.flags || {});
+  var flags = Object.assign({ __noWelcome: true, __noTour: true, __noBillPrompt: true, __noNews: true, __noPad: true, __noSplash: true }, o.flags || {});
   var state = o.state === undefined ? null : typeof o.state === 'string' ? o.state : JSON.stringify(o.state);
   await page.addInitScript(function (a) {
     Object.keys(a.flags).forEach(function (k) { window[k] = a.flags[k]; });
