@@ -133,6 +133,7 @@ main{padding:0 16px 72px}
 .meter i.over{background:var(--bad)}
 .meter b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--t1);border-radius:1px}
 .mlab{display:flex;justify-content:space-between;font-size:13px;color:var(--t3)}
+.mlab .tick{display:inline-block;width:2px;height:11px;border-radius:1px;background:var(--t1);margin-right:5px;vertical-align:-1px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:14px;padding-top:12px;border-top:1px solid var(--b1)}
 .stat{min-width:0}
 .stat span{display:block;font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
@@ -150,6 +151,7 @@ main{padding:0 16px 72px}
 .crow .l1 em{font-style:normal;color:var(--t2);white-space:nowrap}
 .crow .l1 em.over{color:var(--bad);font-weight:600}
 .crow .l1 em.done{color:var(--ok);font-weight:600}
+.crow .l1 em .soon{color:var(--t3);font-weight:500}
 .bar{position:relative;height:6px;border-radius:4px;background:var(--p2);margin-top:6px}
 .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--ac)}
 .bar i.over{background:var(--bad)}
@@ -892,6 +894,7 @@ button:active:not(:disabled){transform:scale(.97);transition:transform .08s}
 #splash.go b{animation:splashUp .45s cubic-bezier(.2,.8,.2,1) .5s both}
 #splash.out{animation:splashOut .32s ease-in forwards;pointer-events:none}
 #splash.out i{opacity:1;animation:splashGrow .32s ease-in forwards}
+#splash.out.held{pointer-events:auto}
 @keyframes splashIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 @keyframes splashUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes splashOut{to{opacity:0}}
@@ -2380,7 +2383,7 @@ function checkinCardHtml() {
     '<p>You spent <b>' + money(D.tot) + '</b> on everyday things' + (cmp ? ' — ' + cmp : '') + '.' + (D.items.length ? ' <b>' + D.items.length + '</b> thing' + (D.items.length === 1 ? '' : 's') + ' to look at.' : ' Nothing looks off.') + '</p>' +
     '<div class="btns" style="margin-top:10px"><button class="btn" data-act="checkin" id="ci_open">' + (D.items.length ? 'Review' : 'See the week') + '</button><button class="btn pri" data-act="cidone" id="ci_done">Looks good ✓</button></div></section>';
 }
-// 2.31: a little look forward — what's left a day, bills in the next 7 days, and last week vs the one before
+// 2.31: where the week leaves you — last week vs the one before, what's left a day, bills in the next 7 days
 function checkinAheadHtml(D) {
   var cur = nowYM(), bt = budgetTotals(cur), ms = monthStats(cur), dim = daysIn(ymY(cur), ymM(cur)), day = NOW.getDate(), daysLeft = dim - day + 1;
   var left = bt.flex - ms.flex, rows = [];
@@ -2398,7 +2401,7 @@ function checkinAheadHtml(D) {
   due.sort(function (p, q) { return p.d < q.d ? -1 : 1; });
   if (due.length) rows.push('<div class="ciline"><span class="cii" aria-hidden="true">🧾</span><span>Due in the next 7 days: ' + due.slice(0, 3).map(function (x) { return esc(x.b.name) + ' <b>' + money(x.b.a) + '</b> ' + shortDate(x.d); }).join(' · ') + (due.length > 3 ? ' · +' + (due.length - 3) + ' more' : '') + '</span></div>');
   if (!rows.length) return '';
-  return '<section class="card"><div class="ghead"><h3>Looking ahead</h3></div>' + rows.join('') + '</section>';
+  return '<section class="card"><div class="ghead"><h3>Where things stand</h3></div>' + rows.join('') + '</section>';
 }
 // ---- 2.39: a year in review — the whole year on one page: what came in, where it went, how it went against the plan
 function yearReviewData(y) {
@@ -2888,11 +2891,16 @@ function splashGo(skip) {
   if (!REDUCED) drawIcon(box.querySelector('svg'));
   $('splashName').textContent = S.cfg.appname || 'Piggy';
   sp.classList.add('go');
-  var at = Math.max(0, (REDUCED ? 450 : 1350) - (window.performance ? performance.now() : 0));
-  setTimeout(function () {
+  var at = Math.max(0, (REDUCED ? 450 : 1350) - (window.performance ? performance.now() : 0)), done = false;
+  function end(e) {
+    if (done) return; if (e && e.type) sp.classList.add('held'); done = true; clearTimeout(t);
     sp.classList.add('out'); enterCards();
+    // it stays in place (catching the rest of the tap) while it fades, so a tap to skip can't land on the app below
     setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 380);
-  }, at);
+  }
+  var t = setTimeout(end, at);
+  // a tap goes straight in: someone opening Piggy to log a coffee shouldn't have to wait out the drawing
+  sp.addEventListener('pointerdown', end);
 }
 // The icon's tile pops in, then every shape on it is traced as an outline (one after another) and filled in.
 function drawIcon(svg) {
@@ -3152,21 +3160,30 @@ function yearSoFarHtml(key, inTrends) {
     (full ? '<p class="l2">On pace to finish ' + y + ' about ' + money(Math.abs(proj)) + ' ' + (proj >= 0 ? 'under' : 'over') + '.</p>' : '') + (inTrends ? '</section>' : '</button>');
 }
 
+// the day of the month when everyday spending first passed its budget (0 if it can't be told)
+function overDay(key, cap) {
+  var y = ymY(key), m = ymM(key), run = 0, day = 0;
+  allTx().filter(function (t) { return t.y === y && t.m === m && t.k !== 'i' && !t.fs && !t.tr && FLEX[groupOf(low(t.c), key)]; })
+    .sort(function (a, b) { return dayOf(a) - dayOf(b); })
+    .some(function (t) { run += share(t); if (run > cap + 0.004) { day = dayOf(t); return true; } return false; });
+  return day;
+}
 // ---- this month's main card: what's left for everyday spending, and how much a day. Everything else is one tap away.
 function heroNowHtml(key, s, bt, left, pct, pace, dim, day) {
   var flexLeft = bt.flex - s.flex, daysLeft = dim - day + 1, perDay = flexLeft > 0 ? flexLeft / daysLeft : 0;
   var flexPct = bt.flex > 0 ? s.flex / bt.flex : 0, st, cls;
-  if (flexLeft < 0) { st = 'Over the everyday budget'; cls = 'bad'; }
+  // over: the eyebrow already says "over", so the badge says when it happened instead of repeating it
+  if (flexLeft < 0) { var od = overDay(key, bt.flex); st = od ? 'Went over on ' + MON[ymM(key)] + ' ' + od : 'Over budget'; cls = 'bad'; }
   else if (flexPct > pace + 0.12 && flexPct > 0.2) { st = 'Spending a little fast'; cls = 'warn'; }
   else { st = 'On track'; cls = 'ok'; }
   var h = '<section class="card hero hnow"><div class="hstat ' + cls + '"><i></i>' + st + '</div>' +
     '<div class="eyebrow">' + (flexLeft >= 0 ? 'Left for everyday spending' : 'Over the everyday budget') + '</div>' +
     '<div class="bigrow"><div class="big' + (flexLeft < 0 ? ' neg' : '') + '" data-count="' + Math.abs(flexLeft) + '" data-ck="hero' + key + '" data-good="' + (flexLeft < 0 ? 'down' : 'up') + '" data-delta>' + money(Math.abs(flexLeft)) + '</div></div>' +
     '<div class="sub">' + (flexLeft > 0 ? '<b data-count="' + perDay + '" data-ck="perday' + key + '" data-good="up">' + money(perDay) + '</b> a day for the next ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's')
-      : 'Spent ' + money(s.flex) + ' of ' + money(bt.flex)) + '</div>' +
+      : daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left in ' + MONTHS[ymM(key)]) + '</div>' +
     '<div class="meter"><i class="' + (flexPct > 1 ? 'over' : '') + '" data-bar="hero' + key + '" style="width:' + Math.min(100, flexPct * 100).toFixed(1) + '%"></i>' +
     '<b style="left:' + (pace * 100).toFixed(1) + '%" title="Where you’d be if spending evenly"></b></div>' +
-    '<div class="mlab"><span><span data-count="' + s.flex + '" data-ck="flexsp' + key + '" data-good="down">' + money(s.flex) + '</span> of ' + money(bt.flex) + '</span><span>line = today, day ' + day + ' of ' + dim + '</span></div>';
+    '<div class="mlab"><span><span data-count="' + s.flex + '" data-ck="flexsp' + key + '" data-good="down">' + money(s.flex) + '</span> of ' + money(bt.flex) + '</span><span><i class="tick" aria-hidden="true"></i>today · day ' + day + ' of ' + dim + '</span></div>';
   var open = !!UI.heroOpen;
   if (isWide()) {
     h = h.replace('<section class="card hero hnow">', '<section class="card hero hnow band"><div class="bmain">') + '</div>' +
@@ -3388,7 +3405,7 @@ function viewMonth() {
       side += '<section class="card"><div class="ghead"><h3>Trips</h3><span class="num">' + (s.trip ? money(s.trip) + ' this month' : '') + '</span></div>';
       tlist.sort(function (a, b) { return (s.tripBy[b] || 0) - (s.tripBy[a] || 0); }).forEach(function (name) {
         var tt = tripByName(name);
-        side += '<button class="crow" data-act="tripview" data-v="' + esc(name) + '"><div class="l1"><b><i class="tdot"' + tripStyle(name) + '></i>' + esc(name) + '</b><em>' + money(s.tripBy[name] || 0, true) + '</em></div>' +
+        side += '<button class="crow" data-act="tripview" data-v="' + esc(name) + '"><div class="l1"><b><i class="tdot"' + tripStyle(name) + '></i>' + esc(name) + '</b><em>' + tripRowAmt(tt, s.tripBy[name] || 0) + '</em></div>' +
           (tt ? '<div class="l2">' + tripRange(tt) + (tripBudget(tt) ? ' · ' + money(tripStats(tt.name).total) + ' of ' + money(tripBudget(tt)) + ' for the whole trip' : '') + '</div>' : '') + '</button>';
       });
       side += '</section>';
@@ -3754,7 +3771,7 @@ function viewActivity() {
       '<aside class="card insp" id="insp" data-id="' + esc(ed) + '" aria-label="Selected entry">' + inspHtml() + '</aside></div>';
     return h;
   }
-  if (!qBottom()) h += '<div class="search"><input id="q" type="search" enterkeyhint="search" placeholder="Search stores, notes, months" value="' + esc(UI.q) + '" autocomplete="off">' + qBtnsHtml() + '</div>';
+  if (!qBottom()) h += '<div class="search"><input id="q" type="search" enterkeyhint="search" placeholder="Search entries" value="' + esc(UI.q) + '" autocomplete="off">' + qBtnsHtml() + '</div>';
   if (!(S.tips && S.tips.swipe) && S.tx.length) h += '<div class="swtip">Tip: swipe an entry left to delete it, or right to change its category or trip.</div>';
   if (!UI.bulk && !UI.q) h += owedLineHtml();
   h += '<div id="txlist">' + txListHtml() + '</div>';
@@ -3776,7 +3793,7 @@ function renderQDock() {
   if (!on) { document.body.classList.remove('qtyping'); if (d.innerHTML) { d.innerHTML = ''; d.className = ''; d.style.top = ''; } return; }
   var tb = document.querySelector('.tabs'); if (tb) document.documentElement.style.setProperty('--tabh', tb.offsetHeight + 'px');
   var q = $('q'), btns = qBtnsHtml();
-  if (!q || !d.contains(q)) d.innerHTML = '<div class="search"><input id="q" type="search" enterkeyhint="search" placeholder="Search stores, notes, months" value="' + esc(UI.q) + '" autocomplete="off"><span class="qbtns" id="qbtns">' + btns + '</span></div>';
+  if (!q || !d.contains(q)) d.innerHTML = '<div class="search"><input id="q" type="search" enterkeyhint="search" placeholder="Search entries" value="' + esc(UI.q) + '" autocomplete="off"><span class="qbtns" id="qbtns">' + btns + '</span></div>';
   else {
     if (document.activeElement !== q && q.value !== UI.q) q.value = UI.q;
     if ($('qbtns').innerHTML !== btns) $('qbtns').innerHTML = btns;
@@ -6300,6 +6317,12 @@ function tripDays(t) {
   var a = parseD(t.start), b = parseD(tripEnd(t));
   return a && b ? Math.round((b - a) / 86400000) + 1 : 0;
 }
+// a trip on Month: what it has cost so far, or how soon it starts when nothing's been spent yet ("$0.00" said nothing)
+function tripRowAmt(t, spent) {
+  var today = todayStr();
+  if (!(spent > 0) && t && t.start > today) { var n = Math.round((parseD(t.start) - parseD(today)) / 86400000); return '<span class="soon">' + (n === 1 ? 'tomorrow' : 'in ' + n + ' days') + '</span>'; }
+  return money(spent);
+}
 function tripRange(t) {
   var a = parseD(t.start), b = parseD(tripEnd(t));
   if (!a) return 'no dates yet';
@@ -8002,7 +8025,7 @@ function installHtml() {
 }
 function backupHtml() {
   var h = '';
-  h += '<details class="set" data-sec="backup"' + (isOpen('backup') ? ' open' : '') + '><summary>Backup<span>' + S.tx.length + ' entries on this device</span></summary><div class="inner">' +
+  h += '<details class="set" data-sec="backup"' + (isOpen('backup') ? ' open' : '') + '><summary>Backup<span>' + S.tx.length.toLocaleString('en-US') + ' entries on this device</span></summary><div class="inner">' +
     '<div class="btns"><button class="btn" data-act="export">Export</button><button class="btn" data-act="import">Import</button></div>' +
     '<input type="file" id="importFile" accept="application/json,.json" class="sr">' +
     '<div class="hint">Your sheet is the real backup once connected. This file also keeps your settings and any unsynced changes. It leaves out your sheet’s address and passcode.</div></div></details>';

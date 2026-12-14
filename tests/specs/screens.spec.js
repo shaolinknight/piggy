@@ -40,3 +40,16 @@ for (var fsize of ['m', 'xl']) {
     });
   })(fsize);
 }
+
+// 2.73: over the everyday budget, Month's main card said "Over the everyday budget" twice and "$X of $Y" twice. Now the badge
+// says when it went over and the line under the number says how many days are left.
+test('over budget: the main card says each thing once', async function ({ page, app }) {
+  await app.boot({ state: boot.connectedState() });
+  await app.synced();
+  var card = page.locator('.hnow');
+  await expect(card.locator('.hstat')).toHaveText(/^Went over on Nov \d+$/);
+  await expect(card.locator('.sub')).toHaveText('13 days left in November');
+  var txt = await card.innerText();
+  expect(txt.match(/over the everyday budget/gi) || []).toHaveLength(1);
+  expect(txt).not.toContain('line =');
+});
