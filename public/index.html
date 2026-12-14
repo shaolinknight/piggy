@@ -790,9 +790,9 @@ body.on-plan main{padding-bottom:190px}
 .calnav button:disabled{opacity:.35}
 /* 2.58: every small control can be tapped across at least 44×44 pt (Apple's minimum) without looking any bigger: an
    invisible hit area centred on it. Rows that sit edge to edge grow a little instead, so their hit areas never overlap. */
-.ttl .tnav,.sync.quiet,.icon-btn,.aix,.aigo,.chip,.linkbtn,.calnav button{position:relative}
+.ttl .tnav,.sync.quiet,.icon-btn,.aix,.aigo,.chip,.linkbtn,.calnav button,.itip summary,.btn.sm,.kseg button,.shead button,.banner button{position:relative}
 .ttl .tnav{z-index:1}                  /* over the month's name beside it, which isn't a button */
-.ttl .tnav::after,.sync.quiet::after,.icon-btn::after,.aix::after,.aigo::after,.chip::after,.linkbtn::after,.calnav button::after{
+.ttl .tnav::after,.sync.quiet::after,.icon-btn::after,.aix::after,.aigo::after,.chip::after,.linkbtn::after,.calnav button::after,.itip summary::after,.btn.sm::after,.kseg button::after,.shead button::after,.banner button::after{
   content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .aimore,.hdet{min-height:44px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1218,7 +1218,6 @@ html[data-glass] #view.enter .card[data-ci]{animation-name:cardinG}      /* fros
 .tpill.now{background:var(--ac);color:var(--bf)}
 .tpill.soon{background:var(--acd);color:var(--ac)}
 .tpill.past{background:var(--p2);color:var(--t3)}
-.tripwrap.past .tripcard{opacity:.78}
 .tripwrap.now .tripcard{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .chip.ghost{background:transparent;border-style:dashed;color:var(--t3)}
 /* ===================== 2.24: motion that feels native ===================== */
@@ -3160,13 +3159,13 @@ function heroNowHtml(key, s, bt, left, pct, pace, dim, day) {
   else if (flexPct > pace + 0.12 && flexPct > 0.2) { st = 'Spending a little fast'; cls = 'warn'; }
   else { st = 'On track'; cls = 'ok'; }
   var h = '<section class="card hero hnow"><div class="hstat ' + cls + '"><i></i>' + st + '</div>' +
-    '<div class="eyebrow">' + (flexLeft >= 0 ? 'Left for everyday spending' : 'Over the everyday budget') + '</div>' +
+    '<div class="eyebrow">' + (flexLeft >= 0 ? 'Left for everyday spending' : 'Everyday spending, over by') + '</div>' +
     '<div class="bigrow"><div class="big' + (flexLeft < 0 ? ' neg' : '') + '" data-count="' + Math.abs(flexLeft) + '" data-ck="hero' + key + '" data-good="' + (flexLeft < 0 ? 'down' : 'up') + '" data-delta>' + money(Math.abs(flexLeft)) + '</div></div>' +
     '<div class="sub">' + (flexLeft > 0 ? '<b data-count="' + perDay + '" data-ck="perday' + key + '" data-good="up">' + money(perDay) + '</b> a day for the next ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's')
       : 'Spent ' + money(s.flex) + ' of ' + money(bt.flex)) + '</div>' +
     '<div class="meter"><i class="' + (flexPct > 1 ? 'over' : '') + '" data-bar="hero' + key + '" style="width:' + Math.min(100, flexPct * 100).toFixed(1) + '%"></i>' +
     '<b style="left:' + (pace * 100).toFixed(1) + '%" title="Where you’d be if spending evenly"></b></div>' +
-    '<div class="mlab"><span><span data-count="' + s.flex + '" data-ck="flexsp' + key + '" data-good="down">' + money(s.flex) + '</span> of ' + money(bt.flex) + '</span><span>line = today, day ' + day + ' of ' + dim + '</span></div>';
+    '<div class="mlab"><span>' + (flexLeft > 0 ? '<span data-count="' + s.flex + '" data-ck="flexsp' + key + '" data-good="down">' + money(s.flex) + '</span> of ' + money(bt.flex) : '') + '</span><span>line = today, day ' + day + ' of ' + dim + '</span></div>';
   var open = !!UI.heroOpen;
   if (isWide()) {
     h = h.replace('<section class="card hero hnow">', '<section class="card hero hnow band"><div class="bmain">') + '</div>' +
@@ -7980,6 +7979,8 @@ function renderSheet() {
   // closing both, so there's always a way back
   if (SHEET_STACK.length) h = h.replace(/(<div class="shead"><h2>[\s\S]*?<\/h2>)<button data-act="close">[^<]*<\/button>/, '$1<button data-act="sback">Back</button>');
   $('sheet').innerHTML = h;
+  // the goal's "what it takes" line reads the form's boxes, which only exist now (it used to say "Enter a target…" on a goal that had both)
+  if (SHEET.kind === 'goal' && $('gl_need')) $('gl_need').innerHTML = goalNeedText();
   $('sheet').classList.toggle('hasbar', !!$('sheet').querySelector('.stickybar'));
   if (SHEET.kind === 'add') suggest();
 }
