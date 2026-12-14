@@ -16,6 +16,19 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.74
+
+A review of every screen and popup (in light and dark, at iPhone sizes, with Extra-large text, and as a new user), fixing what didn't meet the bar:
+- **Past trips are readable.** Plan → Trips faded past trips, which pulled their text below the contrast Piggy holds everything to (3.4:1 against 4.5:1). They're no longer faded; the "Done" label marks them.
+- **Small buttons are easier to hit:** the ⓘ notes, small buttons like Review and Use, Cancel and Done at the top of popups, Expense / Income when editing, and Get started on the sample numbers now answer to a full fingertip (44 points), with no change to how they look.
+- **Month's main card** no longer repeats itself when you're over: the label reads "Everyday spending, over by" and the spent amount shows once.
+- **Fixed: opening a goal** said "Enter a target and a date…" even though it had both; it now shows what it takes each month straight away.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-48`)
+
 ## What's new in 2.73
 
 - **Savings hub: Plan → Savings** (the section that was called Goals). At the top: what you've saved this year, this month against what you planned, the share of what you earned, and the total since your first entry. Then the last 12 months as a chart, and every savings or investing account (each category in your Savings group, plus any a goal grows from) with its total, this year, this month, and its goal's progress. Tap one for its details. Your goals and past budget changes are below, as before.

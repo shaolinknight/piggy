@@ -17,7 +17,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - JS in one inline `<script>` (~638 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.73'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.74'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -98,7 +98,7 @@ Confirm these against the repo the first time you open it, and update this secti
   - Use the easing constants `EASE_OUT = cubic-bezier(.2,.8,.2,1)` and `EASE_IOS = cubic-bezier(.32,.72,0,1)`.
   - No CSS `linear()` spring easing; it janks on iOS Safari.
   - Everything respects `prefers-reduced-motion`: the `REDUCED` flag (it updates live) plus the `@media (prefers-reduced-motion: reduce)` block, which swaps movement for fades rather than removing feedback.
-- **Inputs are at least 16px,** or iOS zooms in. Tap targets are at least 44px.
+- **Inputs are at least 16px,** or iOS zooms in. Tap targets are at least 44px: a small control keeps its look and gets an invisible 44px `::after` (the shared rule near `.ttl .tnav::after`; add new small controls there).
 - **Text contrast is at least 4.5:1** in every palette, light and dark (2.59). `tests/specs/clarity.spec.js` measures every text on every tab with `tests/support/contrast.js`; a new colour or tint must pass it. Colours mean one thing each: red = over or late, amber = needs attention, green = done or under.
 - **On/off settings** use `togHtml()` (a row with a switch, `role="switch"`, 2.61). Settings' "Everyday" group is Reminders (with email alerts inside) and This phone (with Quick add); recurring bills live in Plan → Bills only.
 - **Segmented controls** (`.seg`) are `role="group"` with `aria-pressed` on each button; only real tabs use `role="tablist"`/`role="tab"`. Exit words: **Done**, or **Cancel** for a popup holding something you might not keep.

@@ -1621,7 +1621,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.73';
+var VERSION = '2.74';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11244,6 +11244,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.74', items: [
+    ['🔍', 'A careful once-over', 'Past trips are easier to read, small buttons (the ⓘ notes, Cancel and Done at the top of popups, Get started) are easier to hit, and Month’s main card no longer says the same thing twice when you’re over.'],
+    ['🎯', 'Goals show the math right away', 'Opening a goal now shows what it takes each month straight away, instead of asking for a target and date it already has.']
+  ] },
   { v: '2.73', items: [
     ['🐖', 'A home for your savings', 'Plan → Savings (it was Goals) shows what you’ve put away this year and since you started, month by month, and each savings or investing account with its goal. Tap an account for its details. Month’s Savings group links there too.']
   ] },
