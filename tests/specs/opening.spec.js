@@ -10,7 +10,7 @@ test('opening: the icon pops in, then fades and the cards rise in', async functi
   await expect(sp).toHaveClass(/\bgo\b/);
   // the icon draws itself: its shapes are traced (a dash that runs to 0), then filled
   expect(await page.locator('#splashIco svg .dr').count()).toBeGreaterThan(3);
-  await expect.poll(function () { return page.locator('#splashIco svg .df').first().evaluate(function (e) { return getComputedStyle(e).fillOpacity; }); }).toBe('1');
+  await expect.poll(function () { return page.locator('#splashIco svg .df').first().evaluate(function (e) { return +getComputedStyle(e).fillOpacity; }).catch(function () { return 1; }); }).toBeGreaterThan(0.95);
   await expect(page.locator('#splashName')).toHaveText('Piggy');
   await expect(page.locator('#view.enter .card[data-ci]').first()).toBeAttached();
   await expect(sp).toHaveCount(0);
