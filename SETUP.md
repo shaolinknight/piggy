@@ -16,6 +16,17 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.73
+
+- **Savings hub: Plan → Savings** (the section that was called Goals). At the top: what you've saved this year, this month against what you planned, the share of what you earned, and the total since your first entry. Then the last 12 months as a chart, and every savings or investing account (each category in your Savings group, plus any a goal grows from) with its total, this year, this month, and its goal's progress. Tap one for its details. Your goals and past budget changes are below, as before.
+- Month's **Savings** group has a **See savings** button that opens it.
+- The numbers come from what you already log: money put into a Savings category, less anything marked "paid with savings" from it. They're what you put in, not account balances, so investment growth isn't included. An account you only ever paid from (nothing logged going in) shows what was paid from it instead of a minus balance.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-47`)
+
 ## What's new in 2.72
 
 - **Opening the app:** instead of a blank white screen, the iPhone shows Piggy's colour (light or dark) while it starts, then your icon draws itself (its outline traces in, then it fills) and the app fades up behind it (about 1.3 s, never waiting on the sheet: the app is drawn from this phone's copy underneath). It doesn't play again when Piggy reloads itself for an update, or when it opens straight to a new entry (Quick add).

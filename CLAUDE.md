@@ -17,7 +17,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - JS in one inline `<script>` (~638 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.72'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.73'` sits near line 1528. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -52,7 +52,8 @@ Confirm these against the repo the first time you open it, and update this secti
 6. **Saving locally (2.56):** `STORE.set` reports failures to `saveFailed()` (toast once, `flushSoon()`, sync label "Can't save on this phone") and successes to `saveOk()`. A saved copy that won't parse is kept as `runway.v1.damaged` before anything is saved over it. Exports leave out `cfg.url`/`cfg.pass`; import keeps the current connection when the file has none, takes an `arm()` second tap, and has Undo. `newDay()` catches `NOW` up with the clock (at midnight, and when a new entry form opens).
 7. **Seeing problems (2.57):** `logErr()` keeps the last 30 problems in `S.errlog` (this device only; not in `PREF_KEYS`). Sync status lists them, shows "Waiting since" (`opAt()` reads the time out of an op's `oid`), and has Copy details (`copyDetails()`; no url or passcode). On a phone, stuck changes show as `#stuckbar` under the header (the header itself stays a dot so the month's name isn't squeezed); `staleNudge()` speaks up once per opening when a change has waited over a day. `monthStats()` and `budgetTotals()` round their sums to the cent (`cents()`).
 8. **Reminders (2.60):** `S.push` (this device only; not synced, not exported) holds the Worker's id/token and the choices (`bills`, `month`, `week`). `pushItems()` lists bills due in the next 45 days (not paid, skipped or autopay), the next two 1sts and the next six Sundays (weekly check-in), at 9 am local; `pushSchedule()` sends the list when its hash changes, and `save()` calls `pushSoon()` so it follows any change. `sw.js` shows a push and opens the app on tap.
-9. **A first load with a sheet but no data yet** shows `skeletonHtml()` (see `firstLoad()`).
+9. **Savings hub (2.73):** Plan's fourth section is labelled **Savings** but its key is still `goals` (`UI.psec`). `savingsData()` (cached as `CACHE.sv`) walks every month: entries in a `save`-group category count in, `fromSaveBy` (paid with savings) counts out; `savingsHubHtml()` and `savingsAccountsHtml()` draw it above the goals. Contributions only, no balances (the owner chose this).
+10. **A first load with a sheet but no data yet** shows `skeletonHtml()` (see `firstLoad()`).
 
 ## Rules
 
