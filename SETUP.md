@@ -16,6 +16,20 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.75 (sheet script 24)
+
+- **The savings hub matches your sheet.** Plan → Savings used to add up only what you logged going into each savings category, so money used from an account and never logged in Piggy was never taken off (your "savings" showed about $11,000; your sheet says $1,645). With script 24, Piggy reads the savings section at the bottom of each year's tab: each account's amount under every month ("Current" or "running total") and what was used beside it.
+  - Each account shows the sheet's amount for the latest month it has (this month, at most), plus anything you've logged in Piggy for that account after that month. So a deposit logged before the sheet catches up still counts, and nothing counts twice.
+  - The top of the hub shows **In your savings now** (all accounts together), what you saved this year, and what was used this year.
+  - An account that's only in an older year's section (like "travel fund", renamed "travel savings") drops off, unless you've logged money into it since; then it shows last year's amount plus what you logged (e.g. **auto fund**: your $300 from Nov 30 isn't in the 2026 section, which has no auto fund row; add a row there if you want the sheet to track it).
+  - Without the script update, the hub works as before and says so.
+- **Update the sheet script** (steps at the top of this file), then **pull down to refresh once** in Piggy so it reads every tab fresh.
+
+Files changed:
+- `public/script.txt` (script version 24: reads the savings section; spending rows are read exactly as before)
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-49`)
+
 ## What's new in 2.74
 
 A review of every screen and popup (in light and dark, at iPhone sizes, with Extra-large text, and as a new user), fixing what didn't meet the bar:
