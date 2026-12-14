@@ -16,6 +16,20 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.73
+
+A review pass over the whole app, looking for things that read twice, get cut off or make you wait.
+
+- **Tap to skip the opening:** a tap while the icon draws goes straight into the app. The tap doesn't reach whatever is under it.
+- **Month's main card, when over the everyday budget:** it said "Over the everyday budget" twice and "$2,156 of $1,849" twice. The badge now says the day it went over ("Went over on Nov 17"), the line under the number says how many days are left in the month, and the bar's legend is a small mark with "today · day 18 of 30" instead of "line = today".
+- **Trips on Month:** a trip that hasn't started and has nothing spent shows "in 7 days" instead of "$0.00".
+- **Smaller tidy-ups:** the Activity search hint is "Search entries" (the old one was cut off mid-word on smaller iPhones); the weekly check-in's "Looking ahead" card is now "Where things stand", since it starts with last week; Backup shows "3,034 entries" with a comma.
+- No sheet script change (still 23). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-47`)
+
 ## What's new in 2.72
 
 - **Opening the app:** instead of a blank white screen, the iPhone shows Piggy's colour (light or dark) while it starts, then your icon draws itself (its outline traces in, then it fills) and the app fades up behind it (about 1.3 s, never waiting on the sheet: the app is drawn from this phone's copy underneath). It doesn't play again when Piggy reloads itself for an update, or when it opens straight to a new entry (Quick add).

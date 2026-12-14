@@ -1625,7 +1625,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.72';
+var VERSION = '2.73';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11182,6 +11182,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.73', items: [
+    ['👆', 'Tap to skip the opening', 'Tap the icon while it draws and you go straight in, handy when you just want to log a coffee.'],
+    ['🎯', 'A clearer Month card', 'When you go over the everyday budget, the card now says which day it happened and how many days are left, instead of repeating the same numbers.'],
+    ['🧳', 'Small tidy-ups', 'An upcoming trip shows how soon it starts, the search box hint fits on smaller phones, and the weekly check-in’s heading matches what’s in it.']
+  ] },
   { v: '2.72', items: [
     ['🐷', 'A proper opening', 'Piggy starts on its own colour instead of a blank white screen, your icon draws itself (outline first, then filled in), and the app fades up behind it.'],
     ['✨', 'Cards rise into place', 'When the app opens and when you change tabs, the cards come in one after another, and budget bars and chart bars grow into place.'],
