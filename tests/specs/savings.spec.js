@@ -106,3 +106,23 @@ test('an account only in an older year’s savings section drops off, unless som
   // "savings" is only in last year's section, but money went into it this year: last year's amount + what's logged since
   await expect(page.locator('#view .svacc .crow', { hasText: /^savings/ })).toContainText('logged since');
 });
+
+test('a new year: the new tab’s savings section takes over, and blank months fall back to December', async function ({ page, app, mock }) {
+  var none = function () { return [null, null, null, null, null, null, null, null, null, null, null, null]; };
+  var full = function (v) { return [v, v, v, v, v, v, v, v, v, v, v, v]; }, z = full(0);
+  mock.sheet.bal = {
+    2026: [['savings', full(1645), z], ['emergency ', full(1000), z]],
+    2027: [['savings', none(), z], ['travel', none(), z]]          // made for 2027, January not filled in yet; "emergency" left out
+  };
+  await app.boot({ state: boot.connectedState(), today: '2027-01-10T10:00:00' });
+  await app.synced();
+  var jan = await page.evaluate(function () {
+    return window.__runway.S.tx.filter(function (t) { return t.k === 'e' && t.y === 2027 && !t.tr && !t.fs && t.c.toLowerCase() === 'savings'; })
+      .reduce(function (s, t) { return s + t.a - (+t.ow || 0); }, 0);
+  });
+  await page.tap('.tab[data-v="plan"]');
+  await page.locator('[data-act="psec"][data-v="goals"]').first().tap();
+  var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  await expect(page.locator('#view .svacc .crow', { hasText: /^savings/ }).locator('em')).toHaveText(money(1645 + jan));
+  await expect(page.locator('#view .svacc .crow', { hasText: /^emergency/ })).toHaveCount(0);   // not in 2027's list, nothing logged into it
+});

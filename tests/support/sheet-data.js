@@ -139,6 +139,7 @@ function grids(sheet) {
       (g[id] = g[id] || [sec, e.c, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]])[2][e.m] += e.a;
     });
   });
+  Object.keys(sheet.bal || {}).forEach(function (y) { byYear[y] = byYear[y] || {}; });   // a year tab can exist before any entry in it
   return Object.keys(byYear).map(function (y) {
     var rows = Object.keys(byYear[y]).map(function (id) { var r = byYear[y][id]; return [r[0], r[1], r[2].map(r2)]; });
     var g = { y: +y, rows: rows };
