@@ -3466,7 +3466,7 @@ function monthGroupHtml(g, rows, gs, gb, pace) {
       (FLEX[g.id] && pace < 1 && gb > 0 ? '<b style="left:' + Math.min(99, pace * 100).toFixed(1) + '%"></b>' : '') + '</span><i class="chev' + (open ? ' up' : '') + '"></i></button>';
     lh += '<div class="mgbody"><div class="mgin"><div class="lcells">';
     rows.forEach(function (row) { lh += slimCatRow(row, g.id, pace); });
-    return lh + '</div>' + (g.id === 'bills' ? billsFootHtml() : '') + '</div></div></section>';
+    return lh + '</div>' + (g.id === 'bills' ? billsFootHtml() : g.id === 'save' ? svFootHtml() : '') + '</div></div></section>';
   }
   var h = '<section class="card mgroup' + (open ? ' open' : '') + '" data-g="' + g.id + '"><button class="mghead" data-act="mgrp" data-v="' + g.id + '" aria-expanded="' + open + '">' +
     '<span class="mgname"><b>' + g.name + '</b><small><span data-count="' + gs + '" data-ck="gs' + g.id + '">' + money(gs) + '</span> of ' + money(gb) + (over && g.id !== 'save' && g.id !== 'give' ? ' · <span class="over">' + over + ' over</span>' : '') + '</small></span>' +
@@ -3476,6 +3476,7 @@ function monthGroupHtml(g, rows, gs, gb, pace) {
   h += '<div class="mgbody"><div class="mgin">';
   rows.forEach(function (row) { h += slimCatRow(row, g.id, pace); });
   if (g.id === 'bills') h += billsFootHtml();
+  if (g.id === 'save') h += svFootHtml();
   return h + '</div></div></section>';
 }
 // 2.27: a Bills category and its bill are one thing. Where the bill for this category stands in a month.
@@ -5246,7 +5247,7 @@ function billsChoiceHtml() {
 }
 function planHomePhone(top, cur, nextJan) {
   var sec = UI.psec || 'month';
-  var h = '<div class="seg psegs" role="tablist">' + [['month', 'This month'], ['ahead', 'Ahead'], ['trips', 'Trips'], ['goals', 'Goals']].map(function (x) {
+  var h = '<div class="seg psegs" role="tablist">' + [['month', 'This month'], ['ahead', 'Ahead'], ['trips', 'Trips'], ['goals', 'Savings']].map(function (x) {
     return '<button class="' + (sec === x[0] ? 'on' : '') + '" data-act="psec" data-v="' + x[0] + '" role="tab" aria-selected="' + (sec === x[0]) + '">' + x[1] + '</button>';
   }).join('') + '</div><div class="ppane" data-p="' + sec + '">';
   if (sec === 'month') {
@@ -5256,7 +5257,7 @@ function planHomePhone(top, cur, nextJan) {
   } else if (sec === 'trips') {
     h += '<div id="p_trips">' + trendTrips() + '</div>';
   } else {
-    h += goalsCardHtml(true) + planHistoryHtml();
+    h += savingsHubHtml() + savingsAccountsHtml() + goalsCardHtml(true) + planHistoryHtml();
   }
   return h + '</div>';
 }
@@ -5269,13 +5270,13 @@ function planHomeWide(cur, t, inc, left, pct, n, P, nextJan) {
   var sec = UI.psec || 'month';
   if (n) h += '<section class="card pdraft pwdraft"><div><b>' + n + ' unsaved change' + (n === 1 ? '' : 's') + '</b><span>' + (P.mode === 'fix' ? 'Correcting ' : 'For ') + planMonthName(P.key) + '</span></div>' +
     '<button class="btn pri" data-act="pgo" data-v="resume">Continue</button><button class="btn" data-act="pdiscard" id="p_discard">Discard</button></section>';
-  h += '<div class="seg psegs pwsegs" role="tablist">' + [['month', 'This month'], ['ahead', 'Ahead'], ['trips', 'Trips'], ['goals', 'Goals']].map(function (x) {
+  h += '<div class="seg psegs pwsegs" role="tablist">' + [['month', 'This month'], ['ahead', 'Ahead'], ['trips', 'Trips'], ['goals', 'Savings']].map(function (x) {
     return '<button class="' + (sec === x[0] ? 'on' : '') + '" data-act="psec" data-v="' + x[0] + '" role="tab" aria-selected="' + (sec === x[0]) + '">' + x[1] + '</button>';
   }).join('') + '</div><div class="ppane" data-p="' + sec + '">';
   var whatif = '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>What if I spent like my average, or made a different income? Nothing saves unless you choose.</small></span><em>›</em></button></div>';
   if (sec === 'ahead') return h + '<div class="pcols2"><div class="pcol">' + planComingHtml() + planChangesHtml() + '</div><div class="pcol">' + planUsualHtml() + whatif + '</div></div></div>';
   if (sec === 'trips') return h + '<div id="p_trips">' + trendTrips() + '</div></div>';
-  if (sec === 'goals') return h + '<div class="pcols2"><div class="pcol">' + goalsCardHtml(true) + '</div><div class="pcol">' + planHistoryHtml() + '</div></div></div>';
+  if (sec === 'goals') return h + '<div class="pcols2"><div class="pcol">' + savingsHubHtml() + savingsAccountsHtml() + '</div><div class="pcol">' + goalsCardHtml(true) + planHistoryHtml() + '</div></div></div>';
   h += '<div class="pcols2"><div class="pcol"><div class="pchoices" style="margin-bottom:12px">' + billsChoiceHtml() + '</div>';
   h += '<section class="card ptable"><div class="ghead"><h3>This month</h3><button class="btn pri sm" data-act="pgo" data-v="now">Change a budget</button></div>' +
     '<div class="ptr pth" aria-hidden="true"><span>Group</span><span>Budget</span><span></span></div>';
@@ -5754,6 +5755,88 @@ function goalRowHtml(g) {
   return '<button class="crow goalrow" data-act="goaledit" data-v="' + esc(g.name) + '"><div class="l1"><b>' + esc(g.name) + '</b><em>' + money(st.saved) + ' <small>of ' + money(g.target) + '</small></em></div>' +
     '<span class="bar gbar"><i class="' + (st.done ? 'done' : st.onTrack ? '' : 'warn') + '" style="width:' + (st.pct * 100).toFixed(1) + '%"></i></span>' +
     '<div class="l2"><span class="' + (st.onTrack ? '' : 'gwarn') + '">' + goalLine(g, st) + '</span> · by ' + MON[ymM(g.by)] + ' ' + ymY(g.by) + '</div></button>';
+}
+// ---- 2.73: Plan → Savings, the savings hub. Built only from entries you already log: what went into each Savings
+// category (an expense in it) less what was paid out of it ("paid with savings"). It shows what you put in, not
+// balances: an investment's growth isn't known here.
+function savingsData() {
+  if (CACHE.sv) return CACHE.sv;
+  var r = dataRange(), cur = nowYM(), y0 = ymKey(ymY(cur), 0), acc = {}, months = [], first = 0;
+  var yr = { inn: 0, out: 0, inc: 0 };
+  function a(c) { return acc[c] || (acc[c] = { c: c, all: 0, year: 0, month: 0, out: 0, outYear: 0 }); }
+  for (var k = r.lo; k <= cur; k++) {
+    var ms = monthStats(k), inn = 0, out = 0;
+    Object.keys(ms.cat).forEach(function (c) {
+      if (groupOf(c, k) !== 'save') return;
+      var v = ms.cat[c], x = a(c);
+      x.all += v; inn += v;
+      if (k >= y0) x.year += v;
+      if (k === cur) x.month += v;
+    });
+    Object.keys(ms.fromSaveBy).forEach(function (c) {
+      var v = ms.fromSaveBy[c], x = a(c);
+      x.out += v; out += v;
+      if (k >= y0) x.outYear += v;
+    });
+    if (!first && (inn || out)) first = k;
+    if (k >= y0) { yr.inn += inn; yr.out += out; yr.inc += ms.inc; }
+    months.push({ k: k, inn: r2(inn), out: r2(out) });
+  }
+  saveCats().forEach(a);                          // accounts with nothing in them yet still show
+  S.goals.forEach(function (g) { if (g.c && groupOf(low(g.c), cur) === 'save') a(low(g.c)); });
+  var list = Object.keys(acc).map(function (c) {
+    var x = acc[c];
+    x.net = r2(x.all - x.out); x.netYear = r2(x.year - x.outYear); x.month = r2(x.month); x.bud = budgetOf(c, cur);
+    x.goal = S.goals.filter(function (g) { return low(g.c) === c; })[0] || null;
+    return x;
+  }).sort(function (p, q) { return q.net - p.net || (p.c < q.c ? -1 : 1); });
+  var bud = 0; list.forEach(function (x) { bud += x.bud; });
+  return (CACHE.sv = { list: list, months: months, first: first, yr: yr, cur: cur, bud: r2(bud),
+    month: r2(list.reduce(function (t, x) { return t + x.month; }, 0)),
+    all: r2(list.reduce(function (t, x) { return t + x.net; }, 0)) });
+}
+function svFootHtml() { return '<div class="bfoot"><span>Everything you\u2019ve put away, by account</span><button class="chip" data-act="svhub">See savings</button></div>'; }
+function savingsHubHtml() {
+  var D = savingsData(), yNet = r2(D.yr.inn - D.yr.out), rate = D.yr.inc > 0 ? yNet / D.yr.inc : 0;
+  var h = '<section class="card svhero"><div class="eyebrow">Saved in ' + ymY(D.cur) + '</div>' +
+    '<div class="big">' + money(yNet) + '</div>' +
+    '<div class="sub">' + (D.bud > 0 ? money(D.month) + ' of ' + money(D.bud) + ' planned this month' : money(D.month) + ' this month') +
+      (D.yr.inc > 0 ? ' · ' + Math.round(rate * 100) + '% of what you earned' : '') + '</div>';
+  if (D.bud > 0) h += '<div class="bar"><i class="' + (D.month >= D.bud ? 'good' : '') + '" style="width:' + Math.min(100, D.month / D.bud * 100).toFixed(1) + '%"></i></div>';
+  h += '<div class="stats">' + stat(D.first ? 'Since ' + MON[ymM(D.first)] + ' ' + ymY(D.first) : 'All time', money(D.all)) +
+    stat('Paid from savings', money(D.yr.out)) + stat('Accounts', String(D.list.length)) + '</div></section>';
+  // the last 12 months: put in, less anything paid out of savings
+  var cols = [], last = D.months.slice(-12);
+  last.forEach(function (m) {
+    var net = r2(m.inn - m.out);
+    cols.push({ label: MON[ymM(m.k)].charAt(0), vals: [Math.max(0, net)], good: net > 0,
+      info: '<b>' + MONTHS[ymM(m.k)] + ' ' + ymY(m.k) + '</b> · ' + money(m.inn, true) + ' put in' + (m.out ? ' · ' + money(m.out, true) + ' paid from savings' : '') });
+  });
+  if (cols.some(function (c) { return c.vals[0] > 0; })) {
+    selFirst('sv', cols.length - 1, D.cur);
+    h += '<section class="card"><div class="ghead"><h3>Each month</h3><span>last 12 months</span></div>' + barChart('sv', cols) + '</section>';
+  }
+  return h;
+}
+function savingsAccountsHtml() {
+  var D = savingsData();
+  var h = '<section class="card svacc"><div class="ghead"><h3>Savings and investments</h3><span>since you started</span></div>';
+  if (!D.list.length) return h + '<div class="l2">Nothing here yet. Add a category to the Savings group in Plan (an emergency fund, a Roth IRA…) and log what you put in like any other entry.</div></section>';
+  D.list.forEach(function (x) {
+    var bits = [money(x.netYear) + ' this year', x.bud > 0 ? money(x.month) + ' of ' + money(x.bud) + ' this month' : x.month ? money(x.month) + ' this month' : ''];
+    if (x.outYear) bits.push(money(x.outYear) + ' paid from it');
+    // only ever paid from (what went in isn't logged here): say that, rather than show a minus balance
+    if (x.all <= 0 && x.out > 0) bits = [money(x.out) + ' paid from it' + (x.outYear && x.outYear < x.out ? ' (' + money(x.outYear) + ' this year)' : ''), 'nothing logged going in'];
+    h += '<button class="crow" data-act="cat" data-v="' + esc(x.c) + '" data-k="e"><div class="l1"><b>' + esc(x.c) + '</b><em>' + (x.all <= 0 && x.out > 0 ? '—' : money(x.net)) + '</em></div>' +
+      '<div class="l2">' + bits.filter(Boolean).join(' · ') + '</div>';
+    if (x.goal) {
+      var gs = goalStats(x.goal);
+      h += '<div class="bar"><i class="' + (gs.done ? 'good' : '') + '" style="width:' + (gs.pct * 100).toFixed(1) + '%"></i></div>' +
+        '<div class="l2">Goal: ' + esc(x.goal.name) + ' · ' + money(gs.saved) + ' of ' + money(x.goal.target) + '</div>';
+    }
+    h += '</button>';
+  });
+  return h + '</section>';
 }
 function goalsCardHtml(withAdd) {
   if (!S.goals.length && !withAdd) return '';
@@ -9935,6 +10018,7 @@ function clickPlan(e, el, act, v) {
       var pp = document.querySelector('.ppane'); if (pp && REDUCED) fadeIn(pp, 200);
       else if (pp && pp.animate) pp.animate([{ opacity: 0, transform: 'translateX(' + pdir * 40 + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE_OUT });
       break;
+    case 'svhub': if (SHEET) closeSheet(); UI.tab = 'plan'; UI.psec = 'goals'; planState().step = 'home'; render(); window.scrollTo(0, 0); viewIn(); break;
     case 'pgogrp':
       var pg2 = planState();
       if (pg2.mode === 'fix') pg2.vals = {};
