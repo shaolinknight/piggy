@@ -46,7 +46,7 @@ var RECUR_TAB = 'recurring';             // the tab that lists your trips (creat
 var BUDGET_SOURCE = '';              // '' = find your budget tabs automatically.
                                      // Or name one tab to always read from, e.g. '2026 budget'.
 
-var VERSION = 23;
+var VERSION = 24;
 var VIEW_MARK = 'runway spending view';
 var GOALS_TAB = 'goals';
 var PREFS_TAB = 'app settings';
@@ -57,6 +57,9 @@ var GROUPS = ['bills', 'giving', 'daily living', 'going out', 'one-time', 'savin
 var GIVING_CATS = /^(tithing|tithes?|donations?|charity|church|offering)$/;
 var GRID_SECTIONS = /^(income|revenue|recurring expenses|recurring savings|daily living|going out|one[ -]?time|discre\w*ionary|expenses|savings funds?|bills|giving|savings( accounts)?)$/;
 var GRID_STOP = /^(summary|savings amounts|trip expenses)$/;
+// v24: the section at the foot of a year's tab that tracks each savings account: under every month, the amount in it
+// ("current" or "running total") and, in the column beside it, what was used from it
+var GRID_BAL = /^savings (amounts|account balances?)$/;
 // Rows in a budget tab that name a section rather than a category.
 var SRC_SECTIONS = /^(income|revenue|recurring expenses|recurring savings|daily living|going out|one[ -]?time|discre\w*ionary|expenses|bills|giving)$/;
 // Rows that are totals or leftovers your sheet works out for itself.
@@ -296,7 +299,7 @@ function pull_(since, fresh) {
   try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
   var tabs = ss.getSheets().map(function (sh) {
     var name = sh.getName(), n = logName_(name), gy = n ? 0 : gridName_(name);
-    return { sh: sh, n: n, gy: gy, key: CACHE_KEY + sh.getSheetId(), mark: (props[STRUCT_KEY] || '') + '|' + (props[TAB_KEY + sh.getSheetId()] || '') + '|' + name };
+    return { sh: sh, n: n, gy: gy, key: CACHE_KEY + sh.getSheetId(), mark: 'v' + VERSION + '|' + (props[STRUCT_KEY] || '') + '|' + (props[TAB_KEY + sh.getSheetId()] || '') + '|' + name };
   });
   tabs.forEach(function (x) {                       // a yearly grid adds up that year's logs: it changes with them
     if (x.gy) x.mark += '|' + tabs.filter(function (l) { return l.n && l.n.y === x.gy; }).map(function (l) { return l.mark; }).join(',');
@@ -386,7 +389,7 @@ function readGrid_(sh, year) {
   if (hr < 0) return null;
   var first = 999;
   for (var k in cols) first = Math.min(first, cols[k]);
-  var rows = [], sec = '';
+  var rows = [], sec = '', bal = null, stopped = false;
   for (i = hr + 1; i < vals.length; i++) {
     var label = '';
     for (j = first - 1; j >= 0; j--) {
@@ -395,7 +398,20 @@ function readGrid_(sh, year) {
     }
     if (!label) continue;
     var low = label.toLowerCase();
-    if (GRID_STOP.test(low)) break;
+    if (GRID_BAL.test(low)) { bal = []; continue; }
+    if (bal) {                                         // one savings account per row, until "total used"
+      if (/^total/.test(low) || GRID_STOP.test(low)) break;
+      var cur = [], used = [];
+      for (var bm = 0; bm < 12; bm++) {
+        var cv = cols[bm] === undefined ? null : num_(vals[i][cols[bm]]), uv = cols[bm] === undefined ? null : num_(vals[i][cols[bm] + 1]);
+        cur.push(cv === null ? null : Math.round(cv * 100) / 100);
+        used.push(uv === null ? 0 : Math.round(uv * 100) / 100);
+      }
+      bal.push([label, cur, used]);
+      continue;
+    }
+    if (stopped) continue;
+    if (GRID_STOP.test(low)) { stopped = true; continue; }     // the spending rows end here; the savings section may follow
     var mv = [], any = false;
     for (var m = 0; m < 12; m++) {
       var x = cols[m] === undefined ? null : num_(vals[i][cols[m]]);
@@ -405,7 +421,9 @@ function readGrid_(sh, year) {
     if (!any) { if (GRID_SECTIONS.test(low)) sec = low; continue; }
     rows.push([sec, label, mv]);
   }
-  return { y: year, rows: rows };
+  var g = { y: year, rows: rows };
+  if (bal && bal.length) g.bal = bal;
+  return g;
 }
 
 // ---------------------------------------------------------------- budget ("app budget" tab)
