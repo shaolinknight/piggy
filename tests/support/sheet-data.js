@@ -141,7 +141,9 @@ function grids(sheet) {
   });
   return Object.keys(byYear).map(function (y) {
     var rows = Object.keys(byYear[y]).map(function (id) { var r = byYear[y][id]; return [r[0], r[1], r[2].map(r2)]; });
-    return { y: +y, rows: rows };
+    var g = { y: +y, rows: rows };
+    if (sheet.bal && sheet.bal[y]) g.bal = sheet.bal[y];       // script v24: the savings section at the foot of the year's tab
+    return g;
   });
 }
 function groupOf(c) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === c) return CATS[i][1]; return 'one-time'; }

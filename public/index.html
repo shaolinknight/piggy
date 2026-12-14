@@ -5755,9 +5755,30 @@ function goalRowHtml(g) {
     '<span class="bar gbar"><i class="' + (st.done ? 'done' : st.onTrack ? '' : 'warn') + '" style="width:' + (st.pct * 100).toFixed(1) + '%"></i></span>' +
     '<div class="l2"><span class="' + (st.onTrack ? '' : 'gwarn') + '">' + goalLine(g, st) + '</span> · by ' + MON[ymM(g.by)] + ' ' + ymY(g.by) + '</div></button>';
 }
-// ---- 2.73: Plan → Savings, the savings hub. Built only from entries you already log: what went into each Savings
-// category (an expense in it) less what was paid out of it ("paid with savings"). It shows what you put in, not
-// balances: an investment's growth isn't known here.
+// ---- 2.73: Plan → Savings, the savings hub. What went into each Savings category (an expense in it) less what was
+// paid out of it ("paid with savings"). 2.75: with sheet script 24, each account's amount comes from the savings section
+// at the foot of the sheet's year tabs (the sheet is the source of truth: it also counts money used that was never
+// logged here), plus anything logged here after the last month the sheet has. Without it, only what was put in.
+// The sheet's savings section, newest first: { account: { k: month key, a: amount, used: {year: total} } }
+function sheetBalances() {
+  var cur = nowYM(), out = {}, latestY = 0;
+  (S.grids || []).forEach(function (g) {
+    if (!g.bal) return;
+    if (g.y <= ymY(cur)) latestY = Math.max(latestY, g.y);
+    g.bal.forEach(function (row) {
+      var name = low(String(row[0]).trim()); if (!name) return;
+      var o = out[name] = out[name] || { k: -1, a: 0, used: {}, y: 0 };
+      for (var m = 0; m < 12; m++) {
+        var k = ymKey(g.y, m);
+        if (k > cur) break;                              // the sheet fills later months in ahead of time
+        if (row[1][m] !== null && row[1][m] !== undefined && k > o.k) { o.k = k; o.a = +row[1][m] || 0; }
+        if (+row[2][m]) o.used[g.y] = (o.used[g.y] || 0) + +row[2][m];
+      }
+      o.y = Math.max(o.y, g.y);
+    });
+  });
+  return { acc: out, latestY: latestY, any: latestY > 0 };
+}
 function savingsData() {
   if (CACHE.sv) return CACHE.sv;
   var r = dataRange(), cur = nowYM(), y0 = ymKey(ymY(cur), 0), acc = {}, months = [], first = 0;
@@ -5783,27 +5804,56 @@ function savingsData() {
   }
   saveCats().forEach(a);                          // accounts with nothing in them yet still show
   S.goals.forEach(function (g) { if (g.c && groupOf(low(g.c), cur) === 'save') a(low(g.c)); });
+  var SB = sheetBalances();
+  if (SB.any) {
+    // the accounts the sheet lists this year are the current ones (older names, like a renamed fund, drop off)
+    Object.keys(SB.acc).forEach(function (n) { if (SB.acc[n].y === SB.latestY) a(n); });
+    // not in the sheet's list and nothing ever logged going in (an old fund only paid from, often renamed since): left out
+    Object.keys(acc).forEach(function (c) { var x = acc[c]; if (!SB.acc[c] && x.all <= 0 && !budgetOf(c, cur)) delete acc[c]; });
+  }
   var list = Object.keys(acc).map(function (c) {
-    var x = acc[c];
+    var x = acc[c], sb = SB.acc[c];
     x.net = r2(x.all - x.out); x.netYear = r2(x.year - x.outYear); x.month = r2(x.month); x.bud = budgetOf(c, cur);
     x.goal = S.goals.filter(function (g) { return low(g.c) === c; })[0] || null;
+    x.bal = null; x.since = 0;
+    if (sb) {
+      // the sheet's latest amount, plus what was logged here in the months after it
+      var after = 0, afterOut = 0, outYear = 0;
+      months.forEach(function (m) {
+        if (m.k <= sb.k) return;
+        var ms = monthStats(m.k), o = ms.fromSaveBy[c] || 0;
+        if (ms.cat[c] && groupOf(c, m.k) === 'save') after += ms.cat[c];
+        afterOut += o; if (m.k >= y0) outYear += o;
+      });
+      x.bal = r2(sb.a + after - afterOut); x.sheetK = sb.k; x.since = r2(after - afterOut);
+      x.usedYear = r2((sb.used[ymY(cur)] || 0) + outYear);
+    }
+    x.show = x.bal !== null ? x.bal : Math.max(0, x.net);
+    // in an older year's savings section only, and nothing logged into it since: renamed or closed (travel fund → travel savings)
+    x.gone = !!sb && sb.y < SB.latestY && x.since <= 0;
     return x;
-  }).sort(function (p, q) { return q.net - p.net || (p.c < q.c ? -1 : 1); });
+  }).filter(function (x) { return !x.gone; }).sort(function (p, q) { return q.show - p.show || (p.c < q.c ? -1 : 1); });
   var bud = 0; list.forEach(function (x) { bud += x.bud; });
-  return (CACHE.sv = { list: list, months: months, first: first, yr: yr, cur: cur, bud: r2(bud),
+  return (CACHE.sv = { list: list, months: months, first: first, yr: yr, cur: cur, bud: r2(bud), sheet: SB.any,
     month: r2(list.reduce(function (t, x) { return t + x.month; }, 0)),
-    all: r2(list.reduce(function (t, x) { return t + x.net; }, 0)) });
+    all: r2(list.reduce(function (t, x) { return t + x.show; }, 0)),
+    putIn: r2(list.reduce(function (t, x) { return t + x.all; }, 0)),
+    usedYear: r2(list.reduce(function (t, x) { return t + (x.usedYear || 0); }, 0)) });
 }
 function svFootHtml() { return '<div class="bfoot"><span>Everything you\u2019ve put away, by account</span><button class="chip" data-act="svhub">See savings</button></div>'; }
 function savingsHubHtml() {
   var D = savingsData(), yNet = r2(D.yr.inn - D.yr.out), rate = D.yr.inc > 0 ? yNet / D.yr.inc : 0;
-  var h = '<section class="card svhero"><div class="eyebrow">Saved in ' + ymY(D.cur) + '</div>' +
-    '<div class="big">' + money(yNet) + '</div>' +
+  var h = '<section class="card svhero"><div class="eyebrow">' + (D.sheet ? 'In your savings now' : 'Saved in ' + ymY(D.cur)) + '</div>' +
+    '<div class="big">' + money(D.sheet ? D.all : yNet) + '</div>' +
     '<div class="sub">' + (D.bud > 0 ? money(D.month) + ' of ' + money(D.bud) + ' planned this month' : money(D.month) + ' this month') +
       (D.yr.inc > 0 ? ' · ' + Math.round(rate * 100) + '% of what you earned' : '') + '</div>';
   if (D.bud > 0) h += '<div class="bar"><i class="' + (D.month >= D.bud ? 'good' : '') + '" style="width:' + Math.min(100, D.month / D.bud * 100).toFixed(1) + '%"></i></div>';
-  h += '<div class="stats">' + stat(D.first ? 'Since ' + MON[ymM(D.first)] + ' ' + ymY(D.first) : 'All time', money(D.all)) +
-    stat('Paid from savings', money(D.yr.out)) + stat('Accounts', String(D.list.length)) + '</div></section>';
+  h += '<div class="stats">' + (D.sheet ? stat('Saved in ' + ymY(D.cur), money(yNet)) + stat('Used in ' + ymY(D.cur), money(D.usedYear))
+      : stat(D.first ? 'Put in since ' + MON[ymM(D.first)] + ' ' + ymY(D.first) : 'All time', money(D.putIn)) + stat('Paid from savings', money(D.yr.out))) +
+    stat('Accounts', String(D.list.length)) + '</div>';
+  // without the sheet's savings section these are only what was put in, which runs high when money is used and not logged
+  if (!D.sheet && S.cfg.url && !S.demo) h += '<div class="hint" style="margin-top:8px">These add up what you’ve logged going in. To see what’s really in each account, update the script in your sheet (version 24) and pull down to refresh: Piggy then reads the savings section at the bottom of each year.</div>';
+  h += '</section>';
   // the last 12 months: put in, less anything paid out of savings
   var cols = [], last = D.months.slice(-12);
   last.forEach(function (m) {
@@ -5819,14 +5869,24 @@ function savingsHubHtml() {
 }
 function savingsAccountsHtml() {
   var D = savingsData();
-  var h = '<section class="card svacc"><div class="ghead"><h3>Savings and investments</h3><span>since you started</span></div>';
+  var h = '<section class="card svacc"><div class="ghead"><h3>Savings and investments</h3><span>' + (D.sheet ? 'in each now' : 'put in since you started') + '</span></div>';
   if (!D.list.length) return h + '<div class="l2">Nothing here yet. Add a category to the Savings group in Plan (an emergency fund, a Roth IRA…) and log what you put in like any other entry.</div></section>';
   D.list.forEach(function (x) {
-    var bits = [money(x.netYear) + ' this year', x.bud > 0 ? money(x.month) + ' of ' + money(x.bud) + ' this month' : x.month ? money(x.month) + ' this month' : ''];
-    if (x.outYear) bits.push(money(x.outYear) + ' paid from it');
-    // only ever paid from (what went in isn't logged here): say that, rather than show a minus balance
-    if (x.all <= 0 && x.out > 0) bits = [money(x.out) + ' paid from it' + (x.outYear && x.outYear < x.out ? ' (' + money(x.outYear) + ' this year)' : ''), 'nothing logged going in'];
-    h += '<button class="crow" data-act="cat" data-v="' + esc(x.c) + '" data-k="e"><div class="l1"><b>' + esc(x.c) + '</b><em>' + (x.all <= 0 && x.out > 0 ? '—' : money(x.net)) + '</em></div>' +
+    var bits = [money(x.year) + ' put in this year', x.bud > 0 ? money(x.month) + ' of ' + money(x.bud) + ' this month' : x.month ? money(x.month) + ' this month' : ''], right;
+    if (x.bal !== null) {
+      if (x.usedYear) bits.push(money(x.usedYear) + ' used this year');
+      bits.push(x.since ? 'sheet (' + MON[ymM(x.sheetK)] + ' ' + ymY(x.sheetK) + ') + ' + money(x.since) + ' logged since' : 'from your sheet');
+      right = money(x.bal);
+    } else if (x.all <= 0 && x.out > 0) {
+      // only ever paid from (what went in isn't logged here): say that, rather than show a minus balance
+      bits = [money(x.out) + ' paid from it' + (x.outYear && x.outYear < x.out ? ' (' + money(x.outYear) + ' this year)' : ''), 'nothing logged going in'];
+      right = '—';
+    } else {
+      if (x.outYear) bits.push(money(x.outYear) + ' paid from it');
+      if (D.sheet) bits.push('not in your sheet’s savings section, so this is what you’ve logged');
+      right = money(x.net);
+    }
+    h += '<button class="crow" data-act="cat" data-v="' + esc(x.c) + '" data-k="e"><div class="l1"><b>' + esc(x.c) + '</b><em>' + right + '</em></div>' +
       '<div class="l2">' + bits.filter(Boolean).join(' · ') + '</div>';
     if (x.goal) {
       var gs = goalStats(x.goal);

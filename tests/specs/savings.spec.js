@@ -29,7 +29,8 @@ test('the hub adds up: this year, since you started, and each account', async fu
   var row = page.locator('#view .svacc .crow', { hasText: /^savings/ });
   await expect(row.locator('em')).toHaveText(money(want.savings.all));
   await expect(page.locator('#view .svhero .big')).toHaveText(money(want.savings.year + want['travel fund'].year));
-  await expect(page.locator('#view .svhero .stats')).toContainText(money(want.savings.all + want['travel fund'].all));
+  await expect(page.locator('#view .svhero .stats')).toContainText('Put in since');
+  await expect(page.locator('#view .svhero .stats')).toContainText(money(want.savings.all));
   // the savings goal shows on its account
   await expect(row).toContainText('Goal: Emergency fund');
   // an account only ever paid from says so instead of showing a minus balance
@@ -59,4 +60,49 @@ test('opening a goal shows what it takes each month straight away', async functi
   await page.locator('[data-act="psec"][data-v="goals"]').first().tap();
   await page.locator('#view [data-act="goaledit"][data-v="New car"]').first().tap();
   await expect(page.locator('#gl_need')).toContainText('a month for');
+});
+
+// 2.75 / sheet script 24: the savings section at the foot of the year's tab is the truth for each account, plus what
+// was logged after the last month it has. Money used from an account that was never logged here comes off too.
+test('with the sheet’s savings section: each account shows what’s really in it', async function ({ page, app, mock }) {
+  var y = new Date(boot.TODAY || Date.now()).getFullYear();
+  var none = function () { return [null, null, null, null, null, null, null, null, null, null, null, null]; };
+  var sav = none(), used = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], emg = none();
+  for (var m = 0; m <= 9; m++) { sav[m] = 2000; emg[m] = 1000; }        // through October; November not filled in yet
+  used[4] = 750;
+  mock.sheet.bal = {}; mock.sheet.bal[y] = [['savings', sav, used], ['emergency ', emg, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]];
+  await app.boot({ state: boot.connectedState() });
+  await app.synced();
+  await page.evaluate(function () { return window.__runway.sync(true); });
+  await app.synced();
+  var nov = await page.evaluate(function (yy) {
+    return window.__runway.S.tx.filter(function (t) { return t.k === 'e' && t.y === yy && t.m === 10 && !t.tr && !t.fs && t.c.toLowerCase() === 'savings'; })
+      .reduce(function (s, t) { return s + t.a - (+t.ow || 0); }, 0);
+  }, y);
+  await page.tap('.tab[data-v="plan"]');
+  await page.locator('[data-act="psec"][data-v="goals"]').first().tap();
+  var money = function (n) { return '$' + Math.round(n).toLocaleString('en-US'); };
+  await expect(page.locator('#view .svhero .eyebrow')).toHaveText('In your savings now');
+  var row = page.locator('#view .svacc .crow', { hasText: /^savings/ });
+  await expect(row.locator('em')).toHaveText(money(2000 + nov));          // October's amount + November logged
+  await expect(row).toContainText('750 used this year');
+  await expect(page.locator('#view .svacc .crow', { hasText: /^emergency/ }).locator('em')).toHaveText('$1,000');
+  await expect(page.locator('#view .svhero .big')).toHaveText(money(2000 + nov + 1000));
+  // the old fund that was only ever paid from isn't listed (the sheet's list is the real one)
+  await expect(page.locator('#view .svacc .crow', { hasText: 'travel fund' })).toHaveCount(0);
+});
+
+test('an account only in an older year’s savings section drops off, unless something was logged into it since', async function ({ page, app, mock }) {
+  var y = new Date(boot.TODAY).getFullYear(), full = function (v) { return [v, v, v, v, v, v, v, v, v, v, v, v]; }, z = full(0);
+  mock.sheet.bal = {};
+  mock.sheet.bal[y - 1] = [['travel fund', full(1218), z], ['savings', full(900), z]];       // renamed this year
+  mock.sheet.bal[y] = [['travel savings', full(2818), z]];
+  await app.boot({ state: boot.connectedState() });
+  await app.synced();
+  await page.tap('.tab[data-v="plan"]');
+  await page.locator('[data-act="psec"][data-v="goals"]').first().tap();
+  await expect(page.locator('#view .svacc .crow', { hasText: /^travel savings/ }).locator('em')).toHaveText('$2,818');
+  await expect(page.locator('#view .svacc .crow', { hasText: /^travel fund/ })).toHaveCount(0);
+  // "savings" is only in last year's section, but money went into it this year: last year's amount + what's logged since
+  await expect(page.locator('#view .svacc .crow', { hasText: /^savings/ })).toContainText('logged since');
 });
