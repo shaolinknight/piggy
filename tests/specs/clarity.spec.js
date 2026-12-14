@@ -82,3 +82,25 @@ test('a search with no hits says it looked in every month', async function ({ pa
   await page.fill('#q', 'zzqx');
   await expect(page.locator('#view .card.empty')).toContainText('Nothing matches “zzqx” in any month');
 });
+
+// 2.74: Plan's sections, too (past trips were faded under 4.5:1 and the tab-by-tab check never opened them)
+['light', 'dark'].forEach(function (mode) {
+  test('every Plan section reads at 4.5:1 or better (' + mode + ')', async function ({ page, app }) {
+    await page.emulateMedia({ colorScheme: mode });
+    await app.boot({ state: boot.connectedState() });
+    await app.synced();
+    await page.tap('.tab[data-v="plan"]');
+    var bad = [];
+    for (var sec of ['month', 'ahead', 'trips', 'goals']) {
+      await page.locator('[data-act="psec"][data-v="' + sec + '"]').first().tap();
+      await page.waitForTimeout(400);
+      for (var y = 0; y < 5; y++) {
+        (await audit(page, '#app')).forEach(function (x) { bad.push(sec + ': "' + x.text + '" ' + x.ratio); });
+        await page.evaluate(function () { window.scrollBy(0, innerHeight * 0.8); });
+        await page.waitForTimeout(120);
+      }
+      await page.evaluate(function () { window.scrollTo(0, 0); });
+    }
+    expect(Array.from(new Set(bad))).toEqual([]);
+  });
+});

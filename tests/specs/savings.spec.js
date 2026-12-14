@@ -51,3 +51,12 @@ test('Month’s Savings group links to the hub', async function ({ page, app }) 
   await expect(page.locator('.tab[data-v="plan"]')).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#view .svhero')).toBeVisible();
 });
+
+test('opening a goal shows what it takes each month straight away', async function ({ page, app }) {
+  await app.boot({ state: boot.connectedState() });
+  await app.synced();
+  await page.tap('.tab[data-v="plan"]');
+  await page.locator('[data-act="psec"][data-v="goals"]').first().tap();
+  await page.locator('#view [data-act="goaledit"][data-v="New car"]').first().tap();
+  await expect(page.locator('#gl_need')).toContainText('a month for');
+});
