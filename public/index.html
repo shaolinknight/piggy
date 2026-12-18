@@ -790,9 +790,9 @@ body.on-plan main{padding-bottom:190px}
 .calnav button:disabled{opacity:.35}
 /* 2.58: every small control can be tapped across at least 44×44 pt (Apple's minimum) without looking any bigger: an
    invisible hit area centred on it. Rows that sit edge to edge grow a little instead, so their hit areas never overlap. */
-.ttl .tnav,.sync.quiet,.icon-btn,.aix,.aigo,.chip,.linkbtn,.calnav button,.itip summary,.btn.sm,.kseg button,.shead button,.banner button{position:relative}
+.ttl .tnav,.sync.quiet,.icon-btn,.aix,.aigo,.chip,.linkbtn,.calnav button,.itip summary,.btn.sm,.kseg button,.shead button,.banner button,.pback{position:relative}
 .ttl .tnav{z-index:1}                  /* over the month's name beside it, which isn't a button */
-.ttl .tnav::after,.sync.quiet::after,.icon-btn::after,.aix::after,.aigo::after,.chip::after,.linkbtn::after,.calnav button::after,.itip summary::after,.btn.sm::after,.kseg button::after,.shead button::after,.banner button::after{
+.ttl .tnav::after,.sync.quiet::after,.icon-btn::after,.aix::after,.aigo::after,.chip::after,.linkbtn::after,.calnav button::after,.itip summary::after,.btn.sm::after,.kseg button::after,.shead button::after,.banner button::after,.pback::after{
   content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .aimore,.hdet{min-height:44px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -876,6 +876,50 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .meter i,.bar i{transform-origin:0 50%}      /* 2.50: bars grow with scaleX (see animateNumbers), not by animating width */
 button:active:not(:disabled){transform:scale(.97);transition:transform .08s}
 .tx:active,.scrow:active,.crow:active,.mghead:active{transform:none;background:var(--p2)}
+/* 2.76: What-if builder */
+.wibar{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:6;display:flex;gap:12px;padding:12px 16px}
+@media (max-width:699px){.wibar{top:calc(env(safe-area-inset-top) + 50px);box-shadow:0 -7px 0 var(--bg),var(--csh)}}
+html[data-bg] .wibar{box-shadow:none}
+.wibar>div{flex:1;min-width:0}
+.wibar small{display:block;font-size:12px;color:var(--t3)}
+.wibar b{display:block;font:700 24px/1.2 var(--fdisp);color:var(--t1);margin:1px 0}
+.wibar b.ok{color:var(--ok)}.wibar b.bad{color:var(--bad)}.wibar b.warn{color:var(--warn)}
+.wirow{padding:10px 0;border-top:1px solid var(--b1)}
+.wirow:first-of-type{border-top:0;padding-top:0}
+.wirow1{display:flex;gap:6px;align-items:center}
+.wirow1 input,.wirow1 select{flex:1;min-width:0;min-height:44px;border-radius:var(--r2);border:1px solid var(--b2);background:var(--p1);color:var(--t1);padding:8px 12px}
+.wix{flex:none;width:44px;height:44px;border-radius:var(--r2);font-size:24px;line-height:1;color:var(--t2)}
+.wirow2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.wiamt{position:relative;display:block;width:108px;flex:none}
+.wiamt input{width:100%;min-height:44px;border-radius:var(--r2);border:1px solid var(--b2);background:var(--p1);color:var(--t1);padding:8px 12px 8px 26px}
+.wiamt i{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--t2);pointer-events:none}
+.wiamt.pctin input{padding:8px 28px 8px 12px}.wiamt.pctin i{left:auto;right:12px}
+.wiper1{font-size:14px;color:var(--t2)}
+.wiseg{margin:0;flex:1 1 140px;min-width:140px}
+.wiseg button,.seg2 button{min-height:44px}
+.wiideas summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:44px;color:var(--ac);font-weight:600;font-size:14px}
+.wiideas summary::-webkit-details-marker{display:none}
+.wiideas summary::before{content:'＋';margin-right:6px}
+.wiideas[open] summary::before{content:'−'}
+button.wibar{display:flex;width:100%;text-align:left;align-items:center;font:inherit;color:inherit}
+.wibar .chev{flex:none;margin-left:auto}
+#wi_res{scroll-margin-top:calc(env(safe-area-inset-top) + 150px)}
+.wiadd{margin:10px 0 0}
+.wirev .amtin{width:100%}
+.tb.wit td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.tb.wit td small{display:block;font-size:12px;color:var(--t3);font-weight:400;white-space:normal}
+.tb.wit .witot td{border-top:2px solid var(--b2);font-weight:700;padding-top:10px}
+.tb.wit .ok{color:var(--ok)}.tb.wit .bad{color:var(--bad)}
+.wimile{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--b1)}
+.wimile:first-of-type{border-top:0}
+.wimile b{display:block;font-size:15px}
+.wimile small{display:block;font-size:13px;color:var(--t3)}
+.wimile em{font:700 20px/1.2 var(--fdisp);font-style:normal;text-align:right}
+.wimile.main{background:var(--acd);border-radius:var(--r2);padding:12px;margin:4px -4px;border-top-color:transparent}
+.wimile.main small{color:var(--t2)}
+.wimile.main+.wimile{border-top-color:transparent}
+.wimile i{grid-column:2;font-style:normal;font-size:13px;font-weight:600;text-align:right}
+.wimile i.ok{color:var(--ok)}.wimile i.bad{color:var(--bad)}
 /* 2.72: opening the app. The icon pops in on the theme's colour, then fades as the app shows; nothing waits on the sheet */
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg)}
 #splash i{width:96px;height:96px;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.16);opacity:0}
@@ -5231,7 +5275,7 @@ function planHomeHtml() {
   h += planRealityHtml() + planPayHtml();
   h += '</div><div class="pcol"><div class="psect">Ahead</div>';
   h += planComingHtml() + planChangesHtml() + planUsualHtml();
-  h += '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>What if I spent like my average, or made a different income? Nothing saves unless you choose.</small></span><em>›</em></button></div>';
+  h += '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>Add a side business, a subscription or a raise, line by line, and see what it does to your month. Nothing saves unless you choose.</small></span><em>›</em></button></div>';
   h += '<div style="margin-top:12px">' + goalsCardHtml(true) + planHistoryHtml() + '</div></div></div>';
   h += '<div class="psect" id="p_trips">Trips</div>' + trendTrips();
   return h;
@@ -5252,7 +5296,7 @@ function planHomePhone(top, cur, nextJan) {
   if (sec === 'month') {
     h += top + '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="now"><span class="pico">✎</span><span><b>Change a budget</b><small>For this month, a month ahead, or to fix a past one.</small></span><em>›</em></button>' + billsChoiceHtml() + '</div>' + planRealityHtml() + planPayHtml();
   } else if (sec === 'ahead') {
-    h += planComingHtml() + planChangesHtml() + planUsualHtml() + '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>What if I spent like my average, or made a different income? Nothing saves unless you choose.</small></span><em>›</em></button></div>';
+    h += planComingHtml() + planChangesHtml() + planUsualHtml() + '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>Add a side business, a subscription or a raise, line by line, and see what it does to your month. Nothing saves unless you choose.</small></span><em>›</em></button></div>';
   } else if (sec === 'trips') {
     h += '<div id="p_trips">' + trendTrips() + '</div>';
   } else {
@@ -5272,7 +5316,7 @@ function planHomeWide(cur, t, inc, left, pct, n, P, nextJan) {
   h += '<div class="seg psegs pwsegs" role="tablist">' + [['month', 'This month'], ['ahead', 'Ahead'], ['trips', 'Trips'], ['goals', 'Savings']].map(function (x) {
     return '<button class="' + (sec === x[0] ? 'on' : '') + '" data-act="psec" data-v="' + x[0] + '" role="tab" aria-selected="' + (sec === x[0]) + '">' + x[1] + '</button>';
   }).join('') + '</div><div class="ppane" data-p="' + sec + '">';
-  var whatif = '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>What if I spent like my average, or made a different income? Nothing saves unless you choose.</small></span><em>›</em></button></div>';
+  var whatif = '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>Add a side business, a subscription or a raise, line by line, and see what it does to your month. Nothing saves unless you choose.</small></span><em>›</em></button></div>';
   if (sec === 'ahead') return h + '<div class="pcols2"><div class="pcol">' + planComingHtml() + planChangesHtml() + '</div><div class="pcol">' + planUsualHtml() + whatif + '</div></div></div>';
   if (sec === 'trips') return h + '<div id="p_trips">' + trendTrips() + '</div></div>';
   if (sec === 'goals') return h + '<div class="pcols2"><div class="pcol">' + savingsHubHtml() + savingsAccountsHtml() + '</div><div class="pcol">' + goalsCardHtml(true) + planHistoryHtml() + '</div></div></div>';
@@ -5432,12 +5476,111 @@ function planSaveHtml() {
 // ---- what-if: a sandbox
 function wiState() {
   var P = planState();
-  if (!P.wi) P.wi = { mode: 'avg', scale: 0, inc: 0, save: null, fit: true };
+  if (!P.wi) P.wi = { mode: 'build', scale: 0, inc: 0, save: null, fit: true };
   return P.wi;
+}
+
+// ---- what-if 2.0 (2.76): a scenario you build line by line (a side business, a subscription, a raise…).
+// It lives in S.plan.wi.sc on this phone only; nothing in it reaches the sheet. What comes in, less what it costs, is
+// the change to your month; the "how much would I need" lines run the same sum backwards.
+var WI_IDEAS = [
+  ['out', 'Software & tools'], ['out', 'Website & hosting'], ['out', 'Ads & marketing'], ['out', 'Supplies'],
+  ['out', 'Business insurance'], ['out', 'Accounting help'], ['out', 'Phone & internet share'], ['out', 'Shipping'],
+  ['outyr', 'Licenses & registration'],
+  ['once', 'Equipment & tools'], ['once', 'Starting inventory'], ['once', 'Branding & setup'],
+  ['pct', 'Payment & platform fees'], ['pct', 'Materials']
+];
+function wiScen() {
+  var W = wiState();
+  if (!W.sc) W.sc = { rev: 0, items: [], tax: 0, payN: 12, want: 0, ramp: 0, seq: 0 };
+  return W.sc;
+}
+function wiItem(id) { var l = wiScen().items; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+function wiCats() {
+  var m = planMap(nowYM()), out = [];
+  Object.keys(m).forEach(function (c) { if (m[c].g !== 'inc') out.push(c); });
+  return out.sort();
+}
+function wiBudgetOf(c) { var m = planMap(nowYM())[c]; return m ? m.a : 0; }
+function wiLimitText(it) {
+  return it.t === 'cat' && it.dir === 'less' && +it.a > wiBudgetOf(it.c) + 0.005 ? 'Only ' + money(wiBudgetOf(it.c)) + ' is budgeted there, so that’s the most it can free up.' : '';
+}
+function wiNewItem(kind, name) {
+  var sc = wiScen(), it = { id: ++sc.seq, t: kind, n: name || '', a: 0 };
+  if (kind === 'outyr') { it.t = 'out'; it.per = 'yr'; } else if (kind === 'out') it.per = 'mo';
+  if (kind === 'less' || kind === 'more') {
+    it.t = 'cat'; it.dir = kind; it.n = '';
+    var m = planMap(nowYM()), best = '', top = -1;
+    wiCats().forEach(function (c) { if (FLEX[m[c].g] && m[c].a > top) { top = m[c].a; best = c; } });
+    it.c = best || wiCats()[0] || '';
+  }
+  sc.items.push(it);
+  return it;
+}
+// The sums. F = running costs a month, v = share of sales that goes to fees and materials, once = one-time costs
+// (paid back over payN months), K = changes to the rest of your budget (a positive K frees money), t = tax set-aside.
+function wiCalc(rev) {
+  var sc = wiScen(), base = planTotals(nowYM()), F = 0, V = 0, once = 0, K = 0, used = 0;
+  sc.items.forEach(function (it) {
+    var a = +it.a || 0; if (!(a > 0)) return;
+    used++;
+    if (it.t === 'out') F += it.per === 'yr' ? a / 12 : a;
+    else if (it.t === 'pct') V += a / 100;
+    else if (it.t === 'once') once += a;
+    else if (it.t === 'cat') K += it.dir === 'more' ? -a : Math.min(a, wiBudgetOf(it.c));       // you can't cut more than is budgeted
+  });
+  var v = Math.min(V, 0.95), t = Math.min(Math.max(+sc.tax || 0, 0), 60) / 100, N = Math.max(1, +sc.payN || 12), sp = once / N;
+  var R = rev === undefined ? (+sc.rev || 0) : rev, want = +sc.want || 0;
+  function parts(R, spread) {
+    var varCost = R * v, Q = R - varCost - F - (spread ? sp : 0), tax = Q > 0 ? Q * t : 0;
+    return { R: R, varCost: varCost, Q: Q, tax: tax, E: Q - tax + K };
+  }
+  // the money in that gives a change of w a month (running costs and the spread one-time costs, tax, other changes)
+  function need(w, spread) {
+    var G = w - K, Rn = (F + (spread ? sp : 0) + (G > 0 ? G / (1 - t) : G)) / (1 - v);
+    return Math.max(0, Rn);
+  }
+  var cur = parts(R, true), left0 = base.inc - base.spend - base.save;
+  // month by month: what you've kept so far, starting from the one-time costs paid up front. With a ramp, sales climb in
+  // a straight line from nothing to the full amount over `ramp` months.
+  var ramp = Math.max(0, +sc.ramp || 0), cum = [-once], c = -once, payM = once > 0 ? null : 0;
+  for (var m = 1; m <= 60; m++) {
+    c += parts(ramp > 0 ? R * Math.min(1, m / ramp) : R, false).E; cum.push(c);
+    if (payM === null && c >= -0.005) payM = m;
+  }
+  return {
+    any: used > 0 || R > 0, costs: F > 0 || once > 0 || v > 0, F: F, v: v, once: once, K: K, t: t, N: N, sp: sp, R: R, want: want, ramp: ramp,
+    base: base, left0: left0, left1: left0 + cur.E, cur: cur,
+    needRun: v < 1 ? F / (1 - v) : 0, needPay: (F + sp) / (1 - v), needHold: need(want, true),
+    cum: cum, pay: payM, year: cum[12]
+  };
+}
+function wiRefresh() {
+  var b = $('wi_bar'), r = $('wi_res');
+  if (b) b.innerHTML = wiBarInner();
+  if (r) r.innerHTML = whatIfResultHtml();
+}
+var WI_SAVE = 0;
+function wiSaveSoon() { clearTimeout(WI_SAVE); WI_SAVE = setTimeout(function () { save(); }, 600); }
+function wiInput(t) {
+  var sc = wiScen(), f = t.getAttribute('data-wi'), id = +t.getAttribute('data-id') || 0, it = id ? wiItem(id) : null, v;
+  if (f === 'n' && it) it.n = String(t.value).slice(0, 40);
+  else if (f === 'c' && it) it.c = t.value;
+  else {
+    v = parseAmt(t.value || '0'); if (isNaN(v) || v < 0) v = 0;
+    if (f === 'rev') sc.rev = v; else if (f === 'want') sc.want = v;
+    else if (f === 'a' && it) it.a = it.t === 'pct' ? Math.min(v, 95) : v;
+  }
+  if (it && it.t === 'cat') {
+    var row = t.closest ? t.closest('.wirow') : null, lim = row && row.querySelector('.wilim'), txt = wiLimitText(it);
+    if (lim) { lim.textContent = txt; lim.hidden = !txt; }
+  }
+  wiRefresh(); wiSaveSoon();
 }
 // The amounts a what-if would give each category (only the ones that change).
 function whatIfVals() {
   var W = wiState(), pace = paceStats(), cur = nowYM(), m = planMap(cur), out = {};
+  if (W.mode === 'build') return out;
   if (W.mode === 'avg') {
     Object.keys(m).forEach(function (c) {
       var g = m[c].g, avg = pace.cat[c] || 0;
@@ -5469,11 +5612,126 @@ function whatIfTotals() {
   }
   return t;
 }
+function wiAmt(field, val, id, label, suffix) {
+  return '<span class="wiamt' + (suffix ? ' pctin' : '') + '">' + (suffix ? '' : '<i aria-hidden="true">$</i>') + '<input inputmode="decimal" data-wi="' + field + '"' + (id ? ' data-id="' + id + '"' : '') +
+    ' aria-label="' + esc(label) + '" placeholder="0" value="' + (val ? fmtAmt(val) : '') + '" autocomplete="off">' + (suffix ? '<i aria-hidden="true">%</i>' : '') + '</span>';
+}
+function wiRowHtml(it) {
+  var h = '<div class="wirow" data-id="' + it.id + '">';
+  if (it.t === 'cat') {
+    var m = planMap(nowYM()), cats = wiCats();
+    h += '<div class="wirow1"><select data-wi="c" data-id="' + it.id + '" aria-label="Which budget">' + cats.map(function (c) {
+      return '<option value="' + esc(c) + '"' + (c === it.c ? ' selected' : '') + '>' + esc(c) + ' (' + money(m[c].a) + (m[c].g === 'save' ? ', savings' : '') + ')</option>';
+    }).join('') + '</select><button class="wix" data-act="wirm" data-id="' + it.id + '" aria-label="Remove">×</button></div>' +
+      '<div class="wirow2"><div class="seg wiseg" role="group"><button class="' + (it.dir === 'less' ? 'on' : '') + '" aria-pressed="' + (it.dir === 'less') + '" data-act="widir" data-id="' + it.id + '" data-v="less">Spend less</button>' +
+      '<button class="' + (it.dir === 'more' ? 'on' : '') + '" aria-pressed="' + (it.dir === 'more') + '" data-act="widir" data-id="' + it.id + '" data-v="more">Spend more</button></div>' +
+      wiAmt('a', it.a, it.id, 'Amount a month') + '<span class="wiper1">/mo</span></div>' +
+      '<div class="hint wilim" role="status"' + (wiLimitText(it) ? '' : ' hidden') + '>' + esc(wiLimitText(it)) + '</div></div>';
+    return h;
+  }
+  h += '<div class="wirow1"><input data-wi="n" data-id="' + it.id + '" aria-label="What it is" placeholder="' + (it.t === 'pct' ? 'e.g. payment fees' : it.t === 'once' ? 'e.g. equipment' : 'e.g. software') + '" value="' + esc(it.n) + '" autocomplete="off">' +
+    '<button class="wix" data-act="wirm" data-id="' + it.id + '" aria-label="Remove">×</button></div>';
+  if (it.t === 'out') {
+    h += '<div class="wirow2">' + wiAmt('a', it.a, it.id, 'Amount') + '<div class="seg wiseg" role="group"><button class="' + (it.per !== 'yr' ? 'on' : '') + '" aria-pressed="' + (it.per !== 'yr') + '" data-act="wiper" data-id="' + it.id + '" data-v="mo">a month</button>' +
+      '<button class="' + (it.per === 'yr' ? 'on' : '') + '" aria-pressed="' + (it.per === 'yr') + '" data-act="wiper" data-id="' + it.id + '" data-v="yr">a year</button></div></div>';
+  } else if (it.t === 'once') {
+    h += '<div class="wirow2">' + wiAmt('a', it.a, it.id, 'Amount, one time') + '<span class="wiper1">once, up front</span></div>';
+  } else {
+    h += '<div class="wirow2">' + wiAmt('a', it.a, it.id, 'Percent of money in', true) + '<span class="wiper1">of what comes in</span></div>';
+  }
+  return h + '</div>';
+}
+function wiBarInner() {
+  var C = wiCalc(), left = C.left1;
+  if (!C.any) return '<div><small>Left over each month</small><b>' + (C.left0 >= 0 ? money(C.left0) : '−' + money(-C.left0)) + '</b><small>your plan now</small></div><i class="chev" aria-hidden="true"></i>';
+  var E = C.cur.E, cls = left < 0 ? 'bad' : E < -0.5 ? 'warn' : 'ok';       // green: no worse off than today; amber: worse off, still positive; red: short
+  return '<div><small>' + (left >= 0 ? 'Left over each month' : 'Short each month') + '</small><b class="' + cls + '">' + money(Math.abs(left)) + '</b><small>today ' + (C.left0 >= 0 ? money(C.left0) : '−' + money(-C.left0)) + (Math.abs(E) >= 0.5 ? ' · ' + (E > 0 ? '+' : '−') + money(Math.abs(E)) : '') + '</small></div>' +
+    (C.costs || C.K < 0 ? '<div><small>To keep your budget</small><b>' + money(Math.ceil(C.needHold)) + '</b><small>coming in a month</small></div>' : '') + '<i class="chev" aria-hidden="true"></i>';
+}
+function wiBuildHtml() {
+  var sc = wiScen(), costs = sc.items.filter(function (i) { return i.t !== 'cat'; }), cats = sc.items.filter(function (i) { return i.t === 'cat'; });
+  var hasOnce = sc.items.some(function (i) { return i.t === 'once'; });
+  var h = (wiCalc().any ? '' : '<div class="sub" style="margin:-4px 0 12px">Try out a side business, a new subscription, a raise… Add what comes in and what it costs, and see what’s left. Nothing here changes your budget.</div>') +
+    '<button class="card wibar" id="wi_bar" data-act="wigo">' + wiBarInner() + '</button>';
+  h += '<section class="card"><div class="ghead"><h3>What you’d bring in</h3></div>' +
+    '<div class="field" style="margin-bottom:0"><label for="wi_rev">Money coming in each month</label><div class="amtwrap wirev"><span class="cur" aria-hidden="true">$</span><input id="wi_rev" class="amtin" inputmode="decimal" data-wi="rev" placeholder="0" value="' + (sc.rev ? fmtAmt(sc.rev) : '') + '" autocomplete="off"></div>' +
+    '<div class="hint">Side business sales, a raise, anything new. Leave it at 0 to see what it would take to cover the costs.</div></div>' +
+    '<div class="flabel" style="margin-top:14px">How fast does it get there?</div><div class="chips" style="margin-bottom:0">' + [[0, 'Right away'], [3, 'In 3 months'], [6, 'In 6 months'], [12, 'In a year']].map(function (x) {
+      return '<button class="chip' + ((+sc.ramp || 0) === x[0] ? ' on' : '') + '" data-act="wiramp" data-v="' + x[0] + '" aria-pressed="' + ((+sc.ramp || 0) === x[0]) + '">' + x[1] + '</button>';
+    }).join('') + '</div></section>';
+  h += '<section class="card"><div class="ghead"><h3>What it costs</h3></div>';
+  h += costs.map(wiRowHtml).join('');
+  h += '<div class="chips wiadd"><button class="chip" data-act="wiadd" data-v="out">+ Monthly cost</button><button class="chip" data-act="wiadd" data-v="outyr">+ Yearly cost</button>' +
+    '<button class="chip" data-act="wiadd" data-v="once">+ One-time cost</button><button class="chip" data-act="wiadd" data-v="pct">+ % of sales</button></div>';
+  var ideas = '<div class="chips" style="margin:6px 0 0">' + WI_IDEAS.map(function (x, i) {
+    return '<button class="chip" data-act="wiidea" data-v="' + i + '">' + esc(x[1]) + (x[0] === 'pct' ? ' %' : x[0] === 'once' ? ' · once' : x[0] === 'outyr' ? ' · yearly' : '') + '</button>';
+  }).join('') + '</div>';
+  h += costs.length ? '<details class="wiideas"><summary>Ideas for more costs</summary>' + ideas + '</details>'
+    : '<div class="flabel" style="margin-top:14px">Common costs of a side business</div>' + ideas;
+  if (hasOnce) h += '<div class="flabel" style="margin-top:12px">Pay the one-time costs back within</div><div class="chips">' + [6, 12, 24, 36].map(function (n) {
+    return '<button class="chip' + (sc.payN === n ? ' on' : '') + '" data-act="wipay" data-v="' + n + '" aria-pressed="' + (sc.payN === n) + '">' + n + ' months</button>';
+  }).join('') + '</div>';
+  h += '<div class="flabel" style="margin-top:12px">Set aside for taxes</div><div class="chips" style="margin-bottom:4px">' + [0, 15, 25, 30].map(function (n) {
+    return '<button class="chip' + ((+sc.tax || 0) === n ? ' on' : '') + '" data-act="witax" data-v="' + n + '" aria-pressed="' + ((+sc.tax || 0) === n) + '">' + (n ? n + '%' : 'None') + '</button>';
+  }).join('') + '</div><div class="hint">A share of what’s left after costs. Self-employed profit is usually taxed, so it’s worth putting something here. A rough guess, not tax advice.</div></section>';
+  h += '<section class="card"><div class="ghead"><h3>Other changes to your budget</h3></div>' + (cats.length ? cats.map(wiRowHtml).join('') : '<div class="l2" style="margin-bottom:8px">Cut back somewhere to pay for it, or spend more somewhere because of it.</div>') +
+    '<div class="chips wiadd"><button class="chip" data-act="wiadd" data-v="less">+ Spend less on…</button><button class="chip" data-act="wiadd" data-v="more">+ Spend more on…</button></div></section>';
+  h += '<div id="wi_res">' + whatIfResultHtml() + '</div>';
+  h += '<div class="btns" style="margin-top:4px"><button class="btn danger" data-act="wiclear" id="wi_clear">Start over</button><button class="btn" data-act="pback">Done</button></div>';
+  return h;
+}
+function wiBuildResultHtml() {
+  var sc = wiScen(), C = wiCalc();
+  if (!C.any) return '<section class="card"><div class="l2">Add what you expect to bring in, or a cost, and what it does to your month shows up here.</div></section>';
+  var E = C.cur.E, h = '<section class="card"><div class="ghead"><h3>What it does to your month</h3>' + (C.ramp ? '<span>once it’s running</span>' : '') + '</div>';
+  var rows = [];
+  if (C.R) rows.push(['Money in', '+' + money(C.R)]);
+  if (C.F) rows.push(['Running costs', '−' + money(C.F)]);
+  if (C.v) rows.push(['Fees & materials <small>' + Math.round(C.v * 100) + '% of what comes in</small>', '−' + money(C.cur.varCost)]);
+  if (C.once) rows.push(['One-time costs <small>' + money(C.once) + ', paid back over ' + C.N + ' months</small>', '−' + money(C.sp)]);
+  if (C.cur.tax > 0.005) rows.push(['Set aside for taxes <small>' + Math.round(C.t * 100) + '% of what’s left</small>', '−' + money(C.cur.tax)]);
+  if (Math.abs(C.K) > 0.005) rows.push(['Other budget changes', (C.K > 0 ? '+' : '−') + money(Math.abs(C.K))]);
+  h += '<table class="tb ctb wit">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') +
+    '<tr class="witot"><td>Change to your month</td><td class="' + (E >= 0 ? 'ok' : 'bad') + '">' + (E >= 0 ? '+' : '−') + money(Math.abs(E)) + '</td></tr></table>';
+  h += '<div class="wiline ' + (C.left1 >= 0 ? 'good' : 'bad') + '">' + (C.left1 >= 0 ? 'That leaves ' + money(C.left1) + ' a month, against ' + (C.left0 >= 0 ? money(C.left0) : '−' + money(-C.left0)) + ' today.'
+    : 'That puts you ' + money(-C.left1) + ' a month short, against ' + (C.left0 >= 0 ? money(C.left0) + ' left over' : money(-C.left0) + ' short') + ' today.') + '</div></section>';
+  if (C.costs || C.K < 0) {
+    var ms = [], same = C.once > 0 && Math.abs(C.needPay - C.needHold) < 1;
+    if (C.F > 0 || C.v > 0) ms.push(['Covers its running costs', 'costs and fees, before anything for you', C.needRun, 0]);
+    if (C.once > 0 && !same) ms.push(['Pays back the one-time costs in ' + C.N + ' months', 'running costs plus ' + money(C.sp) + ' a month towards ' + money(C.once), C.needPay, 0]);
+    ms.push(['Keeps your budget the same' + (C.want > 0 ? ' and leaves ' + money(C.want) + ' extra' : ''),
+      ['same left-over as today' + (C.t > 0 ? ', after tax' : '') + (Math.abs(C.K) > 0.005 ? ' and your other changes' : ''), same ? 'pays back the ' + money(C.once) + ' in ' + C.N + ' months' : ''].filter(Boolean).join(' · '), C.needHold, 1]);
+    ms.sort(function (a, b) { return a[2] - b[2] || a[3] - b[3]; });
+    h += '<section class="card"><div class="ghead"><h3>What you’d need to bring in</h3><span>a month, once it’s running</span></div>' + ms.map(function (x) {
+      var need = Math.ceil(x[2] - 0.0001), ok = C.R + 0.005 >= x[2];
+      return '<div class="wimile' + (x[3] ? ' main' : '') + '"><span><b>' + x[0] + '</b><small>' + x[1] + '</small></span><em>' + money(need) + '</em>' +
+        '<i class="' + (ok ? 'ok' : 'bad') + '">' + (!C.R ? '' : ok ? '✓ you’re above that' : money(Math.ceil(x[2] - C.R)) + ' short') + '</i></div>';
+    }).join('') + '<div class="field" style="margin:12px 0 0"><label for="wi_want">I’d also like to keep an extra, each month</label><div class="amtwrap wirev"><span class="cur" aria-hidden="true">$</span><input id="wi_want" class="amtin" inputmode="decimal" data-wi="want" placeholder="0" value="' + (C.want ? fmtAmt(C.want) : '') + '" autocomplete="off"></div></div></section>';
+  }
+  if (C.costs) {
+    h += '<section class="card"><div class="ghead"><h3>The first year</h3><span>' + (C.ramp ? 'sales build up over ' + C.ramp + ' months' : 'month by month') + '</span></div>';
+    if (!C.R) h += '<div class="l2">Put in what you expect to bring in each month to see how long it takes to pay off.</div>';
+    else {
+      var labels = [], ticks = [], vals = [];
+      for (var cm = 0; cm <= 12; cm++) { labels.push(cm ? 'month ' + cm : 'the start'); ticks.push(String(cm)); vals.push(r2(C.cum[cm])); }
+      if (C.once > 0) h += '<div class="l2" style="margin-bottom:8px">Up front you’d put in <b>' + money(C.once) + '</b>' + (C.left0 > 0.5 ? ', about ' + (C.once / C.left0 < 1.5 ? 'a month' : Math.round(C.once / C.left0) + ' months') + ' of today’s left-over.' : ', which would have to come out of savings.') + '</div>';
+      h += lineChart('wic', labels, ticks, [{ name: 'Kept so far' + (C.once > 0 ? ', after the one-time costs' : ''), vals: vals }]);
+      h += '<div class="wiline ' + (C.year >= 0 ? 'good' : 'bad') + '">' + (C.once > 0
+        ? (C.pay === null ? 'The ' + money(C.once) + ' of one-time costs isn’t paid back within five years at this amount.' : 'The ' + money(C.once) + ' of one-time costs is paid back ' + (C.pay === 1 ? 'in the first month' : 'by month ' + C.pay) + '.')
+        : 'There are no one-time costs to pay back.') +
+        ' After 12 months you’d be ' + (C.year >= 0 ? money(C.year) + ' ahead' : money(-C.year) + ' behind') + (C.once > 0 ? ', counting the one-time costs' : '') + '.</div>';
+    }
+    h += '</section>';
+  }
+  return h;
+}
 function planWhatIfHtml() {
   var W = wiState(), pace = paceStats();
   var h = '<div class="phead"><button class="pback" data-act="pback">‹ Plan</button><div><div class="eyebrow">Sandbox · nothing saves</div><div class="ptitle">What if…</div></div></div>';
-  h += '<div class="seg seg2"><button class="' + (W.mode === 'avg' ? 'on' : '') + '" aria-pressed="' + !!(W.mode === 'avg') + '" data-act="wimode" data-v="avg">My average</button>' +
-    '<button class="' + (W.mode === 'inc' ? 'on' : '') + '" aria-pressed="' + !!(W.mode === 'inc') + '" data-act="wimode" data-v="inc">A different income</button></div>';
+  h += '<div class="seg seg2"><button class="' + (W.mode === 'build' ? 'on' : '') + '" aria-pressed="' + !!(W.mode === 'build') + '" data-act="wimode" data-v="build">Build my own</button>' +
+    '<button class="' + (W.mode === 'avg' ? 'on' : '') + '" aria-pressed="' + !!(W.mode === 'avg') + '" data-act="wimode" data-v="avg">My average</button>' +
+    '<button class="' + (W.mode === 'inc' ? 'on' : '') + '" aria-pressed="' + !!(W.mode === 'inc') + '" data-act="wimode" data-v="inc">Different income</button></div>';
+  if (W.mode === 'build') return h + wiBuildHtml();
   h += '<section class="card">';
   if (W.mode === 'avg') {
     if (!pace.n) return h + '<div class="l2">Not enough history yet — log a couple of months first.</div></section>';
@@ -5493,6 +5751,7 @@ function planWhatIfHtml() {
   return h;
 }
 function whatIfResultHtml() {
+  if (wiState().mode === 'build') return wiBuildResultHtml();
   var W = wiState(), pace = paceStats(), cur = nowYM(), now = planTotals(cur), t = whatIfTotals();
   var need = t.spend + t.save, left = t.inc - need, h = '<section class="card">';
   if (W.mode === 'avg') {
@@ -10088,7 +10347,7 @@ function clickPlan(e, el, act, v) {
       break;
     case 'pgo':
       var pg1 = planState(), cur1 = nowYM();
-      if (v === 'whatif') { pg1.step = 'whatif'; }
+      if (v === 'whatif') { pg1.step = 'whatif'; wiState().mode = 'build'; }
       else if (v === 'resume') { pg1.step = 'edit'; }
       else {
         if (v === 'fix') { if (pg1.mode !== 'fix') { pg1.vals = {}; } pg1.mode = 'fix'; pg1.key = cur1 - 1; }
@@ -10204,6 +10463,38 @@ function clickPlan(e, el, act, v) {
     case 'wimode': wiState().mode = v; save(); render(); break;
     case 'wiscale': wiState().scale = +v; save(); keepScroll(render); break;
     case 'wifit': wiState().fit = !wiState().fit; save(); keepScroll(render); break;
+    case 'wiadd': case 'wiidea':
+      var wsc = wiScen(), widea = act === 'wiidea' ? WI_IDEAS[+v] : null, wit = wiNewItem(widea ? widea[0] : v, widea ? widea[1] : '');
+      save(); keepScroll(render);
+      var wfe = document.querySelector('.wirow[data-id="' + wit.id + '"] ' + (widea ? 'input[data-wi="a"]' : 'input[data-wi="n"], .wirow[data-id="' + wit.id + '"] select'));
+      if (wfe) { try { wfe.focus({ preventScroll: true }); wfe.scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' }); } catch (er) {} }
+      break;
+    case 'wirm':
+      var wrid = +el.getAttribute('data-id'), wrl = wiScen().items, wri = -1;
+      wrl.forEach(function (x, i) { if (x.id === wrid) wri = i; });
+      if (wri < 0) break;
+      var wgone = wrl.splice(wri, 1)[0];
+      save(); keepScroll(render);
+      toast('Removed ' + (wgone.n || wgone.c || 'that line'), function () { wiScen().items.splice(Math.min(wri, wiScen().items.length), 0, wgone); save(); keepScroll(render); });
+      break;
+    case 'wiper': case 'widir':
+      var wpi = wiItem(+el.getAttribute('data-id')); if (!wpi) break;
+      if (act === 'wiper') wpi.per = v; else wpi.dir = v;
+      save(); keepScroll(render); break;
+    case 'wipay': wiScen().payN = +v; save(); keepScroll(render); break;
+    case 'wiramp': wiScen().ramp = +v; save(); keepScroll(render); break;
+    case 'wigo': var wgr = $('wi_res'); if (wgr) wgr.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' }); break;
+    case 'witax': wiScen().tax = +v; save(); keepScroll(render); break;
+    case 'wiclear':
+      var wcs = wiScen();
+      if (!wcs.items.length && !wcs.rev) break;
+      if (UI.armed !== 'wiclear') { arm('wiclear', el, 'Sure? Tap again'); break; }
+      UI.armed = null;
+      var wold = JSON.stringify(wcs);
+      wiState().sc = { rev: 0, items: [], tax: 0, payN: 12, want: 0, ramp: 0, seq: 0 };
+      save(); keepScroll(render);
+      toast('Started over', function () { wiState().sc = JSON.parse(wold); save(); keepScroll(render); });
+      break;
     case 'wiuse':
       var Wv = whatIfVals(), Pw = planState(), Wt = wiState();
       if (Pw.mode === 'fix') { Pw.vals = {}; Pw.mode = 'from'; }
@@ -10939,6 +11230,7 @@ document.addEventListener('submit', function (e) {
 document.addEventListener('input', function (e) {
   var t = e.target;
   if (t.id === 'pc_amt') planCatChart();
+  else if (t.hasAttribute && t.hasAttribute('data-wi') && t.tagName !== 'SELECT') wiInput(t);
   else if (t.id === 'wi_inc' || t.id === 'wi_save') {
     var wv = parseAmt(t.value || '0'), W0 = wiState();
     if (!isNaN(wv) && wv >= 0) { if (t.id === 'wi_inc') W0.inc = wv; else W0.save = wv; save(); var wr = $('wi_res'); if (wr) wr.innerHTML = whatIfResultHtml(); }
@@ -10976,6 +11268,7 @@ document.addEventListener('change', function (e) {
     render();
   }
   else if (t.id === 'gl_c' || t.id === 'gl_by') { var gn2 = $('gl_need'); if (gn2) gn2.innerHTML = goalNeedText(); }
+  else if (t.hasAttribute && t.hasAttribute('data-wi') && t.tagName === 'SELECT') wiInput(t);
   else if (t.id === 'f_fs') { var fsh = $('f_fshint'); if (fsh) { fsh.hidden = !t.value; fsh.textContent = 'Comes out of ' + t.value + ', not this month’s budget.'; } }
   else if (t.id === 'al_email') { alertState().email = t.value.trim(); alertsChanged(); }
   else if (t.hasAttribute && t.hasAttribute('data-split-c') && UI.split) { UI.split[+t.getAttribute('data-split-c')].c = t.value; }
@@ -11053,6 +11346,7 @@ document.addEventListener('keydown', function (e) {
   // in the entry form: Enter saves (from any box), Shift+Enter adds it and opens a fresh form for the next one
   var tf = e.target && e.target.closest && e.target.closest('#txform');
   if (e.key === 'Enter' && e.target && e.target.id === 'f_tripname' && !e.isComposing) { e.preventDefault(); formTripNew(); e.target.blur(); return; }
+  if (e.key === 'Enter' && e.target && e.target.hasAttribute && e.target.hasAttribute('data-wi') && !e.isComposing) { e.preventDefault(); e.target.blur(); return; }
   if (e.key === 'Enter' && tf && !PICK && e.target.tagName !== 'TEXTAREA' && !e.isComposing) {
     if (e.target.tagName === 'BUTTON' && !(e.shiftKey || e.metaKey || e.ctrlKey)) return;   // a focused button does its own thing
     e.preventDefault();
