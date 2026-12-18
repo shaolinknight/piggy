@@ -876,13 +876,14 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .meter i,.bar i{transform-origin:0 50%}      /* 2.50: bars grow with scaleX (see animateNumbers), not by animating width */
 button:active:not(:disabled){transform:scale(.97);transition:transform .08s}
 .tx:active,.scrow:active,.crow:active,.mghead:active{transform:none;background:var(--p2)}
-/* 2.76: What-if builder */
+/* 2.77: What-if builder */
 .wibar{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:6;display:flex;gap:12px;padding:12px 16px}
 @media (max-width:699px){.wibar{top:calc(env(safe-area-inset-top) + 50px);box-shadow:0 -7px 0 var(--bg),var(--csh)}}
 html[data-bg] .wibar{box-shadow:none}
 .wibar>div{flex:1;min-width:0}
 .wibar small{display:block;font-size:12px;color:var(--t3)}
-.wibar b{display:block;font:700 24px/1.2 var(--fdisp);color:var(--t1);margin:1px 0}
+.wibar b{display:block;font:700 22px/1.2 var(--fdisp);color:var(--t1);margin:1px 0;white-space:nowrap}
+.wibar b.sm{font-size:17px}
 .wibar b.ok{color:var(--ok)}.wibar b.bad{color:var(--bad)}.wibar b.warn{color:var(--warn)}
 .wirow{padding:10px 0;border-top:1px solid var(--b1)}
 .wirow:first-of-type{border-top:0;padding-top:0}
@@ -903,13 +904,17 @@ html[data-bg] .wibar{box-shadow:none}
 .wiideas[open] summary::before{content:'−'}
 button.wibar{display:flex;width:100%;text-align:left;align-items:center;font:inherit;color:inherit}
 .wibar .chev{flex:none;margin-left:auto}
-#wi_res{scroll-margin-top:calc(env(safe-area-inset-top) + 150px)}
+#wi_step3{scroll-margin-top:calc(env(safe-area-inset-top) + 150px)}
+.chips.c4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chips.c4 .chip{padding:0 4px;justify-content:center;text-align:center;font-size:13px;white-space:nowrap}
+.wistep{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);margin-bottom:2px}
+.tb.wit .wisub td{border-top:1px solid var(--b1);font-weight:700}
 .wiadd{margin:10px 0 0}
 .wirev .amtin{width:100%}
 .tb.wit td:last-child{text-align:right;font-weight:600;white-space:nowrap}
 .tb.wit td small{display:block;font-size:12px;color:var(--t3);font-weight:400;white-space:normal}
 .tb.wit .witot td{border-top:2px solid var(--b2);font-weight:700;padding-top:10px}
-.tb.wit .ok{color:var(--ok)}.tb.wit .bad{color:var(--bad)}
+.tb.wit .ok{color:var(--ok)}.tb.wit .bad{color:var(--bad)}.tb.wit .warn{color:var(--warn)}
 .wimile{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--b1)}
 .wimile:first-of-type{border-top:0}
 .wimile b{display:block;font-size:15px}
@@ -1076,6 +1081,7 @@ html[data-glass] #view.enter .card[data-ci]{animation-name:cardinG}      /* fros
 .wiline{margin-top:10px;padding:10px 12px;border-radius:var(--r2);font-size:14px;background:var(--p2)}
 .wiline.good{border-left:4px solid var(--ok)}
 .wiline.bad{border-left:4px solid var(--bad)}
+.wiline.warn{border-left:4px solid var(--warn)}
 .scope{display:flex;gap:12px;width:100%;text-align:left;padding:14px;border-radius:var(--r);border:1px solid var(--b1);background:var(--p1);margin-bottom:8px}
 .scope b{display:block;font-weight:600}
 .scope small{display:block;color:var(--t2);font-size:13px;margin-top:2px}
@@ -5480,7 +5486,7 @@ function wiState() {
   return P.wi;
 }
 
-// ---- what-if 2.0 (2.76): a scenario you build line by line (a side business, a subscription, a raise…).
+// ---- what-if 2.0 (2.77): a scenario you build line by line (a side business, a subscription, a raise…).
 // It lives in S.plan.wi.sc on this phone only; nothing in it reaches the sheet. What comes in, less what it costs, is
 // the change to your month; the "how much would I need" lines run the same sum backwards.
 var WI_IDEAS = [
@@ -5492,7 +5498,7 @@ var WI_IDEAS = [
 ];
 function wiScen() {
   var W = wiState();
-  if (!W.sc) W.sc = { rev: 0, items: [], tax: 0, payN: 12, want: 0, ramp: 0, seq: 0 };
+  if (!W.sc) W.sc = { rev: 0, items: [], tax: 25, payN: 12, want: 0, ramp: 0, seq: 0 };
   return W.sc;
 }
 function wiItem(id) { var l = wiScen().items; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
@@ -5519,46 +5525,48 @@ function wiNewItem(kind, name) {
 }
 // The sums. F = running costs a month, v = share of sales that goes to fees and materials, once = one-time costs
 // (paid back over payN months), K = changes to the rest of your budget (a positive K frees money), t = tax set-aside.
-function wiCalc(rev) {
-  var sc = wiScen(), base = planTotals(nowYM()), F = 0, V = 0, once = 0, K = 0, used = 0;
+function wiCalc() {
+  var sc = wiScen(), base = planTotals(nowYM()), F = 0, V = 0, once = 0, K = 0, used = 0, cuts = [];
   sc.items.forEach(function (it) {
     var a = +it.a || 0; if (!(a > 0)) return;
     used++;
     if (it.t === 'out') F += it.per === 'yr' ? a / 12 : a;
     else if (it.t === 'pct') V += a / 100;
     else if (it.t === 'once') once += a;
-    else if (it.t === 'cat') K += it.dir === 'more' ? -a : Math.min(a, wiBudgetOf(it.c));       // you can't cut more than is budgeted
+    else if (it.t === 'cat') {
+      var e = it.dir === 'more' ? -a : Math.min(a, wiBudgetOf(it.c));        // you can't cut more than is budgeted
+      K += e; cuts.push({ c: it.c, e: e });
+    }
   });
-  var v = Math.min(V, 0.95), t = Math.min(Math.max(+sc.tax || 0, 0), 60) / 100, N = Math.max(1, +sc.payN || 12), sp = once / N;
-  var R = rev === undefined ? (+sc.rev || 0) : rev, want = +sc.want || 0;
-  function parts(R, spread) {
-    var varCost = R * v, Q = R - varCost - F - (spread ? sp : 0), tax = Q > 0 ? Q * t : 0;
-    return { R: R, varCost: varCost, Q: Q, tax: tax, E: Q - tax + K };
+  var v = Math.min(V, 0.95), t = Math.min(Math.max(+sc.tax || 0, 0), 60) / 100, N = Math.max(1, +sc.payN || 12);
+  var R = +sc.rev || 0, want = +sc.want || 0, ramp = Math.max(0, +sc.ramp || 0);
+  // one month once it's running at sales R: sales, less fees and materials, less running costs = profit; less tax = what you keep
+  function at(R) {
+    var varCost = R * v, profit = R - varCost - F, tax = profit > 0 ? profit * t : 0;
+    return { R: R, varCost: varCost, profit: profit, tax: tax, keep: profit - tax };
   }
-  // the money in that gives a change of w a month (running costs and the spread one-time costs, tax, other changes)
-  function need(w, spread) {
-    var G = w - K, Rn = (F + (spread ? sp : 0) + (G > 0 ? G / (1 - t) : G)) / (1 - v);
-    return Math.max(0, Rn);
+  // the sales a month that make you keep W a month
+  function salesFor(W) {
+    var Q = W > 0 ? W / (1 - t) : W;
+    return Math.max(0, (F + Q) / (1 - v));
   }
-  var cur = parts(R, true), left0 = base.inc - base.spend - base.save;
-  // month by month: what you've kept so far, starting from the one-time costs paid up front. With a ramp, sales climb in
-  // a straight line from nothing to the full amount over `ramp` months.
-  var ramp = Math.max(0, +sc.ramp || 0), cum = [-once], c = -once, payM = once > 0 ? null : 0;
+  var cur = at(R), left0 = base.inc - base.spend - base.save;
+  // month by month from the start: what you've kept so far, beginning with the start-up costs paid up front
+  var cum = [-once], c = -once, payM = once > 0 ? null : 0;
   for (var m = 1; m <= 60; m++) {
-    c += parts(ramp > 0 ? R * Math.min(1, m / ramp) : R, false).E; cum.push(c);
+    c += at(ramp > 0 ? R * Math.min(1, m / ramp) : R).keep; cum.push(c);
     if (payM === null && c >= -0.005) payM = m;
   }
   return {
-    any: used > 0 || R > 0, costs: F > 0 || once > 0 || v > 0, F: F, v: v, once: once, K: K, t: t, N: N, sp: sp, R: R, want: want, ramp: ramp,
-    base: base, left0: left0, left1: left0 + cur.E, cur: cur,
-    needRun: v < 1 ? F / (1 - v) : 0, needPay: (F + sp) / (1 - v), needHold: need(want, true),
+    any: used > 0 || R > 0, costs: F > 0 || once > 0 || v > 0, F: F, v: v, once: once, K: K, cuts: cuts, t: t, N: N, R: R, want: want, ramp: ramp,
+    base: base, left0: left0, cur: cur, left1: left0 + cur.keep + K,
+    needRun: salesFor(0), needPay: once > 0 ? salesFor(once / N) : 0, needWant: want > 0 ? salesFor(want) : 0, needHold: salesFor(-K),
     cum: cum, pay: payM, year: cum[12]
   };
 }
 function wiRefresh() {
-  var b = $('wi_bar'), r = $('wi_res');
-  if (b) b.innerHTML = wiBarInner();
-  if (r) r.innerHTML = whatIfResultHtml();
+  var C = wiCalc(), parts = { wi_bar: wiBarInner(C), wi_cost: wiCostSumHtml(C), wi_pl: wiPlHtml(C), wi_bud: wiBudHtml(C), wi_be: wiBeHtml(C), wi_year: wiYearHtml(C) };
+  Object.keys(parts).forEach(function (id) { var e = $(id); if (e) e.innerHTML = parts[id]; });
 }
 var WI_SAVE = 0;
 function wiSaveSoon() { clearTimeout(WI_SAVE); WI_SAVE = setTimeout(function () { save(); }, 600); }
@@ -5641,88 +5649,126 @@ function wiRowHtml(it) {
   }
   return h + '</div>';
 }
-function wiBarInner() {
-  var C = wiCalc(), left = C.left1;
-  if (!C.any) return '<div><small>Left over each month</small><b>' + (C.left0 >= 0 ? money(C.left0) : '−' + money(-C.left0)) + '</b><small>your plan now</small></div><i class="chev" aria-hidden="true"></i>';
-  var E = C.cur.E, cls = left < 0 ? 'bad' : E < -0.5 ? 'warn' : 'ok';       // green: no worse off than today; amber: worse off, still positive; red: short
-  return '<div><small>' + (left >= 0 ? 'Left over each month' : 'Short each month') + '</small><b class="' + cls + '">' + money(Math.abs(left)) + '</b><small>today ' + (C.left0 >= 0 ? money(C.left0) : '−' + money(-C.left0)) + (Math.abs(E) >= 0.5 ? ' · ' + (E > 0 ? '+' : '−') + money(Math.abs(E)) : '') + '</small></div>' +
-    (C.costs || C.K < 0 ? '<div><small>To keep your budget</small><b>' + money(Math.ceil(C.needHold)) + '</b><small>coming in a month</small></div>' : '') + '<i class="chev" aria-hidden="true"></i>';
+function wiMoney(n) { return (n < -0.004 ? '−' : '') + money(Math.abs(n)); }
+function wiBarInner(C) {
+  C = C || wiCalc();
+  if (!C.any) return '<div><small>Unplanned money each month</small><b>' + wiMoney(C.left0) + '</b><small>in your plan today</small></div><i class="chev" aria-hidden="true"></i>';
+  var keep = C.cur.keep, E = keep + C.K, cls = C.left1 < 0 ? 'bad' : E < -0.5 ? 'warn' : 'ok';       // green: no worse off; amber: worse off, still positive; red: short
+  return '<div><small>' + (keep >= 0 ? 'The business keeps' : 'It would cost you') + '</small><b>' + money(Math.abs(keep)) + '</b><small>a month' + (C.R ? ', after costs and tax' : '') + '</small></div>' +
+    '<div><small>Unplanned money</small><b class="' + cls + (wiMoney(C.left0).length + wiMoney(C.left1).length > 12 ? ' sm' : '') + '">' + wiMoney(C.left0) + ' → ' + wiMoney(C.left1) + '</b><small>a month, today → with this</small></div><i class="chev" aria-hidden="true"></i>';
+}
+// step 2's running total, so the list adds up where you can see it
+function wiCostSumHtml(C) {
+  C = C || wiCalc();
+  var bits = [];
+  if (C.F > 0) bits.push('<b>' + money(C.F) + '</b> a month to run');
+  if (C.v > 0) bits.push('<b>' + Math.round(C.v * 100) + '%</b> of sales for fees and materials');
+  if (C.once > 0) bits.push('<b>' + money(C.once) + '</b> to start up');
+  return bits.length ? '<div class="wiline">' + bits.join(' · ') + '</div>' : '';
+}
+// step 3: the business on its own, like a profit and loss
+function wiPlHtml(C) {
+  C = C || wiCalc();
+  var P = C.cur, rows = [];
+  rows.push(['Money in', '', '+' + money(P.R), '']);
+  if (C.v > 0) rows.push(['Fees & materials', Math.round(C.v * 100) + '% of what comes in', '−' + money(P.varCost), '']);
+  if (C.F > 0) rows.push(['Running costs', 'monthly, plus yearly ÷ 12', '−' + money(C.F), '']);
+  rows.push(['Profit before tax', '', wiMoney(P.profit), 'sub']);
+  if (C.t > 0) rows.push(['Taxes set aside', Math.round(C.t * 100) + '% of the profit', '−' + money(P.tax), '']);
+  var h = '<table class="tb ctb wit">' + rows.map(function (r) {
+    return '<tr' + (r[3] ? ' class="wisub"' : '') + '><td>' + r[0] + (r[1] ? '<small>' + r[1] + '</small>' : '') + '</td><td>' + r[2] + '</td></tr>';
+  }).join('') + '<tr class="witot"><td>' + (P.keep >= 0 ? 'You keep' : 'It costs you') + '<small>a month' + (C.ramp ? ', once sales have built up' : '') + '</small></td><td class="' + (P.keep >= 0 ? 'ok' : 'bad') + '">' + money(Math.abs(P.keep)) + '</td></tr></table>';
+  if (C.costs) h += '<div class="wiline">You break even at <b>' + money(Math.ceil(C.needRun - 0.0001)) + '</b> a month in sales. Below that, it loses money.' +
+    (P.R > 0 && P.keep > 0 ? ' At ' + money(P.R) + ', you keep about <b>' + Math.round(P.keep / P.R * 100) + '¢</b> of every $1 in sales.' : '') + '</div>';
+  return h;
+}
+// step 4: how that fits into your plan, with the sum written out
+function wiBudHtml(C) {
+  C = C || wiCalc();
+  var b = C.base, rows = [];
+  rows.push(['Your plan today', money(b.inc) + ' income − ' + money(b.spend) + ' spending − ' + money(b.save) + ' savings', wiMoney(C.left0), '']);
+  rows.push([C.cur.keep >= 0 ? 'What the business keeps' : 'What it costs you', 'from step 3', (C.cur.keep >= 0 ? '+' : '−') + money(Math.abs(C.cur.keep)), '']);
+  C.cuts.forEach(function (x) { rows.push([x.e >= 0 ? 'Spending less on ' + esc(x.c) : 'Spending more on ' + esc(x.c), '', (x.e >= 0 ? '+' : '−') + money(Math.abs(x.e)), '']); });
+  var h = '<table class="tb ctb wit">' + rows.map(function (r) {
+    return '<tr><td>' + r[0] + (r[1] ? '<small>' + r[1] + '</small>' : '') + '</td><td>' + r[2] + '</td></tr>';
+  }).join('') + '<tr class="witot"><td>Unplanned money with this<small>a month</small></td><td class="' + (C.left1 < 0 ? 'bad' : C.left1 + 0.5 < C.left0 ? 'warn' : 'ok') + '">' + wiMoney(C.left1) + '</td></tr></table>';
+  var d = C.left1 - C.left0;
+  h += '<div class="wiline ' + (C.left1 < 0 ? 'bad' : d < -0.5 ? 'warn' : 'good') + '">' + (C.left1 < 0
+    ? 'That would put your plan ' + money(-C.left1) + ' a month short.'
+    : Math.abs(d) < 0.5 ? 'Your plan stays just as it is.' : d > 0 ? 'That leaves you ' + money(d) + ' a month better off than today.' : 'That leaves you ' + money(-d) + ' a month worse off than today, but still ' + money(C.left1) + ' unplanned.') + '</div>';
+  return h;
+}
+// step 5: break-even, pay-back and your own goal, each in its own plain sentence
+function wiBeHtml(C) {
+  C = C || wiCalc();
+  function row(title, sub, need, main) {
+    var n = Math.ceil(need - 0.0001), ok = C.R + 0.005 >= need;
+    return '<div class="wimile' + (main ? ' main' : '') + '"><span><b>' + title + '</b><small>' + sub + '</small></span><em>' + money(n) + '</em>' +
+      '<i class="' + (ok ? 'ok' : 'bad') + '">' + (!C.R ? '' : ok ? '✓ you’re above that' : money(Math.ceil(need - C.R)) + ' short') + '</i></div>';
+  }
+  var h = '<div class="flabel" style="margin:0 0 4px">Sales a month you’d need</div>';
+  if (C.F > 0 || C.v > 0) h += row('To break even', 'covers the fees and running costs, nothing left for you', C.needRun, true);
+  if (C.once > 0) h += row('To pay back the start-up in ' + C.N + ' months', 'keeping ' + money(C.once / C.N) + ' a month after tax pays off the ' + money(C.once), C.needPay);
+  if (C.want > 0) h += row('To take home ' + money(C.want) + ' a month', 'after fees, running costs and tax', C.needWant);
+  if (Math.abs(C.K) > 0.005) h += row('To keep your plan as it is', C.K > 0 ? 'your ' + money(C.K) + ' of changes in step 4 covers part of the costs' : 'covers the extra ' + money(-C.K) + ' you’d spend in step 4', C.needHold);
+  if (!C.costs && !(Math.abs(C.K) > 0.005) && !(C.want > 0)) h += '<div class="l2">Add a cost above to see what it takes to cover it.</div>';
+  return h;
+}
+function wiYearHtml(C) {
+  C = C || wiCalc();
+  if (!C.costs) return '';
+  var h = '<div class="flabel" style="margin:16px 0 6px">The first year' + (C.ramp ? ', with sales building up over ' + C.ramp + ' months' : '') + '</div>';
+  if (!C.R) return h + '<div class="l2">Put in what you expect to bring in (step 1) to see how long it takes to pay off.</div>';
+  var labels = [], ticks = [], vals = [];
+  for (var cm = 0; cm <= 12; cm++) { labels.push(cm ? 'month ' + cm : 'the start'); ticks.push(String(cm)); vals.push(r2(C.cum[cm])); }
+  if (C.once > 0) h += '<div class="l2" style="margin-bottom:8px">Up front you’d put in <b>' + money(C.once) + '</b>' + (C.left0 > 0.5 ? ', about ' + (C.once / C.left0 < 1.5 ? 'a month' : Math.round(C.once / C.left0) + ' months') + ' of today’s unplanned money.' : ', which would have to come out of savings.') + '</div>';
+  h += lineChart('wic', labels, ticks, [{ name: 'Kept so far' + (C.once > 0 ? ', after the start-up costs' : ''), vals: vals }]);
+  h += '<div class="wiline ' + (C.year >= 0 ? 'good' : 'bad') + '">' + (C.once > 0
+    ? (C.pay === null ? 'The ' + money(C.once) + ' start-up isn’t paid back within five years at this amount.' : 'The ' + money(C.once) + ' start-up is paid back ' + (C.pay === 1 ? 'in the first month' : 'by month ' + C.pay) + '.')
+    : 'There are no start-up costs to pay back.') +
+    ' After 12 months you’d be ' + (C.year >= 0 ? money(C.year) + ' ahead' : money(-C.year) + ' behind') + (C.once > 0 ? ', counting the start-up' : '') + '.</div>';
+  return h;
 }
 function wiBuildHtml() {
-  var sc = wiScen(), costs = sc.items.filter(function (i) { return i.t !== 'cat'; }), cats = sc.items.filter(function (i) { return i.t === 'cat'; });
+  var sc = wiScen(), C = wiCalc(), costs = sc.items.filter(function (i) { return i.t !== 'cat'; }), cats = sc.items.filter(function (i) { return i.t === 'cat'; });
   var hasOnce = sc.items.some(function (i) { return i.t === 'once'; });
-  var h = (wiCalc().any ? '' : '<div class="sub" style="margin:-4px 0 12px">Try out a side business, a new subscription, a raise… Add what comes in and what it costs, and see what’s left. Nothing here changes your budget.</div>') +
-    '<button class="card wibar" id="wi_bar" data-act="wigo">' + wiBarInner() + '</button>';
-  h += '<section class="card"><div class="ghead"><h3>What you’d bring in</h3></div>' +
-    '<div class="field" style="margin-bottom:0"><label for="wi_rev">Money coming in each month</label><div class="amtwrap wirev"><span class="cur" aria-hidden="true">$</span><input id="wi_rev" class="amtin" inputmode="decimal" data-wi="rev" placeholder="0" value="' + (sc.rev ? fmtAmt(sc.rev) : '') + '" autocomplete="off"></div>' +
-    '<div class="hint">Side business sales, a raise, anything new. Leave it at 0 to see what it would take to cover the costs.</div></div>' +
-    '<div class="flabel" style="margin-top:14px">How fast does it get there?</div><div class="chips" style="margin-bottom:0">' + [[0, 'Right away'], [3, 'In 3 months'], [6, 'In 6 months'], [12, 'In a year']].map(function (x) {
+  var h = (C.any ? '' : '<div class="sub" style="margin:-4px 0 12px">Try an idea out before you commit: a side business, a subscription, a raise. Work down the steps; each shows its sum. “Unplanned money” is what’s left of your income after your plan’s spending and savings. Nothing here changes your plan.</div>' +
+      '<button class="btn" style="width:100%;margin-bottom:12px" data-act="wiexample">See an example side business</button>') +
+    '<button class="card wibar" id="wi_bar" data-act="wigo">' + wiBarInner(C) + '</button>';
+  // 1
+  h += '<section class="card"><div class="wistep">Step 1</div><div class="ghead"><h3>What would come in?</h3></div>' +
+    '<div class="field" style="margin-bottom:0"><label for="wi_rev">Sales or money in, each month</label><div class="amtwrap wirev"><span class="cur" aria-hidden="true">$</span><input id="wi_rev" class="amtin" inputmode="decimal" data-wi="rev" placeholder="0" value="' + (sc.rev ? fmtAmt(sc.rev) : '') + '" autocomplete="off"></div>' +
+    '<div class="hint">What you’d expect once it’s going: side business sales, a raise, anything new. Leave it at 0 to see what it would take to cover the costs.</div></div>' +
+    '<div class="flabel" style="margin-top:14px">How long until sales get there?</div><div class="chips c4" style="margin-bottom:0">' + [[0, 'Right away'], [3, '3 months'], [6, '6 months'], [12, '1 year']].map(function (x) {
       return '<button class="chip' + ((+sc.ramp || 0) === x[0] ? ' on' : '') + '" data-act="wiramp" data-v="' + x[0] + '" aria-pressed="' + ((+sc.ramp || 0) === x[0]) + '">' + x[1] + '</button>';
     }).join('') + '</div></section>';
-  h += '<section class="card"><div class="ghead"><h3>What it costs</h3></div>';
+  // 2
+  h += '<section class="card"><div class="wistep">Step 2</div><div class="ghead"><h3>What would it cost?</h3></div>';
   h += costs.map(wiRowHtml).join('');
   h += '<div class="chips wiadd"><button class="chip" data-act="wiadd" data-v="out">+ Monthly cost</button><button class="chip" data-act="wiadd" data-v="outyr">+ Yearly cost</button>' +
-    '<button class="chip" data-act="wiadd" data-v="once">+ One-time cost</button><button class="chip" data-act="wiadd" data-v="pct">+ % of sales</button></div>';
+    '<button class="chip" data-act="wiadd" data-v="once">+ Start-up cost (once)</button><button class="chip" data-act="wiadd" data-v="pct">+ Share of sales</button></div>';
   var ideas = '<div class="chips" style="margin:6px 0 0">' + WI_IDEAS.map(function (x, i) {
     return '<button class="chip" data-act="wiidea" data-v="' + i + '">' + esc(x[1]) + (x[0] === 'pct' ? ' %' : x[0] === 'once' ? ' · once' : x[0] === 'outyr' ? ' · yearly' : '') + '</button>';
   }).join('') + '</div>';
   h += costs.length ? '<details class="wiideas"><summary>Ideas for more costs</summary>' + ideas + '</details>'
     : '<div class="flabel" style="margin-top:14px">Common costs of a side business</div>' + ideas;
-  if (hasOnce) h += '<div class="flabel" style="margin-top:12px">Pay the one-time costs back within</div><div class="chips">' + [6, 12, 24, 36].map(function (n) {
-    return '<button class="chip' + (sc.payN === n ? ' on' : '') + '" data-act="wipay" data-v="' + n + '" aria-pressed="' + (sc.payN === n) + '">' + n + ' months</button>';
-  }).join('') + '</div>';
-  h += '<div class="flabel" style="margin-top:12px">Set aside for taxes</div><div class="chips" style="margin-bottom:4px">' + [0, 15, 25, 30].map(function (n) {
-    return '<button class="chip' + ((+sc.tax || 0) === n ? ' on' : '') + '" data-act="witax" data-v="' + n + '" aria-pressed="' + ((+sc.tax || 0) === n) + '">' + (n ? n + '%' : 'None') + '</button>';
-  }).join('') + '</div><div class="hint">A share of what’s left after costs. Self-employed profit is usually taxed, so it’s worth putting something here. A rough guess, not tax advice.</div></section>';
-  h += '<section class="card"><div class="ghead"><h3>Other changes to your budget</h3></div>' + (cats.length ? cats.map(wiRowHtml).join('') : '<div class="l2" style="margin-bottom:8px">Cut back somewhere to pay for it, or spend more somewhere because of it.</div>') +
+  h += '<div id="wi_cost">' + wiCostSumHtml(C) + '</div></section>';
+  // all five steps show from the start (with zeros), so the flow is clear before anything is typed in
+  h += '<div id="wi_after">';
+  h += '<section class="card" id="wi_step3"><div class="wistep">Step 3</div><div class="ghead"><h3>What would you keep?</h3></div><div id="wi_pl">' + wiPlHtml(C) + '</div>' +
+    '<div class="flabel" style="margin-top:12px">Set aside for taxes</div><div class="chips c4" style="margin-bottom:4px">' + [0, 15, 25, 30].map(function (n) {
+      return '<button class="chip' + ((+sc.tax || 0) === n ? ' on' : '') + '" data-act="witax" data-v="' + n + '" aria-pressed="' + ((+sc.tax || 0) === n) + '">' + (n ? n + '%' : 'None') + '</button>';
+    }).join('') + '</div><div class="hint">Profit from a side business is usually taxed, so this starts at 25%. Change it to match your situation. A rough guess, not tax advice.</div></section>';
+  h += '<section class="card"><div class="wistep">Step 4</div><div class="ghead"><h3>What does that do to your plan?</h3></div><div id="wi_bud">' + wiBudHtml(C) + '</div>' +
+    '<div class="flabel" style="margin-top:14px">Change something else to pay for it?</div>' + (cats.length ? cats.map(wiRowHtml).join('') : '') +
     '<div class="chips wiadd"><button class="chip" data-act="wiadd" data-v="less">+ Spend less on…</button><button class="chip" data-act="wiadd" data-v="more">+ Spend more on…</button></div></section>';
-  h += '<div id="wi_res">' + whatIfResultHtml() + '</div>';
+  h += '<section class="card"><div class="wistep">Step 5</div><div class="ghead"><h3>Is it worth it?</h3></div><div id="wi_be">' + wiBeHtml(C) + '</div>';
+  if (hasOnce) h += '<div class="flabel" style="margin-top:12px">Pay the start-up back within (months)</div><div class="chips c4" style="margin-bottom:0">' + [6, 12, 24, 36].map(function (n) {
+    return '<button class="chip' + (sc.payN === n ? ' on' : '') + '" data-act="wipay" data-v="' + n + '" aria-pressed="' + (sc.payN === n) + '">' + n + '</button>';
+  }).join('') + '</div>';
+  h += '<div class="field" style="margin:14px 0 0"><label for="wi_want">What would you like to take home each month?</label><div class="amtwrap wirev"><span class="cur" aria-hidden="true">$</span><input id="wi_want" class="amtin" inputmode="decimal" data-wi="want" placeholder="0" value="' + (C.want ? fmtAmt(C.want) : '') + '" autocomplete="off"></div></div>' +
+    '<div id="wi_year">' + wiYearHtml(C) + '</div></section></div>';
   h += '<div class="btns" style="margin-top:4px"><button class="btn danger" data-act="wiclear" id="wi_clear">Start over</button><button class="btn" data-act="pback">Done</button></div>';
-  return h;
-}
-function wiBuildResultHtml() {
-  var sc = wiScen(), C = wiCalc();
-  if (!C.any) return '<section class="card"><div class="l2">Add what you expect to bring in, or a cost, and what it does to your month shows up here.</div></section>';
-  var E = C.cur.E, h = '<section class="card"><div class="ghead"><h3>What it does to your month</h3>' + (C.ramp ? '<span>once it’s running</span>' : '') + '</div>';
-  var rows = [];
-  if (C.R) rows.push(['Money in', '+' + money(C.R)]);
-  if (C.F) rows.push(['Running costs', '−' + money(C.F)]);
-  if (C.v) rows.push(['Fees & materials <small>' + Math.round(C.v * 100) + '% of what comes in</small>', '−' + money(C.cur.varCost)]);
-  if (C.once) rows.push(['One-time costs <small>' + money(C.once) + ', paid back over ' + C.N + ' months</small>', '−' + money(C.sp)]);
-  if (C.cur.tax > 0.005) rows.push(['Set aside for taxes <small>' + Math.round(C.t * 100) + '% of what’s left</small>', '−' + money(C.cur.tax)]);
-  if (Math.abs(C.K) > 0.005) rows.push(['Other budget changes', (C.K > 0 ? '+' : '−') + money(Math.abs(C.K))]);
-  h += '<table class="tb ctb wit">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') +
-    '<tr class="witot"><td>Change to your month</td><td class="' + (E >= 0 ? 'ok' : 'bad') + '">' + (E >= 0 ? '+' : '−') + money(Math.abs(E)) + '</td></tr></table>';
-  h += '<div class="wiline ' + (C.left1 >= 0 ? 'good' : 'bad') + '">' + (C.left1 >= 0 ? 'That leaves ' + money(C.left1) + ' a month, against ' + (C.left0 >= 0 ? money(C.left0) : '−' + money(-C.left0)) + ' today.'
-    : 'That puts you ' + money(-C.left1) + ' a month short, against ' + (C.left0 >= 0 ? money(C.left0) + ' left over' : money(-C.left0) + ' short') + ' today.') + '</div></section>';
-  if (C.costs || C.K < 0) {
-    var ms = [], same = C.once > 0 && Math.abs(C.needPay - C.needHold) < 1;
-    if (C.F > 0 || C.v > 0) ms.push(['Covers its running costs', 'costs and fees, before anything for you', C.needRun, 0]);
-    if (C.once > 0 && !same) ms.push(['Pays back the one-time costs in ' + C.N + ' months', 'running costs plus ' + money(C.sp) + ' a month towards ' + money(C.once), C.needPay, 0]);
-    ms.push(['Keeps your budget the same' + (C.want > 0 ? ' and leaves ' + money(C.want) + ' extra' : ''),
-      ['same left-over as today' + (C.t > 0 ? ', after tax' : '') + (Math.abs(C.K) > 0.005 ? ' and your other changes' : ''), same ? 'pays back the ' + money(C.once) + ' in ' + C.N + ' months' : ''].filter(Boolean).join(' · '), C.needHold, 1]);
-    ms.sort(function (a, b) { return a[2] - b[2] || a[3] - b[3]; });
-    h += '<section class="card"><div class="ghead"><h3>What you’d need to bring in</h3><span>a month, once it’s running</span></div>' + ms.map(function (x) {
-      var need = Math.ceil(x[2] - 0.0001), ok = C.R + 0.005 >= x[2];
-      return '<div class="wimile' + (x[3] ? ' main' : '') + '"><span><b>' + x[0] + '</b><small>' + x[1] + '</small></span><em>' + money(need) + '</em>' +
-        '<i class="' + (ok ? 'ok' : 'bad') + '">' + (!C.R ? '' : ok ? '✓ you’re above that' : money(Math.ceil(x[2] - C.R)) + ' short') + '</i></div>';
-    }).join('') + '<div class="field" style="margin:12px 0 0"><label for="wi_want">I’d also like to keep an extra, each month</label><div class="amtwrap wirev"><span class="cur" aria-hidden="true">$</span><input id="wi_want" class="amtin" inputmode="decimal" data-wi="want" placeholder="0" value="' + (C.want ? fmtAmt(C.want) : '') + '" autocomplete="off"></div></div></section>';
-  }
-  if (C.costs) {
-    h += '<section class="card"><div class="ghead"><h3>The first year</h3><span>' + (C.ramp ? 'sales build up over ' + C.ramp + ' months' : 'month by month') + '</span></div>';
-    if (!C.R) h += '<div class="l2">Put in what you expect to bring in each month to see how long it takes to pay off.</div>';
-    else {
-      var labels = [], ticks = [], vals = [];
-      for (var cm = 0; cm <= 12; cm++) { labels.push(cm ? 'month ' + cm : 'the start'); ticks.push(String(cm)); vals.push(r2(C.cum[cm])); }
-      if (C.once > 0) h += '<div class="l2" style="margin-bottom:8px">Up front you’d put in <b>' + money(C.once) + '</b>' + (C.left0 > 0.5 ? ', about ' + (C.once / C.left0 < 1.5 ? 'a month' : Math.round(C.once / C.left0) + ' months') + ' of today’s left-over.' : ', which would have to come out of savings.') + '</div>';
-      h += lineChart('wic', labels, ticks, [{ name: 'Kept so far' + (C.once > 0 ? ', after the one-time costs' : ''), vals: vals }]);
-      h += '<div class="wiline ' + (C.year >= 0 ? 'good' : 'bad') + '">' + (C.once > 0
-        ? (C.pay === null ? 'The ' + money(C.once) + ' of one-time costs isn’t paid back within five years at this amount.' : 'The ' + money(C.once) + ' of one-time costs is paid back ' + (C.pay === 1 ? 'in the first month' : 'by month ' + C.pay) + '.')
-        : 'There are no one-time costs to pay back.') +
-        ' After 12 months you’d be ' + (C.year >= 0 ? money(C.year) + ' ahead' : money(-C.year) + ' behind') + (C.once > 0 ? ', counting the one-time costs' : '') + '.</div>';
-    }
-    h += '</section>';
-  }
   return h;
 }
 function planWhatIfHtml() {
@@ -5751,7 +5797,6 @@ function planWhatIfHtml() {
   return h;
 }
 function whatIfResultHtml() {
-  if (wiState().mode === 'build') return wiBuildResultHtml();
   var W = wiState(), pace = paceStats(), cur = nowYM(), now = planTotals(cur), t = whatIfTotals();
   var need = t.spend + t.save, left = t.inc - need, h = '<section class="card">';
   if (W.mode === 'avg') {
@@ -10483,15 +10528,23 @@ function clickPlan(e, el, act, v) {
       save(); keepScroll(render); break;
     case 'wipay': wiScen().payN = +v; save(); keepScroll(render); break;
     case 'wiramp': wiScen().ramp = +v; save(); keepScroll(render); break;
-    case 'wigo': var wgr = $('wi_res'); if (wgr) wgr.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' }); break;
+    case 'wigo': var wgr = $('wi_step3') || $('wi_bar'); if (wgr) wgr.scrollIntoView({ block: 'start', behavior: REDUCED ? 'auto' : 'smooth' }); break;
     case 'witax': wiScen().tax = +v; save(); keepScroll(render); break;
+    case 'wiexample':
+      var wex = wiScen();
+      if (wex.items.length || wex.rev) break;
+      wex.rev = 800; wex.ramp = 3; wex.tax = 25; wex.payN = 12; wex.want = 400;
+      [['out', 'Software & tools', 30], ['out', 'Website & hosting', 15], ['outyr', 'Business insurance', 240], ['pct', 'Payment & platform fees', 3], ['once', 'Equipment & tools', 500]].forEach(function (x) { wiNewItem(x[0], x[1]).a = x[2]; });
+      save(); keepScroll(render); window.scrollTo(0, 0);
+      toast('Example numbers: change them to yours, or Start over', function () { wiState().sc = { rev: 0, items: [], tax: 25, payN: 12, want: 0, ramp: 0, seq: 0 }; save(); keepScroll(render); });
+      break;
     case 'wiclear':
       var wcs = wiScen();
       if (!wcs.items.length && !wcs.rev) break;
       if (UI.armed !== 'wiclear') { arm('wiclear', el, 'Sure? Tap again'); break; }
       UI.armed = null;
       var wold = JSON.stringify(wcs);
-      wiState().sc = { rev: 0, items: [], tax: 0, payN: 12, want: 0, ramp: 0, seq: 0 };
+      wiState().sc = { rev: 0, items: [], tax: 25, payN: 12, want: 0, ramp: 0, seq: 0 };
       save(); keepScroll(render);
       toast('Started over', function () { wiState().sc = JSON.parse(wold); save(); keepScroll(render); });
       break;
@@ -11599,7 +11652,7 @@ document.addEventListener('click', function (e) {
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
   { v: '2.76', items: [
-    ['🧮', 'A what-if you build yourself', 'Plan → Ahead → Try a what-if now starts with “Build my own”: put in what you’d bring in, add costs (monthly, yearly, one-time, or a share of sales), set aside for taxes, and see what it does to your month. It also works backwards: how much would have to come in to cover the costs, to keep your budget the same, or to pay back what you put in up front. Sales can start slow, and a chart shows when it pays back.']
+    ['🧮', 'What-if builder', 'Plan → Ahead → Try a what-if.']
   ] },
   { v: '2.75', items: [
     ['🐖', 'Savings match your sheet', 'Plan → Savings now shows what’s really in each account: the amount from the savings section at the bottom of your sheet’s year tab (money used included), plus anything you’ve logged since. Needs the sheet script update (version 24).']
