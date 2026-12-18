@@ -2979,19 +2979,33 @@ var SP_LOOK = {
 function splashSeason(d) { var m = d.getMonth(); return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; }
 // the piggy from the icon, with one small thing for the season
 function splashPigSvg(season) {
+  // The ear sits on the head, above and behind the eye (it was on the back, which read as a fin; it overlaps the body at
+  // both ends so no gap shows), the snout has a pink front with the nostrils on it, and the coin slot is in the middle of
+  // the back (x 76 to 100: the coin, the sparkles and the circle that shows the app all aim at x 88). The scarf is a band wrapped round the body behind
+  // the head, clipped to the body so it follows it.
   var acc = {
-    winter: '<path d="M108 84 Q118 96 130 86 L130 78 Q118 86 108 76Z" fill="#d64545"/><path d="M112 92 L121 94 L118 112 L109 110Z" fill="#b83232"/>',
-    spring: '<g transform="translate(78 46)"><circle cx="0" cy="-6" r="4.2" fill="#ff8fc0"/><circle cx="5.7" cy="-1.9" r="4.2" fill="#ff8fc0"/><circle cx="3.5" cy="4.9" r="4.2" fill="#ff8fc0"/><circle cx="-3.5" cy="4.9" r="4.2" fill="#ff8fc0"/><circle cx="-5.7" cy="-1.9" r="4.2" fill="#ff8fc0"/><circle cx="0" cy="0" r="3" fill="#ffd54f"/></g>',
-    summer: '<rect x="105" y="70" width="19" height="11" rx="4.5" fill="#1d1d1d"/><path d="M105 74 L94 71" stroke="#1d1d1d" stroke-width="2.4" stroke-linecap="round"/>',
-    autumn: '<path d="M92 50 Q103 32 120 44 Q110 60 92 50Z" fill="#e8833a"/><path d="M95 49 L113 43" stroke="#b5561c" stroke-width="1.6" stroke-linecap="round"/>'
+    winter: '<clipPath id="spclip"><ellipse cx="88" cy="88" rx="52" ry="38"/></clipPath>' +
+      '<g clip-path="url(#spclip)"><path d="M100 44 Q110 88 100 132 L113 132 Q123 88 113 44Z" fill="#d64545"/>' +
+      '<path d="M103 46 Q112 88 103 130" fill="none" stroke="#f6d9d9" stroke-width="2.2"/><path d="M108 46 Q117 88 108 130" fill="none" stroke="#f6d9d9" stroke-width="2.2"/></g>',
+    spring: '', summer: '', autumn: ''
   }[season];
+  var top = {
+    winter: '',
+    spring: '<g transform="translate(116 53) scale(.72)"><circle cx="0" cy="-6" r="4.2" fill="#ff8fc0"/><circle cx="5.7" cy="-1.9" r="4.2" fill="#ff8fc0"/><circle cx="3.5" cy="4.9" r="4.2" fill="#ff8fc0"/><circle cx="-3.5" cy="4.9" r="4.2" fill="#ff8fc0"/><circle cx="-5.7" cy="-1.9" r="4.2" fill="#ff8fc0"/><circle cx="0" cy="0" r="3" fill="#ffd54f"/></g>',
+    summer: '<rect x="109" y="71" width="20" height="11" rx="4.5" fill="#1d1d1d"/><path d="M109 75 L100 72" stroke="#1d1d1d" stroke-width="2.4" stroke-linecap="round"/>',
+    autumn: '<g transform="rotate(-18 52 60)"><path d="M38 64 Q46 50 66 55 Q60 70 38 64Z" fill="#e8833a"/><path d="M41 63 L61 57" stroke="#b5561c" stroke-width="1.6" stroke-linecap="round"/></g>'
+  }[season];
+  // the scarf's knot and two short ends, hanging down the front of the body
+  var tails = season === 'winter' ? '<ellipse cx="108" cy="113" rx="8" ry="6" fill="#c23a3a"/><path d="M102 115 L110 117 L108 133 L99 131Z" fill="#d64545"/><path d="M108 115 L116 114 L117 128 L110 129Z" fill="#c23a3a"/>' : '';
   return '<svg viewBox="0 0 180 140" aria-hidden="true"><g class="spbody">' +
     '<rect class="spleg a" x="50" y="106" width="14" height="28" rx="5" fill="#d9c8ac"/><rect class="spleg b" x="100" y="106" width="14" height="28" rx="5" fill="#d9c8ac"/>' +
     '<path d="M36 82 C26 82 26 70 34 70" fill="none" stroke="#fbf3e4" stroke-width="5" stroke-linecap="round"/>' +
-    '<ellipse cx="88" cy="88" rx="52" ry="38" fill="#fbf3e4"/><path d="M66 56 L60 36 L80 50Z" fill="#fbf3e4"/>' +
-    '<rect x="132" y="76" width="20" height="24" rx="8" fill="#fbf3e4"/><circle cx="141" cy="84" r="2.5" fill="#4a3a30"/><circle cx="141" cy="92" r="2.5" fill="#4a3a30"/>' +
-    '<circle cx="114" cy="76" r="4.5" fill="#2a2a2a"/><rect x="74" y="56" width="28" height="6" rx="3" fill="#4a3a30"/>' + acc +
-    '<rect class="spleg b" x="56" y="106" width="14" height="28" rx="5" fill="#fbf3e4"/><rect class="spleg a" x="104" y="106" width="14" height="28" rx="5" fill="#fbf3e4"/></g></svg>';
+    '<ellipse cx="88" cy="88" rx="52" ry="38" fill="#fbf3e4"/>' + acc +
+    '<path d="M112 58 Q113 47 119 40 Q127 48 130 68Z" fill="#fbf3e4"/><path d="M115 57 Q116 50 119 46 Q124 51 126 62Z" fill="#f0b8b0"/>' +
+    '<rect x="131" y="77" width="22" height="22" rx="9" fill="#fbf3e4"/><ellipse cx="150" cy="88" rx="5.5" ry="10.5" fill="#f0b8b0"/>' +
+    '<ellipse cx="149.6" cy="83.6" rx="1.5" ry="2.3" fill="#4a3a30"/><ellipse cx="150.6" cy="92.4" rx="1.5" ry="2.3" fill="#4a3a30"/>' +
+    '<circle cx="119" cy="77" r="4.5" fill="#2a2a2a"/><rect x="76" y="56" width="24" height="6" rx="3" fill="#4a3a30"/>' + top +
+    '<rect class="spleg b" x="56" y="106" width="14" height="28" rx="5" fill="#fbf3e4"/><rect class="spleg a" x="104" y="106" width="14" height="28" rx="5" fill="#fbf3e4"/>' + tails + '</g></svg>';
 }
 function splashHtml(season, quick) {
   var n = quick ? 7 : 16, p = '', k = '', i;

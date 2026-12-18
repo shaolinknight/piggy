@@ -72,6 +72,23 @@ test('Settings → This phone → Opening animation changes the choice', async f
   await expect(page.locator('#sheet [data-act="splashmode"][data-v="off"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the coin slot is in the middle of the back, and the coin, the sparkles and the circle all aim at it', async function ({ page, app }) {
+  await app.boot({ state: boot.connectedState(), flags: { __noSplash: false, __splashHold: true } });
+  await page.waitForSelector('#splash .spstage');
+  await page.evaluate(function () { document.getAnimations().forEach(function (a) { a.pause(); a.currentTime = 1230; }); });   // the coin has just landed
+  var m = await page.evaluate(function () {
+    function mid(e) { var r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom }; }
+    var body = mid(document.querySelector('#splash .spbody ellipse[rx="52"]')), slot = mid(document.querySelector('#splash .spbody rect[height="6"]')),
+      coin = mid(document.querySelector('#splash .spcoin')), spark = mid(document.querySelector('#splash .spk')), rv = document.getElementById('spreveal');
+    return { body: body.x, slot: slot.x, coin: coin.x, spark: spark.x, circle: parseFloat(rv.style.left), coinBottom: coin.bottom, slotTop: slot.top };
+  });
+  expect(Math.abs(m.slot - m.body)).toBeLessThan(1);       // the slot is at the middle of the body
+  expect(Math.abs(m.coin - m.slot)).toBeLessThan(1);       // the coin lands in it
+  expect(Math.abs(m.spark - m.slot)).toBeLessThan(2);      // the sparkles fly from it
+  expect(Math.abs(m.circle - m.slot)).toBeLessThan(1);     // and the circle that shows the app starts there
+  expect(Math.abs(m.coinBottom - m.slotTop)).toBeLessThan(2);
+});
+
 test('a tap skips it', async function ({ page, app }) {
   await app.boot({ state: boot.connectedState(), flags: { __noSplash: false } });
   await expect(page.locator('#splash')).toHaveClass(/\bfull\b/);
