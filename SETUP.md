@@ -16,6 +16,23 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.76
+
+- **What-if 2.0: build your own.** Plan → Ahead → **Try a what-if** now opens on **Build my own** (the two old what-ifs, **My average** and **Different income**, are still there as tabs; the second is shortened from "A different income").
+  - **Money coming in** each month, and how fast it gets there (right away, or building up over 3, 6 or 12 months).
+  - **Costs:** monthly, yearly, one-time (paid back over 6, 12, 24 or 36 months), or a share of what comes in (fees, materials). Tap **Ideas for more costs** for a list of common side-business ones. Remove a line with ×, with an Undo.
+  - **Set aside for taxes:** none, 15%, 25% or 30% of what's left after costs. A rough guess, not tax advice.
+  - **Other changes to your budget:** spend less (or more) on a category. You can free up at most what's budgeted there.
+  - **What it does to your month,** as a table, plus a bar that stays at the top while you scroll: left over each month (green if you're no worse off, amber if worse off but still positive, red if short) and how much would have to come in to keep your budget the same. Tap it to jump to the breakdown.
+  - **What you'd need to bring in:** to cover the running costs, to pay back the one-time costs, and to keep your budget the same (optionally with an extra amount you'd like to keep).
+  - **The first year:** a month-by-month chart of what you've kept, after the one-time costs, and when it pays back.
+- It's a sandbox: nothing is saved to your budget or your sheet. The scenario is kept on this phone until you **Start over**. It isn't synced to other devices.
+- No sheet script change (still 24). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-50`)
+
 ## What's new in 2.75 (sheet script 24)
 
 - **The savings hub matches your sheet.** Plan → Savings used to add up only what you logged going into each savings category, so money used from an account and never logged in Piggy was never taken off (your "savings" showed about $11,000; your sheet says $1,645). With script 24, Piggy reads the savings section at the bottom of each year's tab: each account's amount under every month ("Current" or "running total") and what was used beside it.

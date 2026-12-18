@@ -1665,7 +1665,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.75';
+var VERSION = '2.76';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11598,6 +11598,9 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.76', items: [
+    ['🧮', 'A what-if you build yourself', 'Plan → Ahead → Try a what-if now starts with “Build my own”: put in what you’d bring in, add costs (monthly, yearly, one-time, or a share of sales), set aside for taxes, and see what it does to your month. It also works backwards: how much would have to come in to cover the costs, to keep your budget the same, or to pay back what you put in up front. Sales can start slow, and a chart shows when it pays back.']
+  ] },
   { v: '2.75', items: [
     ['🐖', 'Savings match your sheet', 'Plan → Savings now shows what’s really in each account: the amount from the savings section at the bottom of your sheet’s year tab (money used included), plus anything you’ve logged since. Needs the sheet script update (version 24).']
   ] },
