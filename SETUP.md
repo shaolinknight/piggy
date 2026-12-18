@@ -16,6 +16,17 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.80
+
+- **A better piggy icon.** The app icon uses the same pig as the opening screen now: the ear on its head (it was on the back and looked like a fin), a pink snout with the nostrils on its front, and the coin right over the slot in the middle of its back. It's the same in the icon picker (Settings → Appearance) and in the tab and Home Screen icons.
+- **To see it on your Home Screen you have to remove Piggy and add it again.** iPhone only reads an app's icon when it's added. Before you do: removing Piggy from the Home Screen also removes the copy it keeps on the phone, so make sure the sync dot is green (nothing waiting to send) and have your sheet's web app URL and passcode ready to connect again. Everything else comes back from your sheet.
+- No sheet script change (still 24). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html` (the pig in `ICONS.piggy`, and the inline Home Screen and tab icons)
+- `public/icon-192.png`, `public/icon-512.png` (also used as the maskable icon and for reminder notifications)
+- `public/sw.js` (cache `piggy-shell-54`)
+
 ## What's new in 2.79
 
 - **A tidier piggy on the opening screen.** The ear moved from the pig's back (where it looked like a fin) to its head, above and behind the eye, with a pink inside. The snout has a pink front with the nostrils on it. The coin slot stays in the middle of the back, and the coin drops right into it (a test checks the coin, the sparkles and the circle that shows the app all line up with it). The ear is smaller and tucked into the body with no gap. The winter scarf now wraps round the pig's body behind its head (striped, with a knot and two short ends), the spring flower is tucked behind its ear, and the autumn leaf sits on its back. The summer sunglasses are as they were.

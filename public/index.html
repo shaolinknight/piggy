@@ -1707,7 +1707,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.79';
+var VERSION = '2.80';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11742,6 +11742,9 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.80', items: [
+    ['🐷', 'A better piggy icon', 'The app icon’s pig now has its ear on its head (it sat on its back and looked like a fin), a pink snout, and the coin right over the slot. To see it on your Home Screen, remove Piggy and add it again: iPhone only changes an icon then.']
+  ] },
   { v: '2.79', items: [
     ['🐷', 'A tidier piggy', 'On the opening screen the piggy’s ear is now on its head (it sat on its back and looked like a fin), its snout is pink at the front with the nostrils on it, and the winter scarf wraps round its body with a knot and two ends.']
   ] },
