@@ -925,26 +925,64 @@ button.wibar{display:flex;width:100%;text-align:left;align-items:center;font:inh
 .wimile.main+.wimile{border-top-color:transparent}
 .wimile i{grid-column:2;font-style:normal;font-size:13px;font-weight:600;text-align:right}
 .wimile i.ok{color:var(--ok)}.wimile i.bad{color:var(--bad)}
-/* 2.72: opening the app. The icon pops in on the theme's colour, then fades as the app shows; nothing waits on the sheet */
-#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg)}
-#splash i{width:96px;height:96px;border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.16);opacity:0}
-#splash i svg{display:block;width:100%;height:100%}
-/* the icon draws itself: each shape's outline traces in, then they fill */
-#splash .dr{stroke-linecap:round;stroke-linejoin:round}
-#splash.go .dr{animation:sdraw .52s cubic-bezier(.45,0,.2,1) var(--d) both}
-#splash .df{fill-opacity:0}
-#splash.go .df{animation:sdraw .52s cubic-bezier(.45,0,.2,1) var(--d) both,sfill .32s ease-out .82s forwards}
-@keyframes sdraw{to{stroke-dashoffset:0}}
-@keyframes sfill{to{fill-opacity:1;stroke-opacity:0}}
-#splash b{font:600 22px/1.2 var(--fdisp);color:var(--t1);opacity:0}
-#splash.go i{animation:splashIn .45s cubic-bezier(.34,1.45,.64,1) both}
-#splash.go b{animation:splashUp .45s cubic-bezier(.2,.8,.2,1) .5s both}
-#splash.out{animation:splashOut .32s ease-in forwards;pointer-events:none}
-#splash.out i{opacity:1;animation:splashGrow .32s ease-in forwards}
-@keyframes splashIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@keyframes splashUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes splashOut{to{opacity:0}}
-@keyframes splashGrow{to{transform:scale(1.1)}}
+/* 2.78: opening the app. A season-coloured screen; the piggy walks in, a coin drops into its slot, and a circle spreads
+   from the slot to show the app. Only transform and opacity move. The timings here match SP_MS in splashGo(). */
+#splash{position:fixed;inset:0;z-index:100;overflow:hidden;background:var(--bg);touch-action:manipulation}
+#splash .spbg{position:absolute;inset:0;background:var(--spc);animation:spfade .3s ease-out both}
+#splash .spfall{position:absolute;inset:0;pointer-events:none}
+#splash .spp{position:absolute;top:-24px;left:var(--x);width:var(--s);height:var(--s);background:var(--spd);opacity:0;animation:spfall var(--t) linear var(--dl) infinite}
+.sp-winter .spp{border-radius:50%}
+.sp-spring .spp{border-radius:80% 0 80% 0;height:calc(var(--s) * .62)}
+.sp-autumn .spp{border-radius:0 90% 0 90%}
+.sp-summer .spp{border-radius:50%;box-shadow:0 0 8px 2px var(--spd);animation-name:spglint}
+#splash .spstage{position:absolute;left:50%;top:50%;width:240px;height:200px;margin:-110px 0 0 -120px}
+#splash .spwalk{position:absolute;inset:0}
+#splash .spbob{position:absolute;inset:0}
+#splash .spsh{position:absolute;left:44px;bottom:2px;width:136px;height:12px;border-radius:50%;background:rgba(0,0,0,.22)}
+#splash svg{position:absolute;left:0;bottom:0;width:240px;height:187px;overflow:visible}
+#splash .spbody{transform-box:fill-box;transform-origin:50% 100%}
+#splash .spleg{transform-box:fill-box;transform-origin:50% 0}
+#splash .spcoin{position:absolute;left:100px;top:60px;width:34px;height:34px;opacity:0}
+#splash .spcoin i{display:block;width:100%;height:100%;border-radius:50%;background:#f2c14e;box-shadow:inset 0 0 0 4px #f8dc8a,inset 0 0 0 6px #c9962a}
+#splash .spname{position:absolute;left:0;right:0;bottom:-44px;text-align:center;font:600 24px/1.2 var(--fdisp);color:#fff;opacity:0}
+#splash .spk{position:absolute;left:117px;top:92px;width:5px;height:14px;margin:-7px 0 0 -2px;border-radius:3px;background:#f8dc8a;opacity:0}
+#splash .spreveal{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--bg);transform:scale(0)}
+/* full: walk in, drop, bounce, reveal */
+#splash.full .spwalk{animation:spwalk .8s cubic-bezier(.2,.7,.3,1) both}
+#splash.full .spbob{animation:spbob .2s ease-in-out 4 both}
+#splash.full .spleg{animation:splegs .4s ease-in-out 2 both}
+#splash.full .spleg.b{animation-delay:.2s}
+#splash.full .spcoin{animation:spcoin .6s both;animation-delay:.75s}
+#splash.full .spcoin i{animation:spspin .24s linear 3 both;animation-delay:.75s}
+#splash.full .spbody{animation:spsquash .5s both;animation-delay:1.23s}
+#splash.full .spk{animation:spspark .5s ease-out both;animation-delay:1.26s}
+#splash.full .spname{animation:spname .4s ease-out 1.3s both}
+#splash.full .spreveal{animation:spreveal .5s cubic-bezier(.55,0,.25,1) 1.65s both}
+/* quick: already there, drop straight away */
+#splash.quick .spcoin{animation:spcoin .45s both;animation-delay:.05s}
+#splash.quick .spcoin i{animation:spspin .2s linear 2 both;animation-delay:.05s}
+#splash.quick .spbody{animation:spsquash .45s both;animation-delay:.41s}
+#splash.quick .spk{animation:spspark .4s ease-out both;animation-delay:.43s}
+#splash.quick .spname{animation:spname .3s ease-out .4s both}
+#splash.quick .spreveal{animation:spreveal .35s cubic-bezier(.55,0,.25,1) .65s both}
+#splash.out{animation:spout .2s ease-in forwards;pointer-events:none}
+@keyframes spfade{from{opacity:0}to{opacity:1}}
+@keyframes spfall{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:.9}90%{opacity:.9}100%{transform:translate(var(--sw),112vh) rotate(var(--r));opacity:0}}
+@keyframes spglint{0%{transform:translate(0,30vh) scale(.4);opacity:0}30%{opacity:.9}60%{opacity:.5;transform:translate(var(--sw),60vh) scale(1)}100%{transform:translate(0,90vh) scale(.4);opacity:0}}
+@keyframes spwalk{from{transform:translateX(calc(-50vw - 160px))}to{transform:none}}
+@keyframes spbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes splegs{0%{transform:rotate(0)}25%{transform:rotate(26deg)}75%{transform:rotate(-26deg)}100%{transform:rotate(0)}}
+@keyframes spcoin{0%{opacity:1;transform:translateY(-52vh);animation-timing-function:cubic-bezier(.55,.085,.68,.53)}80%{opacity:1;transform:translateY(-6px);animation-timing-function:ease-out}100%{opacity:0;transform:translateY(14px) scale(.9,.15)}}
+@keyframes spsquash{0%{transform:none}25%{transform:scale(1.06,.88)}55%{transform:translateY(-10px) scale(.97,1.04)}100%{transform:none}}
+@keyframes spspark{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scaleY(.4)}20%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-46px) scaleY(1)}}
+@keyframes spspin{0%{transform:scaleX(1)}50%{transform:scaleX(.12)}100%{transform:scaleX(1)}}
+@keyframes spname{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spreveal{to{transform:scale(var(--rs))}}
+@keyframes spout{to{opacity:0}}
+#splash.red .spbg{animation:none}
+#splash.red .spcoin,#splash.red .spk,#splash.red .spfall{display:none}
+#splash.red .spname{opacity:1;animation:none}
+#splash.red .spreveal{display:none}
 /* 2.72: on opening and on a tab change, the cards rise into place one after another; their bars and chart columns grow */
 @keyframes cardin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes cardinG{from{transform:translateY(10px)}to{transform:none}}
@@ -959,8 +997,6 @@ html[data-glass] #view.enter .card[data-ci]{animation-name:cardinG}      /* fros
      so the app stays calm without anything snapping. */
   *,*::before,*::after{transition-property:opacity,color,background-color,border-color,outline-color,box-shadow,fill,stroke,visibility !important}
   #view.fade,#view.vin{animation:vin .2s ease-out !important}
-  #splash.go i,#splash.go b{animation:vin .3s ease-out both !important}
-  #splash.out,#splash.out i{animation:splashOut .25s ease-out forwards !important}
   #view.enter .card[data-ci]{animation:vin .3s ease-out both !important}
   html[data-glass] #view.enter .card[data-ci],#view.enter .card[data-ci] .bar i,#view.enter .card[data-ci] .meter i,#view.enter .card[data-ci] .col i{animation:none !important}
   .dchip{animation:dchipR 2.1s ease-out forwards !important}
@@ -1638,7 +1674,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><i id="splashIco"></i><b id="splashName"></b></div>
+<div id="splash" aria-hidden="true"></div>
 <div id="app">
   <header class="top">
     <div class="brand">Piggy</div>
@@ -2928,35 +2964,67 @@ function enterCards() {
 }
 // 2.72: opening the app shows the icon for a moment (the app is already drawn behind it from this phone's copy), then
 // the cards rise in. Not after Piggy reloads itself for an update, and not when it opens straight to a new entry.
+// 2.78: the opening is a coin drop. A screen in the season's colour (from today's date, whatever background you've
+// picked), snow, petals, leaves or glints drifting down; the piggy walks in, a coin drops into its slot, a few sparkles,
+// and a circle spreads from the slot to show the app. The first open of the day plays all of it (about 2 seconds); later
+// opens that day get a quick version (about 1). Tap the screen to skip. Not after Piggy reloads itself for an update, and
+// not when it opens straight to a new entry. Settings → This phone → Opening animation can make it every time, or off.
+var SP_MS = { full: 2150, quick: 1000, red: 700 };        // when the reveal ends: keep in step with the CSS delays on #splash
+var SP_LOOK = {
+  winter: { c: ['#23508c', '#14305a'], d: '#ffffff' },
+  spring: { c: ['#a63d78', '#5e1f45'], d: '#ffd6e8' },
+  summer: { c: ['#0e7c92', '#0a4a5a'], d: '#ffe28a' },
+  autumn: { c: ['#a8491a', '#5e290a'], d: '#f4a45c' }
+};
+function splashSeason(d) { var m = d.getMonth(); return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn'; }
+// the piggy from the icon, with one small thing for the season
+function splashPigSvg(season) {
+  var acc = {
+    winter: '<path d="M108 84 Q118 96 130 86 L130 78 Q118 86 108 76Z" fill="#d64545"/><path d="M112 92 L121 94 L118 112 L109 110Z" fill="#b83232"/>',
+    spring: '<g transform="translate(78 46)"><circle cx="0" cy="-6" r="4.2" fill="#ff8fc0"/><circle cx="5.7" cy="-1.9" r="4.2" fill="#ff8fc0"/><circle cx="3.5" cy="4.9" r="4.2" fill="#ff8fc0"/><circle cx="-3.5" cy="4.9" r="4.2" fill="#ff8fc0"/><circle cx="-5.7" cy="-1.9" r="4.2" fill="#ff8fc0"/><circle cx="0" cy="0" r="3" fill="#ffd54f"/></g>',
+    summer: '<rect x="105" y="70" width="19" height="11" rx="4.5" fill="#1d1d1d"/><path d="M105 74 L94 71" stroke="#1d1d1d" stroke-width="2.4" stroke-linecap="round"/>',
+    autumn: '<path d="M92 50 Q103 32 120 44 Q110 60 92 50Z" fill="#e8833a"/><path d="M95 49 L113 43" stroke="#b5561c" stroke-width="1.6" stroke-linecap="round"/>'
+  }[season];
+  return '<svg viewBox="0 0 180 140" aria-hidden="true"><g class="spbody">' +
+    '<rect class="spleg a" x="50" y="106" width="14" height="28" rx="5" fill="#d9c8ac"/><rect class="spleg b" x="100" y="106" width="14" height="28" rx="5" fill="#d9c8ac"/>' +
+    '<path d="M36 82 C26 82 26 70 34 70" fill="none" stroke="#fbf3e4" stroke-width="5" stroke-linecap="round"/>' +
+    '<ellipse cx="88" cy="88" rx="52" ry="38" fill="#fbf3e4"/><path d="M66 56 L60 36 L80 50Z" fill="#fbf3e4"/>' +
+    '<rect x="132" y="76" width="20" height="24" rx="8" fill="#fbf3e4"/><circle cx="141" cy="84" r="2.5" fill="#4a3a30"/><circle cx="141" cy="92" r="2.5" fill="#4a3a30"/>' +
+    '<circle cx="114" cy="76" r="4.5" fill="#2a2a2a"/><rect x="74" y="56" width="28" height="6" rx="3" fill="#4a3a30"/>' + acc +
+    '<rect class="spleg b" x="56" y="106" width="14" height="28" rx="5" fill="#fbf3e4"/><rect class="spleg a" x="104" y="106" width="14" height="28" rx="5" fill="#fbf3e4"/></g></svg>';
+}
+function splashHtml(season, quick) {
+  var n = quick ? 7 : 16, p = '', k = '', i;
+  for (i = 0; i < n; i++) p += '<i class="spp" style="--x:' + ((i * 53 + 7) % 100) + 'vw;--s:' + (5 + (i * 7) % 6) + 'px;--t:' + (2.8 + ((i * 13) % 10) / 6).toFixed(2) + 's;--dl:-' + ((i * 0.41) % 3).toFixed(2) + 's;--sw:' + ((i % 2 ? 1 : -1) * (18 + (i * 11) % 34)) + 'px;--r:' + (160 + i * 37) + 'deg"></i>';
+  for (i = 0; i < 7; i++) k += '<i class="spk" style="--a:' + (-75 + i * 25) + 'deg"></i>';
+  return '<div class="spbg"></div><div class="spfall">' + p + '</div><div class="spstage" id="spstage"><div class="spwalk"><div class="spsh"></div><div class="spbob">' + splashPigSvg(season) +
+    '</div></div><div class="spcoin"><i></i></div>' + k + '<div class="spname">' + esc(appName()) + '</div></div><div class="spreveal" id="spreveal"></div>';
+}
 function splashGo(skip) {
   var sp = $('splash'); if (!sp) return;
-  try { if (sessionStorage.getItem('piggy.opened')) skip = true; sessionStorage.setItem('piggy.opened', '1'); } catch (e) {}
+  var mode = S.cfg.splash === 'always' || S.cfg.splash === 'off' ? S.cfg.splash : 'day', today = todayStr(), last = '';
+  try { if (sessionStorage.getItem('piggy.opened')) skip = true; sessionStorage.setItem('piggy.opened', '1'); last = localStorage.getItem('piggy.splashDay') || ''; } catch (e) {}
+  if (mode === 'off') skip = true;
   if (skip || window.__noSplash) { sp.parentNode.removeChild(sp); if (!skip) return; enterCards(); return; }
-  var box = $('splashIco');
-  box.innerHTML = iconSvg(S.cfg.icon || 'piggy');
-  if (!REDUCED) drawIcon(box.querySelector('svg'));
-  $('splashName').textContent = S.cfg.appname || 'Piggy';
-  sp.classList.add('go');
-  var at = Math.max(0, (REDUCED ? 450 : 1350) - (window.performance ? performance.now() : 0));
-  setTimeout(function () {
+  var quick = mode === 'day' && last === today, season = splashSeason(new Date()), L = SP_LOOK[season];
+  var dark = document.documentElement.getAttribute('data-tone') === 'dark';
+  try { if (!quick) localStorage.setItem('piggy.splashDay', today); } catch (e) {}
+  sp.className = 'sp-' + season + ' ' + (REDUCED ? 'red' : quick ? 'quick' : 'full');
+  sp.style.setProperty('--spc', L.c[dark ? 1 : 0]); sp.style.setProperty('--spd', L.d);
+  sp.innerHTML = splashHtml(season, quick);
+  // the circle that shows the app starts at the piggy's coin slot and grows until it covers the screen
+  var st = $('spstage').getBoundingClientRect(), cx = st.left + 117, cy = st.top + 92, W = window.innerWidth, H = window.innerHeight, rv = $('spreveal');
+  rv.style.left = cx + 'px'; rv.style.top = cy + 'px';
+  rv.style.setProperty('--rs', Math.ceil(Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 2 / 40) + 1);
+  var done = false, t = 0;
+  function finish() {
+    if (done) return; done = true; clearTimeout(t);
     sp.classList.add('out'); enterCards();
-    setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 380);
-  }, at);
-}
-// The icon's tile pops in, then every shape on it is traced as an outline (one after another) and filled in.
-function drawIcon(svg) {
-  if (!svg) return;
-  var els = svg.querySelectorAll('rect,circle,ellipse,path,line,polygon,polyline'), k = 0;
-  for (var i = 1; i < els.length; i++) {                    // the first is the tile itself
-    var el = els[i], len = 0;
-    try { len = el.getTotalLength(); } catch (e) { len = 0; }
-    if (!(len > 0)) continue;
-    var fill = el.getAttribute('fill'), filled = fill && fill !== 'none';
-    if (filled && !el.getAttribute('stroke')) { el.setAttribute('stroke', fill); el.setAttribute('stroke-width', '4'); }
-    el.style.strokeDasharray = len; el.style.strokeDashoffset = len;
-    el.style.setProperty('--d', (150 + k++ * 45) + 'ms');
-    el.setAttribute('class', filled ? 'dr df' : 'dr');
+    setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 240);
   }
+  if (window.__splashHold) return;                       // (tests step through the frames by hand)
+  t = setTimeout(finish, REDUCED ? SP_MS.red : quick ? SP_MS.quick : SP_MS.full);
+  sp.addEventListener('pointerdown', finish);
 }
 // 2.72: the + button gives a little bounce once a new entry is saved
 function fabPop() {
@@ -8475,12 +8543,16 @@ function deviceSetHtml() {
   if (showH) val.push(np === 'on' ? 'Piggy keypad' : kbName);
   if (showQ) val.push(qp === 'bottom' ? 'Search at bottom' : 'Search at top');
   if (showH) val.push('Haptics ' + hp);
+  if (S.cfg.splash === 'off') val.push('No opening animation');
   if (S.cfg.launchAdd) val.push('Quick add');
   var h = '<details class="set" data-sec="device"' + (isOpen('device') ? ' open' : '') + '><summary>' + (isPhone() ? 'This phone' : 'This device') + '<span>' + val.join(' · ') + '</span></summary><div class="inner">';
   if (showH) h += '<div class="flabel">Typing amounts</div>' + seg('npad', { off: kbName, on: 'Piggy keypad' }, np) +
     '<div class="hint" style="margin-bottom:12px">Piggy’s keypad has bigger keys, doesn’t make the screen jump, and adds up: type 12.50+4.25 for a split bill.</div>';
   if (showQ) h += '<div class="flabel">Search &amp; filters in Activity</div>' + seg('qpos', { top: 'Top', bottom: 'Bottom' }, qp) +
     '<div class="hint" style="margin-bottom:12px">Bottom puts them just above the tabs, like Safari’s address bar. While you type, they glide up to the top.</div>';
+  var spm = S.cfg.splash === 'always' || S.cfg.splash === 'off' ? S.cfg.splash : 'day';
+  h += '<div class="flabel">Opening animation</div>' + seg('splashmode', { day: 'Once a day', always: 'Every time', off: 'Off' }, spm) +
+    '<div class="hint" style="margin-bottom:12px">The piggy walks in and drops a coin in its slot. Once a day gets the whole thing and later opens a quick one. Tap the screen to skip it.</div>';
   if (showH) h += '<div class="flabel">Haptics</div>' + seg('haptic', { on: 'On', off: 'Off' }, hp) +
     '<div class="hint">A light tap you can feel when you save or delete, and when a swipe has gone far enough to do something. Follows your phone’s System Haptics setting.</div>';
   h += (showQ || showH ? '<div style="margin-top:16px"></div>' : '') + quickAddHtml();
@@ -10197,6 +10269,7 @@ function clickNav(e, el, act, v) {
     case 'sback': sheetBack(); break;
     case 'qpos': S.cfg.qpos = v === 'bottom' ? 'bottom' : 'top'; save(); renderSheet(); render(); break;
     case 'haptic': S.cfg.haptic = v !== 'off'; save(); renderSheet(); haptic(); break;
+    case 'splashmode': S.cfg.splash = v; save(); renderSheet(); break;
     case 'npad': S.cfg.npad = v === 'on'; save(); renderSheet(); break;
     case 'ajump': if (!UI.bulk) openSheet('ajump', +v); break;
     case 'ajumpgo': closeSheet(); setTimeout(function () { ajumpGo(+v); }, 30); break;
