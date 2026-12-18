@@ -16,6 +16,20 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.78
+
+- **A coin-drop opening.** It replaces the icon that drew itself. The screen is a solid colour for the season (winter blue, spring rose, summer teal, autumn rust; darker in dark mode), with snow, petals, leaves or golden glints drifting down. The piggy walks in from the left, a coin falls from the top of the screen into its slot, the piggy squashes and hops, a few sparkles fly, its name fades in, and a circle spreads from the slot to show the app, with the cards rising in.
+  - The season comes from today's date (December to February winter, March to May spring, June to August summer, September to November autumn, northern hemisphere), whatever background you've picked. The piggy wears something for it: a scarf, a flower, sunglasses, a leaf.
+  - **The first open of each day** plays all of it (about 2 seconds). **Later opens that day** get a quick version (about 1 second). **Tap the screen** to skip it at any time.
+  - **Settings → This phone → Opening animation:** Once a day (the default), Every time, or Off. With Reduce Motion on, you get the piggy and its name for a moment, with nothing moving.
+  - It still doesn't play after Piggy reloads itself for an update, or when Piggy opens straight to a new entry (Quick add).
+  - The phone remembers which day it last played the full version in its own storage (`piggy.splashDay`), not in your data.
+- No sheet script change (still 24). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-52`)
+
 ## What's new in 2.77
 
 - **What-if 2.0: build your own, step by step.** Plan → Ahead → **Try a what-if** opens on **Build my own**. The old two (**My average**, **Different income**, shortened from "A different income") are still there as tabs. Five steps, each showing its own sum, so no number comes from nowhere:

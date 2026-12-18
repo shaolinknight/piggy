@@ -1707,7 +1707,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.77';
+var VERSION = '2.78';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11724,6 +11724,9 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.78', items: [
+    ['🐷', 'A coin-drop opening', 'The piggy walks in on a screen in the season’s colour, with snow, petals, leaves or glints drifting past, a coin drops into its slot, and the app opens up from there. The first open of the day plays it all; later opens that day are quick. Tap to skip it. Settings → This phone → Opening animation: once a day, every time, or off.']
+  ] },
   { v: '2.77', items: [
     ['🧮', 'A what-if you build step by step', 'Plan → Ahead → Try a what-if opens on “Build my own”: five steps that each show their sum. What would come in, what it would cost (monthly, yearly, start-up, or a share of sales), what you’d keep after tax, what that does to your plan’s unplanned money, and whether it’s worth it: break-even, how long to pay the start-up back, and what you’d need to take home what you want. “See an example” shows how the numbers fit.']
   ] },
