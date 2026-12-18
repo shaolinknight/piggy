@@ -16,22 +16,22 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
-## What's new in 2.76
+## What's new in 2.77
 
-- **What-if 2.0: build your own.** Plan → Ahead → **Try a what-if** now opens on **Build my own** (the two old what-ifs, **My average** and **Different income**, are still there as tabs; the second is shortened from "A different income").
-  - **Money coming in** each month, and how fast it gets there (right away, or building up over 3, 6 or 12 months).
-  - **Costs:** monthly, yearly, one-time (paid back over 6, 12, 24 or 36 months), or a share of what comes in (fees, materials). Tap **Ideas for more costs** for a list of common side-business ones. Remove a line with ×, with an Undo.
-  - **Set aside for taxes:** none, 15%, 25% or 30% of what's left after costs. A rough guess, not tax advice.
-  - **Other changes to your budget:** spend less (or more) on a category. You can free up at most what's budgeted there.
-  - **What it does to your month,** as a table, plus a bar that stays at the top while you scroll: left over each month (green if you're no worse off, amber if worse off but still positive, red if short) and how much would have to come in to keep your budget the same. Tap it to jump to the breakdown.
-  - **What you'd need to bring in:** to cover the running costs, to pay back the one-time costs, and to keep your budget the same (optionally with an extra amount you'd like to keep).
-  - **The first year:** a month-by-month chart of what you've kept, after the one-time costs, and when it pays back.
-- It's a sandbox: nothing is saved to your budget or your sheet. The scenario is kept on this phone until you **Start over**. It isn't synced to other devices.
+- **What-if 2.0: build your own, step by step.** Plan → Ahead → **Try a what-if** opens on **Build my own**. The old two (**My average**, **Different income**, shortened from "A different income") are still there as tabs. Five steps, each showing its own sum, so no number comes from nowhere:
+  1. **What would come in?** Sales (or any new money) a month, and how long until they get there (right away, or building up over 3, 6 or 12 months).
+  2. **What would it cost?** Monthly or yearly costs, a start-up cost paid once, or a share of sales (fees, materials). A running total sits under the list. **Ideas for more costs** lists common side-business ones.
+  3. **What would you keep?** A small profit and loss: money in, less fees and running costs, profit, less tax, what you keep. It says where you break even, and how much of each $1 in sales you keep. Taxes start at 25% (None, 15%, 25% or 30%): profit from a side business is usually taxed. A rough guess, not tax advice.
+  4. **What does that do to your plan?** Your plan today written out ($5,400 income − $4,740 spending − $540 savings = $120 unplanned), plus what the business keeps, plus any change you add here (spend less, or more, on a category; you can free up at most what's budgeted there), equals your unplanned money with this.
+  5. **Is it worth it?** The sales you'd need a month: to break even, to pay the start-up back in 6, 12, 24 or 36 months, to take home an amount you choose, and (if you changed something in step 4) to keep your plan as it is. Below, a month-by-month chart of the first year and when it pays back.
+- A bar stays at the top while you scroll: what the business keeps, and your unplanned money today → with this (green if you're no worse off, amber if worse off but still positive, red if short). Tap it to jump to step 3.
+- **See an example side business** fills in sample numbers so you can see how the steps fit; the Undo puts it back.
+- It's a sandbox: nothing is saved to your plan or your sheet. The scenario stays on this phone until you **Start over**; it isn't synced to other devices.
 - No sheet script change (still 24). The reminder server is unchanged.
 
 Files changed:
 - `public/index.html`
-- `public/sw.js` (cache `piggy-shell-50`)
+- `public/sw.js` (cache `piggy-shell-51`)
 
 ## What's new in 2.75 (sheet script 24)
 
