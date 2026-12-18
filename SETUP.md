@@ -16,10 +16,20 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.79
+
+- **A tidier piggy on the opening screen.** The ear moved from the pig's back (where it looked like a fin) to its head, above and behind the eye, with a pink inside. The snout has a pink front with the nostrils on it. The coin slot stays in the middle of the back, and the coin drops right into it (a test checks the coin, the sparkles and the circle that shows the app all line up with it). The ear is smaller and tucked into the body with no gap. The winter scarf now wraps round the pig's body behind its head (striped, with a knot and two short ends), the spring flower is tucked behind its ear, and the autumn leaf sits on its back. The summer sunglasses are as they were.
+- The Home Screen icon uses the same pig and still has the old ear on its back. It's unchanged for now: iPhone only updates an app's icon when it's removed and added again.
+- No sheet script change (still 24). The reminder server is unchanged.
+
+Files changed:
+- `public/index.html`
+- `public/sw.js` (cache `piggy-shell-53`)
+
 ## What's new in 2.78
 
 - **A coin-drop opening.** It replaces the icon that drew itself. The screen is a solid colour for the season (winter blue, spring rose, summer teal, autumn rust; darker in dark mode), with snow, petals, leaves or golden glints drifting down. The piggy walks in from the left, a coin falls from the top of the screen into its slot, the piggy squashes and hops, a few sparkles fly, its name fades in, and a circle spreads from the slot to show the app, with the cards rising in.
-  - The season comes from today's date (December to February winter, March to May spring, June to August summer, September to November autumn, northern hemisphere), whatever background you've picked. The piggy wears something for it: a scarf, a flower, sunglasses, a leaf.
+  - The season comes from today's date (December to February winter, March to May spring, June to August summer, September to November autumn, northern hemisphere), whatever background you've picked. The piggy wears something for it: a scarf, a flower, sunglasses, a leaf (the pig itself was tidied in 2.79).
   - **The first open of each day** plays all of it (about 2 seconds). **Later opens that day** get a quick version (about 1 second). **Tap the screen** to skip it at any time.
   - **Settings → This phone → Opening animation:** Once a day (the default), Every time, or Off. With Reduce Motion on, you get the piggy and its name for a moment, with nothing moving.
   - It still doesn't play after Piggy reloads itself for an update, or when Piggy opens straight to a new entry (Quick add).

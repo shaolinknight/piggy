@@ -1707,7 +1707,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.78';
+var VERSION = '2.79';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11738,6 +11738,9 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.79', items: [
+    ['🐷', 'A tidier piggy', 'On the opening screen the piggy’s ear is now on its head (it sat on its back and looked like a fin), its snout is pink at the front with the nostrils on it, and the winter scarf wraps round its body with a knot and two ends.']
+  ] },
   { v: '2.78', items: [
     ['🐷', 'A coin-drop opening', 'The piggy walks in on a screen in the season’s colour, with snow, petals, leaves or glints drifting past, a coin drops into its slot, and the app opens up from there. The first open of the day plays it all; later opens that day are quick. Tap to skip it. Settings → This phone → Opening animation: once a day, every time, or off.']
   ] },
