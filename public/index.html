@@ -1671,6 +1671,31 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 .bgsw.on{border-color:var(--ac);color:var(--t1)}
 .bgsw i{display:block;width:100%;aspect-ratio:4/3;border-radius:calc(var(--r2) - 2px);border:1px solid var(--b1)}
 .bgsw span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 2.81, the Quiet look (Settings, Appearance, Look): the same colours, cities and seasons, with calmer surfaces. Plain cards, one colour for
+   every bar, labels in sentence case, text tabs instead of pill switches, and a thin line (not a pill) for "today". Standard stays as it was. */
+html[data-look=quiet] .eyebrow,html[data-look=quiet] .stat span,html[data-look=quiet] .field label,html[data-look=quiet] .flabel,html[data-look=quiet] .bsec,
+html[data-look=quiet] table.tb th,html[data-look=quiet] .kpi span,html[data-look=quiet] .pksec,html[data-look=quiet] .stylecard small,html[data-look=quiet] .ovhead h3,
+html[data-look=quiet] .psect,html[data-look=quiet] .sgrp,html[data-look=quiet] .ptot span,html[data-look=quiet] .wistep,html[data-look=quiet] .psum .stats small,
+html[data-look=quiet] .th,html[data-look=quiet] .sxh,html[data-look=quiet] .lhead,html[data-look=quiet] .pth{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px}
+html[data-look=quiet] .card.hero{background:var(--p1)}
+html[data-look=quiet] .hnow .hstat{background:none;padding:0;border-radius:0}
+html[data-look=quiet] .meter{height:8px;border-radius:4px}
+html[data-look=quiet] .meter i{border-radius:4px}
+html[data-look=quiet] .meter b{top:-6px;bottom:-6px;box-shadow:0 0 0 2px var(--p1)}
+html[data-look=quiet] .mgroup .bar i:not(.over):not(.good){background:var(--ac)}
+html[data-look=quiet] .bar{height:4px;border-radius:2px}
+html[data-look=quiet] .bar i{border-radius:2px}
+html[data-look=quiet] .mgname b::before,html[data-look=quiet] .lgroup .lname b::before{width:8px;height:8px;border-radius:50%}
+html[data-look=quiet] .seg{background:none;border-radius:0;padding:0;box-shadow:inset 0 -1px 0 var(--b1)}
+html[data-look=quiet] .seg button{border-radius:0;background:none;box-shadow:none;position:relative;color:var(--t2);font-weight:500}
+html[data-look=quiet] .seg button.on{background:none;box-shadow:none;color:var(--t1);font-weight:600}
+html[data-look=quiet] .seg button.on::before{content:'';position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:1px;background:var(--t1)}
+html[data-look=quiet] .chip{border-radius:var(--r2)}
+html[data-look=quiet] .card.mgroup{border-radius:0;margin-bottom:0}
+html[data-look=quiet] .card.mgroup + .card.mgroup{border-top:1px solid var(--b1)}
+html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup){border-radius:var(--r) var(--r) 0 0}
+html[data-look=quiet] .card.mgroup:not(:has(+ .mgroup)){border-radius:0 0 var(--r) var(--r);margin-bottom:12px}
+html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){border-radius:var(--r)}
 </style>
 </head>
 <body>
@@ -1707,7 +1732,7 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.80';
+var VERSION = '2.81';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1725,6 +1750,9 @@ var INCOME_CATS = ['paychecks', 'freelance', 'other'];
 // 2.32: twelve colorways, each from a season or a landscape, spread around the color wheel. Besides the base colors each has a two-tone tint for the top card (ha, hb) and a color per budget group (gb bills, gg giving,
 // gd daily living, go going out, gn one-time, gs savings). Every text color clears 4.5:1 on the surfaces it sits on, in light and dark.
 var PALETTES = {
+  paper: { name: 'Paper & ink',
+    light: { bg:'#f7f4ee',p1:'#fdfbf7',p2:'#efe9df',b1:'#e3ddd2',b2:'#c9c1b3',t1:'#1f1b16',t2:'#5e554a',t3:'#6b6256',ac:'#16233f',acd:'#e3e6ee',bf:'#f6f1e4',ok:'#2f7a35',bad:'#b3261e',warn:'#8a5100',s1:'#16233f',s2:'#8a6410',s3:'#4f6fa8',ha:'#fdfbf7',hb:'#fdfbf7',gb:'#4f6fa8',gg:'#a85a80',gd:'#3f8a7f',go:'#b0703d',gn:'#7662a8',gs:'#4f8a56' },
+    dark:  { bg:'#0b0d14',p1:'#11141c',p2:'#1a1e28',b1:'#242938',b2:'#363d51',t1:'#eef0f5',t2:'#a3a9b8',t3:'#8e96aa',ac:'#d9dde8',acd:'#242938',bf:'#0b0d14',ok:'#4cc38a',bad:'#ff7b72',warn:'#e9a33b',s1:'#d9dde8',s2:'#e0b04a',s3:'#8aa6d6',ha:'#11141c',hb:'#11141c',gb:'#7e9fd6',gg:'#d98aaf',gd:'#6fbdb0',go:'#e0a070',gn:'#a897d8',gs:'#7bc48a' } },
   ember: { name: 'Ember',
     light: { bg:'#f6e9e7',p1:'#fdfbfb',p2:'#efe1df',b1:'#e2d7d5',b2:'#cabcba',t1:'#231715',t2:'#614f4c',t3:'#72605d',ac:'#b3261e',acd:'#f4d9d7',bf:'#ffffff',ok:'#2b6f30',bad:'#b3261e',warn:'#8a5100',s1:'#d94a2b',s2:'#b6811b',s3:'#3f6e8c',ha:'#ffd9cc',hb:'#ffe9b8',gb:'#3f6e8c',gg:'#a8326e',gd:'#c4512b',go:'#b6811b',gn:'#7a4fb0',gs:'#3c8a4e' },
     dark:  { bg:'#1b0e0b',p1:'#261512',p2:'#321e1b',b1:'#392623',b2:'#4d3835',t1:'#f1ebea',t2:'#cdbebc',t3:'#ac9c9a',ac:'#f17b74',acd:'#47211f',bf:'#210908',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#e06b52',s2:'#e5b14d',s3:'#72a2c0',ha:'#48281e',hb:'#3e341d',gb:'#79a6c3',gg:'#d36a9f',gd:'#dc7f60',go:'#e6b556',gn:'#9a79c3',gs:'#78c48a' } },
@@ -2298,6 +2326,7 @@ function applyTheme() {
   else { root.removeAttribute('data-bg'); root.style.removeProperty('--sc'); }
   if (glassOn()) root.setAttribute('data-glass', 'on'); else root.removeAttribute('data-glass');
   root.setAttribute('data-tone', dark ? 'dark' : 'light');
+  if (S.cfg.look === 'quiet') root.setAttribute('data-look', 'quiet'); else root.removeAttribute('data-look');   // 2.81: the Quiet look sits on top of any colour, city or season
   var v = dark ? pal.dark : pal.light, st = document.documentElement.style;
   Object.keys(v).forEach(function (k) { st.setProperty('--' + k, v[k]); });
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
@@ -2981,12 +3010,12 @@ function splashSeason(d) { var m = d.getMonth(); return m === 11 || m < 2 ? 'win
 function splashPigSvg(season) {
   // The ear sits on the head, above and behind the eye (it was on the back, which read as a fin; it overlaps the body at
   // both ends so no gap shows), the snout has a pink front with the nostrils on it, and the coin slot is in the middle of
-  // the back (x 76 to 100: the coin, the sparkles and the circle that shows the app all aim at x 88). The scarf is a band wrapped round the body behind
-  // the head, clipped to the body so it follows it.
+  // the back (x 76 to 100: the coin, the sparkles and the circle that shows the app all aim at x 88). The scarf is a band wrapped round the neck, just behind
+  // the eye and in front of the slot (clipped to the body so it follows it), tied with a knot and two ends at the chin.
   var acc = {
-    winter: '<clipPath id="spclip"><ellipse cx="88" cy="88" rx="52" ry="38"/></clipPath>' +
-      '<g clip-path="url(#spclip)"><path d="M100 44 Q110 88 100 132 L113 132 Q123 88 113 44Z" fill="#d64545"/>' +
-      '<path d="M103 46 Q112 88 103 130" fill="none" stroke="#f6d9d9" stroke-width="2.2"/><path d="M108 46 Q117 88 108 130" fill="none" stroke="#f6d9d9" stroke-width="2.2"/></g>',
+    winter: '<clipPath id="spclip"><ellipse cx="88" cy="88" rx="55" ry="41"/></clipPath>' +
+      '<g clip-path="url(#spclip)"><path d="M100 47 L111 47 Q114 84 128 110 L114 118 Q102 90 100 47Z" fill="#d64545"/>' +
+      '<path d="M104 48 Q106 86 119 113" fill="none" stroke="#f6d9d9" stroke-width="2" stroke-linecap="round"/><path d="M108 48 Q110 84 123 109" fill="none" stroke="#f6d9d9" stroke-width="2" stroke-linecap="round"/></g>',
     spring: '', summer: '', autumn: ''
   }[season];
   var top = {
@@ -2996,7 +3025,7 @@ function splashPigSvg(season) {
     autumn: '<g transform="rotate(-18 52 60)"><path d="M38 64 Q46 50 66 55 Q60 70 38 64Z" fill="#e8833a"/><path d="M41 63 L61 57" stroke="#b5561c" stroke-width="1.6" stroke-linecap="round"/></g>'
   }[season];
   // the scarf's knot and two short ends, hanging down the front of the body
-  var tails = season === 'winter' ? '<ellipse cx="108" cy="113" rx="8" ry="6" fill="#c23a3a"/><path d="M102 115 L110 117 L108 133 L99 131Z" fill="#d64545"/><path d="M108 115 L116 114 L117 128 L110 129Z" fill="#c23a3a"/>' : '';
+  var tails = season === 'winter' ? '<path d="M120 113 L131 111 L135 131 L123 133Z" fill="#c23a3a"/><path d="M124 113 L135 117 L141 129 L130 132Z" fill="#d64545"/><path d="M126 121 L133 123 M128 126 L135 127" stroke="#f6d9d9" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="121" cy="113" rx="8.5" ry="7" fill="#b83333"/><path d="M116 112 Q121 108 126 112" fill="none" stroke="#f6d9d9" stroke-width="1.6" stroke-linecap="round"/>' : '';
   return '<svg viewBox="0 0 180 140" aria-hidden="true"><g class="spbody">' +
     '<rect class="spleg a" x="50" y="106" width="14" height="28" rx="5" fill="#d9c8ac"/><rect class="spleg b" x="100" y="106" width="14" height="28" rx="5" fill="#d9c8ac"/>' +
     '<path d="M36 82 C26 82 26 70 34 70" fill="none" stroke="#fbf3e4" stroke-width="5" stroke-linecap="round"/>' +
@@ -8713,9 +8742,11 @@ function appearanceHtml() {
   }
   var sc = scene();
   var h = '<details class="set" data-sec="look"' + (isOpen('look') ? ' open' : '') + '><summary>Appearance<span>' + (sc ? sc.name : pal.name) + ' · ' +
-    ({ auto: 'Auto', light: 'Light', dark: 'Dark' })[S.cfg.mode] + '</span></summary><div class="inner">';
+    ({ auto: 'Auto', light: 'Light', dark: 'Dark' })[S.cfg.mode] + (S.cfg.look === 'quiet' ? ' · Quiet' : '') + '</span></summary><div class="inner">';
   // 2.55: pick one look from three kinds: a colour, or a city or season picture behind the app (with the colour's accents)
   var tab = UI.lookTab || (sc ? sc.kind : 'colors');
+  h += '<div class="flabel">Look</div>' + seg('look', { classic: 'Standard', quiet: 'Quiet' }, S.cfg.look === 'quiet' ? 'quiet' : 'classic') +
+    '<div class="hint" style="margin:-4px 0 12px">Quiet is calmer: plain cards, one colour for the bars, sentence-case labels and a thin line for today. It works with every colour, city and season.</div>';
   h += seg('looktab', { colors: 'Colors', cities: 'Cities', seasons: 'Seasons' }, tab);
   if (tab === 'colors') {
     var b = '<div class="swatches" style="margin-top:12px">';
@@ -11310,6 +11341,7 @@ function clickSettings(e, el, act, v) {
     case 'mode': S.cfg.mode = v; save(); applyTheme(); renderSheet(); break;
     case 'looktab': UI.lookTab = v; var sct2 = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = sct2; break;
     case 'bg': S.cfg.bg = SCENES[v] ? v : ''; save(); applyTheme(); var scb = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scb; break;
+    case 'look': S.cfg.look = v === 'quiet' ? 'quiet' : 'classic'; save(); applyTheme(); var scl = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scl; render(); break;
     case 'glass': S.cfg.glass = v === 'off' ? 'off' : 'on'; save(); applyTheme(); var scg = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scg; break;
     case 'export': exportData(); break;
     case 'copydetails': copyDetails(); break;
@@ -11742,6 +11774,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.81', items: [
+    ['🪶', 'A quieter look to try', 'Settings, Appearance, Look: switch to Quiet for plain cards, one colour for every bar, sentence-case labels and a thin line for today. It works with every colour, city and season, and Standard is still there. There is also a new colour, Paper & ink.'],
+    ['🧣', 'The winter scarf', 'On the opening screen the winter piggy’s scarf now wraps its neck, with a knot and two ends, and stays clear of the coin slot.']
+  ] },
   { v: '2.80', items: [
     ['🐷', 'A better piggy icon', 'The app icon’s pig now has its ear on its head (it sat on its back and looked like a fin), a pink snout, and the coin right over the slot. To see it on your Home Screen, remove Piggy and add it again: iPhone only changes an icon then.']
   ] },

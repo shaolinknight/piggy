@@ -16,6 +16,15 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.81
+
+- **A quieter look to try.** Settings → Appearance → **Look**: **Standard** (as before) or **Quiet**. Quiet keeps your colour, city or season and calms the surfaces: plain cards, one colour for every bar (the group colours shrink to small dots), the budget groups sit in one list, labels in sentence case, text tabs with a thin underline instead of pill switches, and a thin line for today on the month's bar. It is saved on this phone only (not synced), and off until you pick it.
+- **A new colour, Paper & ink** (first in Appearance → Colors): warm paper by day, ink by night, navy accent. It goes with Quiet but works with Standard too.
+- **The winter scarf.** The opening screen's winter piggy now wears its scarf round its neck with a knot and two ends, clear of the coin slot.
+- No sheet script change (still 24). The reminder server is unchanged.
+
+Files changed: `public/index.html`, `public/sw.js`, `SETUP.md`, `CLAUDE.md`, `tests/specs/quiet.spec.js`.
+
 ## What's new in 2.80
 
 - **A better piggy icon.** The app icon uses the same pig as the opening screen now: the ear on its head (it was on the back and looked like a fin), a pink snout with the nostrils on its front, and the coin right over the slot in the middle of its back. It's the same in the icon picker (Settings → Appearance) and in the tab and Home Screen icons.
