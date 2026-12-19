@@ -46,3 +46,15 @@ test('Quiet look turns on from Settings, drops the capitals and the pill, and St
   await page.waitForTimeout(300);
   var off = await probe(); expect(off.look).toBeNull(); expect(off.saved).toBe('classic');
 });
+
+test('Quiet look: the sticky Plan tabs have a background, so scrolled text never shows through', async function ({ page, app }) {
+  await app.boot({ state: boot.connectedState() });
+  await app.synced();
+  await page.evaluate(function () { var R = window.__runway; R.S.cfg.look = 'quiet'; R.save(); R.render(); });
+  await page.tap('.tab[data-v="plan"]');
+  await page.waitForTimeout(900);
+  var bg = await page.evaluate(function () { var e = document.querySelector('.psegs'); return e ? getComputedStyle(e).backgroundColor : null; });
+  expect(bg).not.toBeNull();
+  var a = /rgba?\(([^)]+)\)/.exec(bg)[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat);
+  expect(a.length > 3 ? a[3] : 1).toBeGreaterThan(0.9);
+});

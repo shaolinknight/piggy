@@ -1691,6 +1691,17 @@ html[data-look=quiet] .seg button{border-radius:0;background:none;box-shadow:non
 html[data-look=quiet] .seg button.on{background:none;box-shadow:none;color:var(--t1);font-weight:600}
 html[data-look=quiet] .seg button.on::before{content:'';position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:1px;background:var(--t1)}
 html[data-look=quiet] .chip{border-radius:var(--r2)}
+/* the Plan tabs stay put when you scroll: with no pill behind them the page showed through, so they get the page colour back, blurred */
+html[data-look=quiet] .psegs{background:color-mix(in srgb,var(--bg) 97%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);margin:0 -16px 12px;padding:6px 16px 0;box-shadow:0 -8px 0 0 color-mix(in srgb,var(--bg) 97%,transparent)}
+/* charts: every bar is a quiet grey, this month's (the one you tapped) takes the accent, and red still means over */
+html[data-look=quiet] .col i{border-radius:3px 3px 0 0;max-width:18px}
+html[data-look=quiet] .col i.s1,html[data-look=quiet] .col i.s1.good{background:color-mix(in srgb,var(--t3) 55%,transparent)}
+html[data-look=quiet] .col i.s2{background:color-mix(in srgb,var(--t3) 28%,transparent)}
+html[data-look=quiet] .col.sel i.s1:not(.over){background:var(--ac)}
+html[data-look=quiet] .col i.s1.over{background:var(--bad)}
+html[data-look=quiet] .col.sel::before{background:none;box-shadow:none}
+html[data-look=quiet] .plot{border-bottom-color:var(--b1)}
+html[data-look=quiet] .seg button{transition:color .15s var(--ease,ease-out)}
 html[data-look=quiet] .card.mgroup{border-radius:0;margin-bottom:0}
 html[data-look=quiet] .card.mgroup + .card.mgroup{border-top:1px solid var(--b1)}
 html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup){border-radius:var(--r) var(--r) 0 0}
@@ -1732,7 +1743,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.81';
+var VERSION = '2.82';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -11774,6 +11785,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.82', items: [
+    ['📊', 'Quieter charts', 'In the Quiet look every chart bar is a soft grey, and the one you tapped (this month to start) takes your accent colour. Red still means over.'],
+    ['📌', 'Plan tabs stay readable', 'In the Quiet look the Plan tabs (This month, Ahead, Trips, Savings) now have a background when you scroll, so the page no longer shows through the text.']
+  ] },
   { v: '2.81', items: [
     ['🪶', 'A quieter look to try', 'Settings, Appearance, Look: switch to Quiet for plain cards, one colour for every bar, sentence-case labels and a thin line for today. It works with every colour, city and season, and Standard is still there. There is also a new colour, Paper & ink.'],
     ['🧣', 'The winter scarf', 'On the opening screen the winter piggy’s scarf now wraps its neck, with a knot and two ends, and stays clear of the coin slot.']

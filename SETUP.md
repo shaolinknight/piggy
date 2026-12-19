@@ -16,6 +16,14 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## What's new in 2.82
+
+- **Quiet look: charts.** Every bar is a soft grey, the bar you tapped (this month to start) takes your accent colour, and red still means over. This is on every chart: Trends, Savings and the popups.
+- **Quiet look: the Plan tabs** (This month, Ahead, Trips, Savings) have their own background now, so scrolling no longer shows the page through the text.
+- No sheet script change (still 24). The reminder server is unchanged.
+
+Files changed: `public/index.html`, `public/sw.js`, `SETUP.md`, `CLAUDE.md`, `tests/specs/quiet.spec.js`.
+
 ## What's new in 2.81
 
 - **A quieter look to try.** Settings → Appearance → **Look**: **Standard** (as before) or **Quiet**. Quiet keeps your colour, city or season and calms the surfaces: plain cards, one colour for every bar (the group colours shrink to small dots), the budget groups sit in one list, labels in sentence case, text tabs with a thin underline instead of pill switches, and a thin line for today on the month's bar. It is saved on this phone only (not synced), and off until you pick it.
