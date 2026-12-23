@@ -16,6 +16,25 @@ The web app URL doesn't change, so there's nothing to change in Piggy.
 
 Don't use Settings → "Copy the script" for this: that button is for setting up a new sheet and puts a new passcode in the script.
 
+## Keeping Piggy safe
+
+- **What guards your sheet** is its web app URL (long and random) together with the passcode. Anyone with both can read and change it, so don't share them, and don't put either in a screenshot.
+- **Changing the passcode:** in the Apps Script editor change the `var PASSCODE = '…';` line, **Save**, then **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. Then in Piggy, on each device: Settings → Google Sheet, paste it, **Save & sync**.
+- **If the URL ever gets out:** Deploy → Manage deployments → **Archive** the old deployment, make a new one, and connect Piggy to the new URL.
+- Your Google, GitHub and Cloudflare accounts can each change Piggy or read your data, so turn on 2-step sign-in for all three.
+
+## What's new in 2.83
+
+A security check-up: every way in was attacked on purpose, and what gave way was fixed.
+
+- **Reminders:** a stranger could have stopped all reminders by signing up a device with a broken key, or used up the 20 device places. Broken keys are refused, one device's trouble no longer affects another, sign-ups and test pushes are limited, and other websites' pages are refused.
+- **Backup files:** a doctored backup could run code in Piggy, or point a connected phone at someone else's sheet. Neither works now. Restoring a backup always keeps the sheet this phone is connected to.
+- **A guard in the browser:** Piggy's page can only run its own script and only talk to its own site, Google's script service and Google Fonts. Other sites can't show Piggy inside theirs.
+- **Passcodes:** the ones Piggy suggests are now 16 random letters and digits (they were guessable: 720,000 possibilities). If yours is easy to guess, Settings → Google Sheet says so and offers a stronger one. The first check when connecting no longer puts the passcode in the web address.
+- **Sheet script 25 (optional, recommended):** a store, note, category, trip or goal that starts with `=` or `+` is saved as plain text instead of running as a formula in your sheet. Update as described above; it's a good moment to change the passcode too, since both need a new version deployed. Piggy works with older scripts as before.
+
+Files changed: `public/index.html`, `public/sw.js` (cache `piggy-shell-57`), `public/_headers`, `public/script.txt` (script v25), `worker/index.js`, `SETUP.md`, `CLAUDE.md`, and tests.
+
 ## What's new in 2.82
 
 - **Quiet look: charts.** Every bar is a soft grey, the bar you tapped (this month to start) takes your accent colour, and red still means over. This is on every chart: Trends, Savings and the popups.

@@ -13,6 +13,7 @@ var fs = require('fs');
 var path = require('path');
 var zlib = require('zlib');
 var crypto = require('crypto');
+var rehash = require('./csp').rehash;
 
 var TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
@@ -27,6 +28,15 @@ function start(opts) {
   var overrides = {};           // url path -> Buffer
   var hits = [];                // what was asked for, for tests that care
   var packed = {};              // compressed bodies by encoding + ETag
+
+  // public/_headers: a path pattern, then its headers indented under it ("*" matches anything)
+  var rules = [];
+  try {
+    fs.readFileSync(path.join(dir, '_headers'), 'utf8').split('\n').forEach(function (l) {
+      if (/^\S/.test(l)) rules.push({ re: new RegExp('^' + l.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'), h: {} });
+      else if (l.trim()) { var i = l.indexOf(':'); rules[rules.length - 1].h[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+    });
+  } catch (e) {}
 
   function read(p) {
     if (overrides[p]) return overrides[p];
@@ -43,10 +53,13 @@ function start(opts) {
     if (p === '/' || p === '') p = '/index.html';
     var body = read(p);
     if (!body) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('not found'); }
-    if (opts.transform) body = Buffer.from(opts.transform(p, body));
+    // the stand-in sheet can run on this machine (mock.listen()), which the real page rightly isn't allowed to reach
+    if (p === '/index.html') body = Buffer.from(String(body).replace('connect-src \'self\'', 'connect-src \'self\' http://127.0.0.1:*'));
+    if (opts.transform) { body = opts.transform(p, body); body = Buffer.from(p === '/index.html' ? rehash(String(body)) : body); }
     var type = TYPES[path.extname(p)] || 'application/octet-stream';
     var etag = '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"';
     var head = { 'Content-Type': type, 'Cache-Control': 'public, max-age=0, must-revalidate', ETag: etag, Vary: 'Accept-Encoding' };
+    rules.forEach(function (r) { if (r.re.test(u.pathname)) Object.assign(head, r.h); });
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
     var ae = String(req.headers['accept-encoding'] || '');
     if (opts.compress !== false && TEXTY.test(type) && body.length > 1024) {
@@ -70,7 +83,7 @@ function start(opts) {
         port: port,
         url: 'http://127.0.0.1:' + port + '/',
         hits: hits,
-        deploy: function (p, text) { overrides[p] = Buffer.from(text); },
+        deploy: function (p, text) { overrides[p] = Buffer.from(rehash(String(text))); },
         original: function (p) { return fs.readFileSync(path.join(dir, p), 'utf8'); },
         close: function () { return new Promise(function (r) { server.closeAllConnections(); server.close(function () { r(); }); }); }
       });

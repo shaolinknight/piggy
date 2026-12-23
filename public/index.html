@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- 2.83: the browser's own guard. This page may only talk to itself, Google's script service and Google Fonts, and the
+     only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
+     in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
+     copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qr+QiS52jny674itoOGMznZjnKThvNGlziEdPpe42II='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1743,7 +1749,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.82';
+var VERSION = '2.83';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2674,13 +2680,13 @@ function statusSheetHtml() {
   row('Last synced', ago(S.lastSync), Date.now() - S.lastSync > 86400000 ? 'warn' : '');
   row('Waiting to send', n ? n + ' change' + (n === 1 ? '' : 's') : 'nothing', n ? 'warn' : '');
   if (n && oldestWaiting()) row('Waiting since', ago(oldestWaiting()), Date.now() - oldestWaiting() > 864e5 ? 'warn' : '');
-  row('Script version', v + (v < 17 ? ' — update needed' : ' ✓'), v < 17 ? 'warn' : '');
+  row('Script version', esc(v) + (v < 17 ? ' — update needed' : ' ✓'), v < 17 ? 'warn' : '');
   h += '</div>';
   if (S.syncErr) h += '<div class="spendsum" style="color:var(--bad)">' + esc(S.syncErr) + '</div>';
   if (SAVE_FAIL) h += '<div class="spendsum" style="color:var(--bad)">This phone isn’t keeping your changes: its storage is full. What reached the sheet is safe. Free up space on the phone, then reopen Piggy.</div>';
   if (n) {
     h += '<div class="flabel" style="margin-top:14px">Waiting</div><div class="list">' + S.outbox.slice(0, 6).map(function (o) {
-      var d = o.tx ? (o.op === 'delete' ? 'Delete ' : o.op === 'update' ? 'Change ' : 'Add ') + esc(o.tx.v || o.tx.c || '') + ' ' + money(o.tx.a, true) : o.op === 'delete' ? 'Delete an entry' : ({ budgets: 'Budget changes', budget: 'Budget change', trip: 'Trip', recur: 'Recurring bill', goal: 'Savings goal', prefs: 'Settings', regroup: 'Category group', tag: 'Trip tags' })[o.op] || o.op;
+      var d = o.tx ? (o.op === 'delete' ? 'Delete ' : o.op === 'update' ? 'Change ' : 'Add ') + esc(o.tx.v || o.tx.c || '') + ' ' + money(o.tx.a, true) : o.op === 'delete' ? 'Delete an entry' : ({ budgets: 'Budget changes', budget: 'Budget change', trip: 'Trip', recur: 'Recurring bill', goal: 'Savings goal', prefs: 'Settings', regroup: 'Category group', tag: 'Trip tags' })[o.op] || esc(o.op);
       return '<div class="strow"><span>' + d + '</span></div>'; }).join('') + (n > 6 ? '<div class="strow"><span>+ ' + (n - 6) + ' more</span></div>' : '') + '</div>';
   }
   if (v && v < 16) h += '<div class="hint" style="margin-top:10px">Version 16 keeps bills that repeat every few weeks, months or years. Paste the newest sheet script, then Deploy → Manage deployments → ✏️ → Version: New version → Deploy.</div>';
@@ -4239,7 +4245,7 @@ function owedSheetHtml() {
       '<button class="btn pri" data-act="owpaid" data-v="' + esc(t.id) + '">' + (o && o.by - owBackN(t) > 1 ? 'All paid back' : 'Paid back ✓') + '</button></div></div>'; }).join('') + '</div>';
   if (back.length) h += '<div class="flabel" style="margin-top:16px">Paid back</div><div class="list">' + back.map(function (t) {
     var o = oweInfo(t);
-    return '<div class="owitem done"><div class="l1"><b>' + esc(t.v || t.c) + '</b><em>' + money(o ? o.owed : +t.ow, true) + '</em></div><div class="l2">' + (o ? 'all ' + o.by + ' paid back' : 'paid back') + ' · last ' + shortDate(t.pb) + '</div></div>'; }).join('') + '</div>';
+    return '<div class="owitem done"><div class="l1"><b>' + esc(t.v || t.c) + '</b><em>' + money(o ? o.owed : +t.ow, true) + '</em></div><div class="l2">' + (o ? 'all ' + esc(o.by) + ' paid back' : 'paid back') + ' · last ' + shortDate(t.pb) + '</div></div>'; }).join('') + '</div>';
   h += '<div class="hint" style="margin-top:12px">When someone pays you back, mark it here instead of logging their payment as income, so it isn’t counted twice. What you paid goes down by their part.</div>';
   return h;
 }
@@ -4460,7 +4466,7 @@ function spPlanHtml() {
   var h = '<div class="shead"><h2>Payment plan</h2><button data-act="close">Done</button></div>';
   if (!sp || sp.del) return h + '<div class="hint">This purchase is gone.</div>';
   var sib = spPosted(sp), E = P.E, paidNow = sib.reduce(function (a, t) { return a + t.a; }, 0), pct = Math.min(1, sp.tot > 0 ? paidNow / sp.tot : 0);
-  h += '<section class="card spcard"><div class="sptitle"><b>' + esc(sp.v || sp.c) + '</b><small>' + esc(sp.c) + ' · ' + money(sp.tot, true) + ' over ' + sp.n + ' month' + (sp.n === 1 ? '' : 's') + '</small></div>' +
+  h += '<section class="card spcard"><div class="sptitle"><b>' + esc(sp.v || sp.c) + '</b><small>' + esc(sp.c) + ' · ' + money(sp.tot, true) + ' over ' + esc(sp.n) + ' month' + (sp.n === 1 ? '' : 's') + '</small></div>' +
     '<div class="meter"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div>' +
     '<div class="mlab"><span>' + money(paidNow, true) + ' paid</span><span>' + money(Math.max(0, sp.tot - paidNow), true) + ' left</span></div></section>';
   if (E.curI) h += '<div class="field"><label for="sp_cur">' + MONTHS[ymM(nowYM())] + '’s payment</label><div class="amtwrap"><span class="cur" aria-hidden="true">$</span><input id="sp_cur" class="amtin" inputmode="decimal" value="' + (+E.cur).toFixed(2) + '"></div>' +
@@ -6764,7 +6770,7 @@ function recurListHtml() {
   if (S.recur.length) {
     h += '<section class="card" style="padding:4px 14px">';
     S.recur.slice().sort(function (a, b) { return a.day - b.day; }).forEach(function (b) {
-      h += '<button class="rrow rbtn" data-act="recuredit" data-v="' + esc(b.name) + '"><span class="rday">' + b.day + '</span><div class="rmain"><b>' + esc(b.name) + (isAutopay(b) ? ' <span class="aptag">autopay</span>' : '') + '</b><small>' + esc(b.c) + ' · ' + billHow(b) + '</small></div><em>' + money(b.a, true) + '</em></button>';
+      h += '<button class="rrow rbtn" data-act="recuredit" data-v="' + esc(b.name) + '"><span class="rday">' + esc(b.day) + '</span><div class="rmain"><b>' + esc(b.name) + (isAutopay(b) ? ' <span class="aptag">autopay</span>' : '') + '</b><small>' + esc(b.c) + ' · ' + billHow(b) + '</small></div><em>' + money(b.a, true) + '</em></button>';
     });
     h += '</section>';
   }
@@ -6772,7 +6778,7 @@ function recurListHtml() {
   if (sug.length) {
     h += '<div class="flabel" style="margin:14px 2px 6px">Looks recurring</div><section class="card" style="padding:4px 14px">';
     sug.forEach(function (x, i) {
-      h += '<div class="rrow"><span class="rday">' + x.day + '</span><div class="rmain"><b>' + esc(x.name) + '</b><small>' + esc(x.c) + ' · seen 3+ of the last 4 months</small></div><em>' + money(x.a, true) + '</em>' +
+      h += '<div class="rrow"><span class="rday">' + esc(x.day) + '</span><div class="rmain"><b>' + esc(x.name) + '</b><small>' + esc(x.c) + ' · seen 3+ of the last 4 months</small></div><em>' + money(x.a, true) + '</em>' +
         '<button class="rlog" data-act="recursug" data-v="' + i + '">Add</button></div>';
     });
     h += '</section>';
@@ -6784,7 +6790,7 @@ function recurListHtml() {
   h += '<div class="btns stickybar"><button class="btn pri" data-act="recuredit" data-v="" id="rc_add">+ Add a bill</button></div>';
   return h;
 }
-function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+function ordinal(n) { n = +n || 1; var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 function recurEditHtml(name, preset) {
   var b = name ? recurByName(name) : null, v = b || preset || { name: '', c: '', a: '', day: NOW.getDate(), auto: false };
   var u = billUnit(v), ev = billEvery(v), nx = b ? billNext(b) : '', ap = b ? isAutopay(b) : false;
@@ -7070,7 +7076,7 @@ function tripAssignHtml(k) {
   h += '<button class="linkbtn" style="margin:10px 2px" data-act="taall">' + (A.all ? 'Only show travel' : 'Show everything from ' + MONTHS[ymM(k)]) + '</button>';
   var n = Object.keys(A.sel).filter(function (id) { return A.sel[id]; }).length;
   var tamt = 0; S.tx.forEach(function (x) { if (x.k === 'e' && !x.tr && ymKey(x.y, x.m) === k && TRAVEL_CATS.test(low(x.c))) tamt += x.a; });
-  h += '<div class="btns stickybar"><button class="btn" data-act="tdismiss" data-v="' + k + '" data-a="' + r2(tamt) + '" id="ta_none">Not a trip</button>' +
+  h += '<div class="btns stickybar"><button class="btn" data-act="tdismiss" data-v="' + esc(k) + '" data-a="' + r2(tamt) + '" id="ta_none">Not a trip</button>' +
     '<button class="btn pri" data-act="tasave" id="ta_save"' + (!A.trip || !n ? ' disabled' : '') + '>' + (A.trip ? 'Add ' + n + ' to ' + esc(A.trip) : 'Pick a trip') + '</button></div>';
   return h;
 }
@@ -9054,12 +9060,20 @@ function saveStarter() {
   if (!S.toured) { toast(list.length ? 'Budget saved' : 'Okay'); maybeTour(); }
   else toast(list.length ? 'Budget saved — add your first purchase with +' : 'Okay — add your first purchase with +');
 }
-var PASS_WORDS = ['maple', 'river', 'quartz', 'amber', 'cedar', 'ember', 'harbor', 'meadow', 'otter', 'pebble', 'summit', 'willow', 'falcon', 'lantern', 'orchard', 'thistle', 'juniper', 'marble', 'saddle', 'copper'];
+// 2.83: 16 random letters and digits (no look-alikes). It used to be three words from a list of twenty and two digits,
+// which is few enough to guess (720,000) for someone who has the sheet's web app URL.
+var PASS_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';
 function makePass() {
-  var r = new Uint32Array(4);
-  try { (window.crypto || window.msCrypto).getRandomValues(r); } catch (e) { for (var i = 0; i < 4; i++) r[i] = Math.floor(Math.random() * 4294967295); }
-  return PASS_WORDS[r[0] % PASS_WORDS.length] + '-' + PASS_WORDS[r[1] % PASS_WORDS.length] + '-' + PASS_WORDS[r[2] % PASS_WORDS.length] + '-' + (10 + r[3] % 90);
+  var out = '', r = new Uint8Array(1);
+  while (out.length < 19) {
+    crypto.getRandomValues(r);
+    if (r[0] >= 248) continue;                    // 248 = 8 × 31: past that some letters would come up more often
+    out += (out.length % 5 === 4 ? '-' : '') + PASS_CHARS.charAt(r[0] % 31);
+  }
+  return out;
 }
+// short, or made by Piggy before 2.83 (word-word-word-12)
+function weakPass(p) { p = String(p || ''); return !!p && (p.length < 12 || /^[a-z]+-[a-z]+-[a-z]+-\d\d$/.test(p)); }
 
 function settingsHtml() {
   var conn = !S.demo && S.cfg.url;
@@ -9068,7 +9082,8 @@ function settingsHtml() {
   h += '<div class="sgrp">Your data</div><details class="set" data-sec="conn"' + (isOpen('conn', !conn) ? ' open' : '') + '><summary>Google Sheet<span>' + (conn ? 'Connected · synced ' + ago(S.lastSync) : localMode() ? 'On this phone' : 'Not connected') + '</span></summary><div class="inner">';
   if (S.syncErr) h += '<div class="hint" style="color:var(--bad);margin-bottom:10px">' + esc(S.syncErr) + '</div>';
   h += '<div class="field"><label for="c_url">Web app URL</label><input id="c_url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(S.cfg.url) + '"></div>';
-  h += '<div class="field"><label for="c_pass">Passcode</label><input id="c_pass" type="password" value="' + esc(S.cfg.pass) + '" placeholder="same as PASSCODE in the script"></div>';
+  h += '<div class="field"><label for="c_pass">Passcode</label><input id="c_pass" type="password" value="' + esc(S.cfg.pass) + '" placeholder="same as PASSCODE in the script" autocomplete="off"></div>';
+  if (conn && weakPass(S.cfg.pass)) h += '<div class="hint" id="weakpass" style="margin:-4px 0 12px"><b>This passcode could be stronger.</b> It’s all that guards your sheet if its web app URL gets out. A stronger one: <code>' + esc(UI.newPass || (UI.newPass = makePass())) + '</code>. Copy it, put it in the script’s PASSCODE line, then Deploy → Manage deployments → ✏️ → New version. Then paste it here and tap Save &amp; sync, on each device.</div>';
   h += '<div class="btns"><button class="btn pri" data-act="connect" id="c_go">' + (conn ? 'Save & sync' : 'Connect') + '</button>' + (conn ? '<button class="btn" data-act="disconnect">Disconnect</button>' : '') + '</div>';
   if (S.outbox.length) h += '<div class="hint">' + S.outbox.length + ' change' + (S.outbox.length === 1 ? '' : 's') + ' waiting to reach the sheet.</div>';
   if (conn) h += '<button class="btn" style="width:100%;margin-top:10px" data-act="syncstat">Sync status</button>';
@@ -9674,10 +9689,11 @@ function api(payload) {
   var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, slow ? 120000 : payload.action === 'pull' ? 45000 : 25000); });
   var req;
   // 2.56: a v23 script takes reads as a POST too, so the passcode goes in the body, not the web address (where it can
-  // end up in Google's request logs). Older scripts, and the first check when connecting, still use the address.
+  // end up in Google's request logs). Older scripts still read by the address. 2.83: the first check when connecting is a
+  // POST for every version (they all answer it).
   if (payload.action === 'pull' && (S.scriptV || 0) >= 23) {
     req = fetch(url, { method: 'POST', body: JSON.stringify({ action: 'pull', pass: S.cfg.pass, since: payload.since || '', fresh: payload.fresh ? 1 : 0 }), redirect: 'follow' });
-  } else if (payload.action === 'pull' || payload.action === 'ping') {
+  } else if (payload.action === 'pull') {
     req = fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=' + payload.action + '&pass=' + encodeURIComponent(S.cfg.pass) +
       (payload.since ? '&since=' + encodeURIComponent(payload.since) : '') + (payload.fresh ? '&fresh=1' : '') + '&t=' + Date.now(), { redirect: 'follow' });
   } else {
@@ -10023,7 +10039,7 @@ function applyPull(data) {
       if (op.op === 'budgetundo') dropBudgetRows(op.c, op.s);
     });
   }
-  S.scriptV = data.v || 1;
+  S.scriptV = +data.v || 1;
   S.seed = data.seed || null;
   if (data.trips) {
     S.trips = data.trips.map(function (t) { return { name: t[0], start: t[1], end: t[2], budget: +t[3] || 0, notes: t[4] || '', row: t[5], plan: parseTripPlan(t[6]) }; });
@@ -10119,17 +10135,18 @@ function matchRef(list, ref) {
   return best;
 }
 
+function okSheetUrl(u) { return /^https:\/\/script\.google(usercontent)?\.com\//.test(String(u || '')); }
 function connect() {
   var url = $('c_url').value.trim(), pass = $('c_pass').value;
   var btn = $('c_go');
-  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { S.syncErr = 'That doesn’t look like an Apps Script web app URL (it starts with https://script.google.com/).'; renderSheet(); return; }
+  if (!okSheetUrl(url)) { S.syncErr = 'That doesn’t look like an Apps Script web app URL (it starts with https://script.google.com/).'; renderSheet(); return; }
   lock('connect', function () {
     btn.disabled = true; btn.textContent = 'Connecting…';
     var prev = { url: S.cfg.url, pass: S.cfg.pass };
     S.cfg.url = url; S.cfg.pass = pass; forgetPull();
     return api({ action: 'ping' }).then(function (res) {
       if (!res || !res.ok) throw new Error((res && res.error) || 'no_response');
-      S.scriptV = res.v || 1;
+      S.scriptV = +res.v || 1;
       if (S.demo) { S.demo = false; S.tx = []; S.outbox = []; S.grids = []; S.plan = null; S.trips = []; }
       S.syncErr = '';
       save();
@@ -10237,8 +10254,10 @@ function importData(file) {
     try {
       var d = JSON.parse(rd.result);
       if (!d || !Array.isArray(d.tx) || !d.cfg) throw new Error('bad');
-      // a backup made since 2.56 has no sheet address or passcode: stay connected to the sheet this phone already uses
-      if (!d.cfg.url && S.cfg.url) { d.cfg.url = S.cfg.url; d.cfg.pass = S.cfg.pass; }
+      // a backup never changes which sheet this phone uses: one made since 2.56 has no address or passcode, and an older
+      // (or doctored) one could send your entries to somebody else's sheet. Not connected here: only a Google script address counts
+      if (S.cfg.url) { d.cfg.url = S.cfg.url; d.cfg.pass = S.cfg.pass; }
+      else if (!okSheetUrl(d.cfg.url)) { d.cfg.url = ''; d.cfg.pass = ''; }
       d.push = S.push || null;                        // this device's reminders stay as they are
       var before = JSON.stringify(S);
       S = migrate(d); forgetPull();
@@ -10264,6 +10283,9 @@ function migrate(d) {
   if (!Array.isArray(d.trips)) d.trips = [];
   if (!Array.isArray(d.recur)) d.recur = [];
   if (!d.cfg.v22) { d.cfg.v22 = 1; d.cfg.icon = 'piggy'; d.cfg.iconc = 'gold'; d.cfg.appname = 'Piggy'; }
+  // 2.83: these go on the page as they are, so a saved copy or a backup file someone has tampered with can't put text there
+  d.scriptV = +d.scriptV || 0;
+  d.recur.forEach(function (b) { b.day = +b.day || 1; b.every = +b.every || 1; });
   if (!d.recurDone) d.recurDone = {};
   if (!d.order || typeof d.order !== 'object') d.order = { groups: [], cats: {} };
   if (!d.catGroup || typeof d.catGroup !== 'object') d.catGroup = {};
@@ -11785,6 +11807,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.83', items: [
+    ['🔒', 'Stronger locks', 'A security check-up. Piggy can now only talk to your Google Sheet, its own site and Google Fonts, and a tampered backup file can’t run anything or point Piggy at another sheet.'],
+    ['🔑', 'Check your passcode', 'If your sheet’s passcode is easy to guess, Settings, Google Sheet now says so and offers a stronger one.'],
+    ['🔔', 'Tougher reminders', 'Nobody else can get in the way of your reminders any more.']
+  ] },
   { v: '2.82', items: [
     ['📊', 'Quieter charts', 'In the Quiet look every chart bar is a soft grey, and the one you tapped (this month to start) takes your accent colour. Red still means over.'],
     ['📌', 'Plan tabs stay readable', 'In the Quiet look the Plan tabs (This month, Ahead, Trips, Savings) now have a background when you scroll, so the page no longer shows through the text.']

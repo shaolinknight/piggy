@@ -6,7 +6,7 @@
 // Hosts like Cloudflare redirect "/index.html" to "/". Safari refuses to show a page that a service
 // worker answers with a redirected response, so the page is always fetched as "./" and every copy
 // is re-made as a plain response before it is stored or served.
-var CACHE = 'piggy-shell-56';
+var CACHE = 'piggy-shell-57';
 var PAGE = './';
 var FILES = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/dm-sans-latin.woff2', './fonts/fraunces-latin.woff2'];
 
@@ -16,6 +16,12 @@ function clean(res) {
   return res.blob().then(function (b) {
     return new Response(b, { status: res.status, statusText: res.statusText, headers: res.headers });
   });
+}
+// 2.83: the page's headers for the stored copy: its type, plus the safety ones the site sends (public/_headers)
+function pageHeaders(res) {
+  var h = { 'Content-Type': 'text/html; charset=utf-8' };
+  ['Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy'].forEach(function (k) { var v = res.headers.get(k); if (v) h[k] = v; });
+  return h;
 }
 function getPage() {
   return fetch(PAGE, { cache: 'no-cache' }).then(clean);
@@ -56,7 +62,7 @@ self.addEventListener('fetch', function (e) {
           return res.clone().text().then(function (txt) {
             return oldText.then(function (old) {
               if (txt === old) return res;
-              return c.put(PAGE, new Response(txt, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })).then(function () {
+              return c.put(PAGE, new Response(txt, { headers: pageHeaders(res) })).then(function () {
                 if (hit) tell({ type: 'updated' });
                 return res;
               });
