@@ -6,7 +6,7 @@
      only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
      in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
      copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Qr+QiS52jny674itoOGMznZjnKThvNGlziEdPpe42II='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+JQWq+5cETu+cS106yLP6FXf8ICvChTDnCossu1YADY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -95,7 +95,13 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .ttl .tnav svg{width:18px;height:18px}
 .ttl .tnav[disabled]{opacity:.28}
 #refreshBtn{display:none}
-#refreshBtn.spin svg{animation:refspin .8s linear infinite}@keyframes refspin{to{transform:rotate(360deg)}}
+#refreshBtn.spin svg:first-child{animation:refspin .8s linear infinite}
+/* 2.84: up to date: the arrow turns into a tick for a moment. The blur (18px of icon, computer only) hides the join */
+#refreshBtn svg{transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s,filter .22s}
+#refreshBtn .rok{position:absolute;color:var(--ok)}
+#refreshBtn .rok,#refreshBtn.done svg:first-child{opacity:0;transform:scale(.5);filter:blur(3px)}
+#refreshBtn.done .rok{opacity:1;transform:none;filter:none}
+@keyframes refspin{to{transform:rotate(360deg)}}
 .sync.quiet{width:36px;height:36px;padding:0;justify-content:center;background:none}
 .sync.quiet span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sync.quiet .dot{width:9px;height:9px}
@@ -278,8 +284,9 @@ main{padding:0 16px 72px}
 .seg button.on{background:var(--p1);color:var(--t1);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .cchips{display:flex;flex-wrap:wrap;gap:6px}
 .cchips .chip{height:32px}
-.sugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.sugg button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--b2);background:var(--p1);color:var(--t2)}
+.sugg{display:flex;gap:8px 6px;flex-wrap:wrap;margin-top:6px}
+.sugg button::after{content:'';position:absolute;inset:-5px 0}
+.sugg button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:relative;min-height:36px;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--b2);background:var(--p1);color:var(--t2)}
 .hint{font-size:13px;color:var(--t3);margin-top:4px}
 /* sheet */
 /* 2.31: more color — a two-tone top card and a color for each budget group */
@@ -307,6 +314,7 @@ main{padding:0 16px 72px}
 /* 2.50: popups rise and settle on the iOS curve (they used plain ease) */
 #sheet.on{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.32,.72,0,1)}
 #sheet,#picker{overscroll-behavior:contain}
+#sheet.up{box-shadow:0 30px 0 var(--bg)}            /* pulled up past its place: no gap shows under it */
 body.locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .grab{cursor:grab;touch-action:none;padding:6px 0;margin:-2px auto 8px;width:60px;background-clip:content-box}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--b2);margin:4px auto 10px}
@@ -457,7 +465,7 @@ table.tb td:first-child{white-space:normal;overflow-wrap:anywhere;padding-right:
 .catpick svg{width:18px;height:18px;color:var(--t3)}
 .catpick.empty{border-style:dashed}
 .catpick.empty .cn{color:var(--t2);font-weight:500}
-.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quick{display:flex;flex-wrap:wrap;gap:8px 6px;margin-top:8px}
 .quick .chip{height:36px;font-size:14px}
 #picker{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;
   padding:0 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(102%);visibility:hidden;transition:transform .24s cubic-bezier(.32,.72,0,1),visibility 0s .24s}
@@ -796,9 +804,10 @@ body.on-plan main{padding-bottom:190px}
 .calnav button:disabled{opacity:.35}
 /* 2.58: every small control can be tapped across at least 44×44 pt (Apple's minimum) without looking any bigger: an
    invisible hit area centred on it. Rows that sit edge to edge grow a little instead, so their hit areas never overlap. */
-.ttl .tnav,.sync.quiet,.icon-btn,.aix,.aigo,.chip,.linkbtn,.calnav button,.itip summary,.btn.sm,.kseg button,.shead button,.banner button,.pback{position:relative}
+.ttl .tnav,.sync.quiet,.icon-btn,.aix,.aigo,.chip,.linkbtn,.calnav button,.itip summary,.btn.sm,.kseg button,.shead button,.banner button,.pback,.seg button,.rlog{position:relative}
+.ovhead .linkbtn{z-index:1}             /* over the card under it, so its lower half answers too */
 .ttl .tnav{z-index:1}                  /* over the month's name beside it, which isn't a button */
-.ttl .tnav::after,.sync.quiet::after,.icon-btn::after,.aix::after,.aigo::after,.chip::after,.linkbtn::after,.calnav button::after,.itip summary::after,.btn.sm::after,.kseg button::after,.shead button::after,.banner button::after,.pback::after{
+.ttl .tnav::after,.sync.quiet::after,.icon-btn::after,.aix::after,.aigo::after,.chip::after,.linkbtn::after,.calnav button::after,.itip summary::after,.btn.sm::after,.kseg button::after,.shead button::after,.banner button::after,.pback::after,.seg button::after,.rlog::after{
   content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .aimore,.hdet{min-height:44px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1010,7 +1019,8 @@ html[data-glass] #view.enter .card[data-ci]{animation-name:cardinG}      /* fros
   .ck path{animation:vinS .25s ease-out !important;stroke-dashoffset:0 !important}
   .sk{animation:skR 1.6s ease-in-out infinite !important;background:var(--p2) !important}
   .sk::after{content:none !important}
-  #refreshBtn.spin svg{animation:pulseR 1s ease-in-out infinite !important}
+  #refreshBtn svg{transform:none !important;filter:none !important}
+  #refreshBtn.spin svg:first-child{animation:pulseR 1s ease-in-out infinite !important}
   .sync.quiet.busy .dot{animation:pulseR 1.2s ease-in-out infinite !important}
   button:active:not(:disabled){transform:none !important}
   .pressed,#fab.pressed,.tabs .tab.pressed{transform:none !important;opacity:.7;transition:opacity .08s !important}
@@ -1564,6 +1574,7 @@ button,[data-act],summary,.chip{touch-action:manipulation}
     -webkit-tap-highlight-color:transparent;cursor:pointer}
   .mgrp>.mhead>span:first-child::after{content:'';display:inline-block;width:6px;height:6px;margin:0 0 2px 7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg);opacity:.45}
   .mgrp>.mhead.stuck{box-shadow:0 .5px 0 var(--b1);background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px)}
+  .mgrp>.mhead[data-act]::after{content:'';position:absolute;inset:-6px 0 -5px}
   .mgrp>.mhead:active{color:var(--t1)}
 }
 @media (max-width:699px){.mgrp>.mhead{top:calc(44px + env(safe-area-inset-top))}}
@@ -1722,7 +1733,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
     <div class="brand">Piggy</div>
     <div class="ttl" id="topTitle"></div>
     <button class="sync" id="syncBtn" data-act="sync"><i class="dot" id="syncDot"></i><span id="syncTxt">Demo</span></button>
-    <button class="icon-btn" id="refreshBtn" data-act="refreshnow" aria-label="Refresh" title="Refresh: get the latest from your sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+    <button class="icon-btn" id="refreshBtn" data-act="refreshnow" aria-label="Refresh" title="Refresh: get the latest from your sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg><svg class="rok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <button class="icon-btn" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <button class="stuckbar" id="stuckbar" data-act="sync" hidden><i class="dot err"></i><span id="stuckTxt"></span><b>Details</b></button>
@@ -1749,7 +1760,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.83';
+var VERSION = '2.84';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2767,6 +2778,8 @@ function fmtCount(el, v) { return el.hasAttribute('data-cents') ? money(v, true)
 // ---- smooth motion helpers
 var EASE_OUT = 'cubic-bezier(.2,.8,.2,1)', EASE_IOS = 'cubic-bezier(.32,.72,0,1)';
 function isPhone() { return !isRail(); }
+// dragging past the edge: it follows at half speed, then less and less, and never goes further than `room`
+function rubber(d, room) { return (d < 0 ? -1 : 1) * room * (1 - Math.exp(-Math.abs(d) / (room * 2))); }
 // 1. press feedback: whatever you touch dips a little, then springs back
 (function () {
   var P = { el: null, t: 0, x: 0, y: 0, on: false };
@@ -2920,12 +2933,21 @@ function slideView(dir) {
   if (REDUCED) { fadeIn(v, 240); return; }
   v.animate([{ opacity: 0, transform: 'translateX(' + (dir * 22) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: EASE_OUT });
 }
-// 4. a sheet opened from a row grows out of that row
-function growSheetFrom(row) {
+// 4. a sheet opened from a row grows out of that row. An entry's form is long, so it rises from its row with transform and
+// opacity only (`light`); glass can't fade, so there it slides up as usual.
+function growSheetFrom(row, light) {
   var s = $('sheet');
-  if (REDUCED || !s.animate || !row || !isPhone()) return false;
+  if (REDUCED || !s.animate || !row || !isPhone() || (light && glassOn())) return false;
+  // where it will settle: it has just started sliding up from below the screen, and measured there it grew out of a spot
+  // above the screen instead of the row (until 2.84)
+  s.style.transition = 'none';
   var r = row.getBoundingClientRect(), sr = s.getBoundingClientRect();
+  s.style.transition = '';
   if (!r.height || !sr.height) return false;
+  if (light) {
+    s.animate([{ transform: 'translateY(' + Math.max(0, r.top - sr.top) + 'px) scale(.96)', opacity: 0 }, { opacity: 1, offset: .45 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: EASE_IOS });
+    return true;
+  }
   var top = r.top - sr.top, ins = function (t, rgt, b, l, rad) { return 'inset(' + t + 'px ' + rgt + 'px ' + b + 'px ' + l + 'px round ' + rad + 'px)'; };
   s.animate([
     { transform: 'translateY(' + top + 'px)', clipPath: ins(0, Math.max(0, sr.width - r.right), Math.max(0, sr.height - r.height), Math.max(0, r.left - sr.left), 14), opacity: .6 },
@@ -8241,7 +8263,7 @@ function openSheet(kind, arg) {
   $('sheet').classList.add('on');
   if (!wasOpen) {
     var lt = LAST_TAP.el;
-    if (lt && Date.now() - LAST_TAP.at < 700 && lt.isConnected && kind !== 'add' && kind !== 'edit' && kind !== 'settings' && lt.offsetWidth > 200) growSheetFrom(lt);
+    if (lt && Date.now() - LAST_TAP.at < 700 && lt.isConnected && kind !== 'add' && kind !== 'settings' && lt.offsetWidth > 200) growSheetFrom(lt, kind === 'edit');
   }
   $('sheet').scrollTop = 0;
   if (!wasOpen) SHEET_RET = document.activeElement && document.activeElement !== document.body ? document.activeElement : (LAST_TAP.el && LAST_TAP.el.isConnected ? LAST_TAP.el : null);
@@ -8341,7 +8363,7 @@ document.addEventListener('keydown', function (e) {
     var d = e.touches[0].clientY - y0, sx = Math.abs(e.touches[0].clientX - x0);
     if (d < 0 || window.scrollY > 0 || (sx > 10 && sx > d) || ESW || (MSW && MSW.axis === 'x')) { y0 = null; el().className = ''; $('app').style.transform = ''; return; }   // a sideways swipe isn't a pull
     var p = el(); p.className = 'show' + (d > 80 ? ' ready' : '');
-    var rub = 74 * (1 - Math.exp(-d / 150));                 // resists more the further you pull
+    var rub = rubber(d, 74);
     p.style.transform = 'translate(-50%,' + rub.toFixed(1) + 'px)';
     if (!REDUCED) { var ap0 = $('app'); ap0.style.transition = 'none'; ap0.style.transform = 'translateY(' + (rub * 0.7).toFixed(1) + 'px)'; }
     p.firstChild.textContent = d > 80 ? 'Release to sync' : 'Pull to sync';
@@ -8359,7 +8381,7 @@ document.addEventListener('keydown', function (e) {
 
 // Swipe a sheet down to close it: drag from the handle, or anywhere once it's scrolled to the top.
 (function () {
-  var sh = null, y0 = 0, x0 = 0, t0 = 0, dy = 0, active = false, decided = false, vel = 0, lastY = 0, lastT = 0;
+  var sh = null, y0 = 0, x0 = 0, t0 = 0, dy = 0, active = false, decided = false, stretch = false, vel = 0, lastY = 0, lastT = 0;
   function el() { return sh || (sh = $('sheet')); }
   document.addEventListener('touchstart', function (e) {
     var s = el();
@@ -8369,6 +8391,8 @@ document.addEventListener('keydown', function (e) {
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); dy = 0; vel = 0; lastY = 0; lastT = t0;
     active = s.scrollTop <= 0 || !!e.target.closest('.grab, .shead');
     decided = false;
+    // by its handle a popup can be pulled up a little too: it stretches and settles back
+    stretch = !!e.target.closest('.grab') && !REDUCED;
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (!active) return;
@@ -8376,14 +8400,15 @@ document.addEventListener('keydown', function (e) {
     if (!decided) {
       if (Math.abs(d) < 6 && dx < 6) return;
       decided = true;
-      if (d <= 0 || dx > Math.abs(d)) { active = false; return; }   // scrolling up or sideways: let it scroll
+      if ((d <= 0 && !stretch) || dx > Math.abs(d)) { active = false; return; }   // scrolling up or sideways: let it scroll
     }
     var now = Date.now(); vel = (d - lastY) / Math.max(1, now - lastT); lastY = d; lastT = now;
     if (d > 110 && dy <= 110) haptic();
     dy = Math.max(0, d);
     e.preventDefault();
     s.style.transition = 'none';
-    s.style.transform = 'translateY(' + dy + 'px)';
+    s.classList.toggle('up', stretch && d < 0);
+    s.style.transform = 'translateY(' + (stretch && d < 0 ? rubber(d, 26).toFixed(1) : dy) + 'px)';
     $('scrim').style.opacity = String(Math.max(0, 1 - dy / 400));
   }, { passive: false });
   document.addEventListener('touchend', function () {
@@ -8391,6 +8416,7 @@ document.addEventListener('keydown', function (e) {
     active = false;
     var s = el(), fast = dy > 40 && vel > 0.45;             // a quick flick closes it even from a short drag
     s.style.transition = '';
+    if (s.classList.contains('up')) setTimeout(function () { s.classList.remove('up'); }, 340);
     if (dy > 110 || fast) sheetBack();
     else { s.style.transform = ''; $('scrim').style.opacity = ''; }
   });
@@ -9781,6 +9807,11 @@ function fallbackCopy(txt) {
   ta.remove(); return ok;
 }
 
+// 2.84: what you changed has reached the sheet: the dot at the top gives one beat
+function landed() {
+  var d = $('syncDot'); if (!d || !d.animate) return;
+  d.animate(REDUCED ? [{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }] : [{ transform: 'scale(1)' }, { transform: 'scale(2)' }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' });
+}
 function flushSoon() { clearTimeout(flushTimer); flushTimer = setTimeout(sync, 400); }
 // 2.53: every answer from the script that means "this change can never be made" (the rest are worth retrying)
 var NEVER_OK = /^(not_found|bad_entry|bad_prefs|bad_year|bad_request|no_budget_tabs|no_budget_found|no_tab|no_room_for_column|no_room_for_trip_column)$/;
@@ -9791,6 +9822,7 @@ function sync(full) {
   if (S.demo || !S.cfg.url || SYNCING) return Promise.resolve(false);
   SYNCING = true; renderSync();
   full = full === true;
+  var sent = 0;                           // changes of yours the sheet took (not settings, which go by themselves)
   var dropped = false;                    // a change the sheet refused: its answer must replace what's on screen
   queuePrefs();
   function next() {
@@ -9842,6 +9874,7 @@ function sync(full) {
       // settings changed again while they were being sent: send the newer ones too
       if (op.op === 'prefs' && op.sentSnap) { S.prefsBase = op.sentSnap; delete op.sentSnap; }
       if (!(op.op === 'prefs' && prefsHash() !== sentPrefs)) S.outbox.shift();
+      if (op.op !== 'prefs') sent++;
       save();
       return next();
     });
@@ -9865,6 +9898,7 @@ function sync(full) {
     SYNCING = false;
     if (same) { renderSync(); safeSheet(); } else safeRender();
     if (S.outbox.length) flushSoon();
+    else if (sent && !dropped) landed();
     return true;
   }).catch(function (e) {
     SYNCING = false;
@@ -10830,7 +10864,7 @@ function clickApp(e, el, act, v) {
       checkUpdate();
       if (S.demo || localMode()) { render(); toast(S.demo ? 'These are sample numbers — nothing to refresh' : 'Everything’s on this device — nothing to refresh'); break; }
       el.classList.add('spin');
-      sync(true).then(function () { el.classList.remove('spin'); render(); toast(S.syncErr ? 'Couldn’t reach your sheet' : 'Up to date'); }, function () { el.classList.remove('spin'); toast('Couldn’t reach your sheet'); });
+      sync(true).then(function (ok) { el.classList.remove('spin'); if (ok) { el.classList.add('done'); setTimeout(function () { el.classList.remove('done'); }, 1500); } render(); toast(S.syncErr ? 'Couldn’t reach your sheet' : 'Up to date'); }, function () { el.classList.remove('spin'); toast('Couldn’t reach your sheet'); });
       break;
     case 'syncstat':
     case 'sync':
@@ -11807,6 +11841,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.84', items: [
+    ['👆', 'Things open from where you tap', 'Tapping an entry or a row now opens its popup out of that row. Some used to drop in from the top of the screen.'],
+    ['✅', 'A beat when it’s saved', 'The dot at the top gives one beat when your change has reached your sheet. On a computer, the refresh arrow turns into a tick.'],
+    ['🎯', 'Easier to tap', 'Expense and Income, the Plan tabs, store suggestions and a few other small buttons answer a wider tap, and swipes stretch softly when there’s nothing further.']
+  ] },
   { v: '2.83', items: [
     ['🔒', 'Stronger locks', 'A security check-up. Piggy can now only talk to your Google Sheet, its own site and Google Fonts, and a tampered backup file can’t run anything or point Piggy at another sheet.'],
     ['🔑', 'Check your passcode', 'If your sheet’s passcode is easy to guess, Settings, Google Sheet now says so and offers a stronger one.'],
@@ -12451,7 +12490,7 @@ document.addEventListener('touchmove', function (e) {
   if (MSW.axis !== 'x') { MSW = null; return; }
   e.preventDefault();
   var ok = dx > 0 ? MSW.prev : MSW.next;
-  MSW.dx = ok ? dx : dx * 0.22;                                       // nothing that way: just a little give
+  MSW.dx = ok ? dx : rubber(dx, 56);                                  // nothing that way: just a little give
   var v = MSW.v, past = ok && Math.abs(dx) > window.innerWidth * 0.22;
   if (past && !MSW.past) haptic();
   MSW.past = past;
@@ -12503,7 +12542,7 @@ document.addEventListener('touchmove', function (e) {
   if (!PSW.axis) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; PSW.axis = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y'; }
   if (PSW.axis !== 'x') { PSW = null; return; }
   var i = PSEC_ORDER.indexOf(UI.psec || 'month'), edge = (dx > 0 && i === 0) || (dx < 0 && i === PSEC_ORDER.length - 1);
-  PSW.dx = edge ? dx * 0.25 : dx;                                  // a little give at the ends
+  PSW.dx = edge ? rubber(dx, 56) : dx;                             // a little give at the ends
   if (!REDUCED && PSW.pane) { PSW.pane.style.transition = 'none'; PSW.pane.style.transform = 'translateX(' + PSW.dx + 'px)'; PSW.pane.style.opacity = String(1 - Math.min(0.35, Math.abs(PSW.dx) / 900)); }
 }, { passive: true });
 document.addEventListener('touchend', function (e) {
@@ -12540,7 +12579,7 @@ document.addEventListener('touchmove', function (e) {
   e.preventDefault();
   SW.dx = dx;
   var w = SW.row.offsetWidth, lim = w * 0.6, show = Math.max(-w, Math.min(w, dx));
-  if (Math.abs(show) > lim) show = (show > 0 ? 1 : -1) * (lim + (Math.abs(show) - lim) * 0.35);   // a little resistance at the end
+  if (Math.abs(show) > lim) show = (show > 0 ? 1 : -1) * lim + rubber(show - (show > 0 ? 1 : -1) * lim, 48);   // a little resistance at the end
   SW.row.classList.add('moving'); SW.row.classList.toggle('l', dx < 0); SW.row.classList.toggle('r', dx > 0);
   var goNow = Math.abs(dx) > 90;
   if (goNow && !SW.row.classList.contains('go')) haptic();

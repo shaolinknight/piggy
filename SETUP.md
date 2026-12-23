@@ -23,6 +23,17 @@ Don't use Settings → "Copy the script" for this: that button is for setting up
 - **If the URL ever gets out:** Deploy → Manage deployments → **Archive** the old deployment, make a new one, and connect Piggy to the new URL.
 - Your Google, GitHub and Cloudflare accounts can each change Piggy or read your data, so turn on 2-step sign-in for all three.
 
+## What's new in 2.84
+
+Touch and feel, from a list of nine design tips; most were already in Piggy, these weren't:
+
+- **Things open from where you tap.** An entry's popup rises from its row. Popups opened from other rows were meant to grow out of the row but started above the screen; fixed.
+- **One beat when it's saved.** The dot at the top beats once when your change has reached your sheet. On a computer the refresh arrow turns into a tick.
+- **A softer edge.** Swiping where there's nothing further stretches less and less instead of following your finger; pulling a popup up by its handle does the same.
+- **Easier to tap.** Expense and Income, the Plan tabs, store suggestions, quick categories, the month headings in Activity and a few small buttons answer across about 44 points.
+
+Files changed: `public/index.html`, `public/sw.js` (cache `piggy-shell-58`), `SETUP.md`, `CLAUDE.md`, and tests. The sheet script stays at 25.
+
 ## What's new in 2.83
 
 A security check-up: every way in was attacked on purpose, and what gave way was fixed.
