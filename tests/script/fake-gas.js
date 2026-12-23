@@ -10,6 +10,20 @@ Range.prototype.getValues = function () {
 };
 Range.prototype.getValue = function () { return this.getValues()[0][0]; };
 Range.prototype.getDisplayValues = Range.prototype.getValues;
+// writing, as Google does it: text that starts with = becomes a formula; a leading apostrophe means "plain text" and isn't kept
+Range.prototype.setValues = function (vals) {
+  var s = this.sheet, r = this.r, c = this.c;
+  vals.forEach(function (row, i) {
+    while (s.vals.length < r + i) s.vals.push([]);
+    row.forEach(function (v, j) {
+      if (typeof v === 'string' && /^[=+]/.test(v)) (s.formulas = s.formulas || []).push(v);
+      s.vals[r - 1 + i][c - 1 + j] = typeof v === 'string' && v.charAt(0) === "'" ? v.slice(1) : v;
+    });
+  });
+  return this;
+};
+Range.prototype.setValue = function (v) { return this.setValues([[v]]); };
+Range.prototype.setNumberFormat = function () { return this; };
 function Sheet(name, id, vals) { this.name = name; this.id = id; this.vals = vals; this.reads = 0; }
 Sheet.prototype.getName = function () { return this.name; };
 Sheet.prototype.getSheetId = function () { return this.id; };

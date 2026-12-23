@@ -1,5 +1,5 @@
 /**
- * PIGGY — connector between the Piggy app and your Google Sheet.   (script version 23)
+ * PIGGY — connector between the Piggy app and your Google Sheet.   (script version 25)
  *
  * Paste this whole file into your sheet's  Extensions → Apps Script  editor (a new, empty sheet is fine),
  * change PASSCODE below, then Deploy → New deployment → Web app
@@ -46,7 +46,7 @@ var RECUR_TAB = 'recurring';             // the tab that lists your trips (creat
 var BUDGET_SOURCE = '';              // '' = find your budget tabs automatically.
                                      // Or name one tab to always read from, e.g. '2026 budget'.
 
-var VERSION = 24;
+var VERSION = 25;
 var VIEW_MARK = 'runway spending view';
 var GOALS_TAB = 'goals';
 var PREFS_TAB = 'app settings';
@@ -651,7 +651,7 @@ function setBudget_(b) {
   if (mode === 'fix') {
     var t = was;
     if (!t) rows.forEach(function (r) { if (!t || r.s < t.s) t = r; });
-    if (t) { sh.getRange(t.row, 2, 1, 4).setValues([[group, t.c, a, note || (SEED_NOTE.test(t.note) ? 'changed in app' : t.note)]]); return { ok: true, row: t.row }; }
+    if (t) { sh.getRange(t.row, 2, 1, 4).setValues([[txt_(group), txt_(t.c), a, txt_(note || (SEED_NOTE.test(t.note) ? 'changed in app' : t.note))]]); return { ok: true, row: t.row }; }
     return putRow_(sh, rows, s, group, b.c, a, note);
   }
   if (mode === 'year') {
@@ -697,7 +697,7 @@ function putRow_(sh, rows, s, group, cat, a, note) {
   rows.forEach(function (r) { if (r.s === s) t = r; });
   if (t) {
     var keep = note || (SEED_NOTE.test(t.note) || t.note === 'removed' ? 'changed in app' : t.note);
-    sh.getRange(t.row, 2, 1, 4).setValues([[group, t.c, a, keep]]);
+    sh.getRange(t.row, 2, 1, 4).setValues([[txt_(group), txt_(t.c), a, txt_(keep)]]);
     return { ok: true, row: t.row };
   }
   var at = Math.max(2, lastRowIn_(sh, 3) + 1);
@@ -708,7 +708,7 @@ function putRow_(sh, rows, s, group, cat, a, note) {
     sh.insertRowAfter(anchor);
     at = anchor + 1;
   }
-  sh.getRange(at, 1, 1, 5).setValues([[cellDate_(Math.floor(s / 12), s % 12, 1), group, str_(cat), a, note || '']]);
+  sh.getRange(at, 1, 1, 5).setValues([[cellDate_(Math.floor(s / 12), s % 12, 1), txt_(group), txt_(cat), a, txt_(note)]]);
   sh.getRange(at, 1).setNumberFormat('mmm yyyy');
   sh.getRange(at, 4).setNumberFormat('$#,##0.00');
   return { ok: true, row: at };
@@ -814,7 +814,7 @@ function mirrorOne_(sh, ch) {
       if (f[j] && j !== cols.label && j !== cols.value) sh.getRange(nr, j + 1).setFormulaR1C1(f[j]);
     }
   }
-  sh.getRange(nr, cols.label + 1).setValue(ch.c);
+  sh.getRange(nr, cols.label + 1).setValue(txt_(ch.c));
   sh.getRange(nr, cols.value + 1).setValue(ch.a);
 }
 
@@ -911,7 +911,7 @@ function buildYearBudget_(y) {
   sections.forEach(function (sec) {
     var head = put([sec.title]);
     sec.cats.forEach(function (c) {
-      var r = put([c.c, c.a]);
+      var r = put([txt_(c.c), c.a]);
       fm.push([r, 3, '=B' + r + '*12']);
       if (sec.g !== 'income') fm.push([r, 4, 'PCT']);
     });
@@ -940,7 +940,7 @@ function buildYearBudget_(y) {
   fm.forEach(function (f) { sh.getRange(f[0], f[1]).setFormula(f[2]); });
   // the expense-category dropdown list, off to the right like your other budget tabs
   var list = cats.filter(function (c) { return c.g !== 'income'; }).map(function (c) { return c.c; });
-  var listRows = [['dropdown menu items']].concat(list.map(function (c) { return [c]; }));
+  var listRows = [['dropdown menu items']].concat(list.map(function (c) { return [txt_(c)]; }));
   for (var k = 0; k < 20; k++) listRows.push(['']);
   sh.getRange(HDR, LIST, listRows.length, 1).setValues(listRows);
 
@@ -1162,7 +1162,7 @@ function spendView_(tabName, y, from) {
   sections.forEach(function (sec) {
     var head = put([sec.title], 'section'), first = rows.length + 1;
     sec.cats.forEach(function (k) {
-      var r = put([cats[k].c], 'cat'), isInc = sec.g === 'income';
+      var r = put([txt_(cats[k].c)], 'cat'), isInc = sec.g === 'income';
       for (var mi = 0; mi < 12; mi++) {
         var col = 2 + mi, mr = monthRef(col), f;
         if (isInc) f = '=IFERROR(SUMIFS(' + qi + '$D:$D,' + qi + '$A:$A,' + mr + ',' + qi + '$C:$C,$A' + r + '),0)';
@@ -1229,7 +1229,7 @@ function spendView_(tabName, y, from) {
   var WDH = put(['Taken out of savings (type amounts here)'], 'section');
   var wdFirst = rows.length + 1;
   C.accounts.forEach(function (a) {
-    var r = put([a.name], 'input');
+    var r = put([txt_(a.name)], 'input');
     for (var mi = 0; mi < 12; mi++) rows[r - 1][1 + mi] = a.out[mi] ? a.out[mi] : '';
     fm.push([r, VC.sofar, '=SUM(B' + r + ':M' + r + ')']);
     a.wdRow = r;
@@ -1244,7 +1244,7 @@ function spendView_(tabName, y, from) {
   var BH = put(['Account', 'Start of year', 'Put in', 'Taken out', 'Now'], 'header2');
   var balFirst = rows.length + 1;
   C.accounts.forEach(function (a) {
-    var r = put([a.name], 'bal');
+    var r = put([txt_(a.name)], 'bal');
     if (typeof a.start === 'string' && a.start.charAt(0) === '=') fm.push([r, 2, a.start]); else rows[r - 1][1] = +a.start || 0;
     var sc = null;
     sections.forEach(function (sec) { if (sec.g === 'savings') sec.cats.forEach(function (k, i) { if (k === a.name.toLowerCase().trim()) sc = sec.first + i; }); });
@@ -1428,7 +1428,7 @@ function regroup_(cat, g) {
   if (!str_(cat) || GROUPS.indexOf(g) < 0) throw new Error('bad_entry');
   var sh = budgetSheet_(true), want = str_(cat).toLowerCase(), n = 0;
   groupValidation_(sh);
-  readBudgetRows_(sh).forEach(function (r) { if (r.c.toLowerCase() === want && r.g !== g) { sh.getRange(r.row, 2).setValue(g); n++; } });
+  readBudgetRows_(sh).forEach(function (r) { if (r.c.toLowerCase() === want && r.g !== g) { sh.getRange(r.row, 2).setValue(txt_(g)); n++; } });
   return { ok: true, n: n };
 }
 
@@ -1468,7 +1468,7 @@ function saveGoal_(goal, old) {
   }
   if (row < 0) row = Math.max(2, n + 1);
   function mdate(k) { k = Number(k); return isNaN(k) || !k ? '' : cellDate_(Math.floor(k / 12), k % 12, 1); }
-  sh.getRange(row, 1, 1, 7).setValues([[str_(goal.name), Number(goal.target) || 0, mdate(goal.by), str_(goal.c), Number(goal.base) || 0, mdate(goal.start), str_(goal.notes)]]);
+  sh.getRange(row, 1, 1, 7).setValues([[txt_(goal.name), Number(goal.target) || 0, mdate(goal.by), txt_(goal.c), Number(goal.base) || 0, mdate(goal.start), txt_(goal.notes)]]);
   sh.getRange(row, 2).setNumberFormat('$#,##0.00'); sh.getRange(row, 5).setNumberFormat('$#,##0.00');
   sh.getRange(row, 3).setNumberFormat('mmm yyyy'); sh.getRange(row, 6).setNumberFormat('mmm yyyy');
   return { ok: true, row: row };
@@ -1676,7 +1676,7 @@ function saveRecur_(bill, old) {
   }
   if (row < 0) row = Math.max(2, n + 1);
   var unit = bill.unit === 'w' ? 'week' : bill.unit === 'y' ? 'year' : 'month', nx = bill.start ? parseDate_(String(bill.start)) : null;
-  sh.getRange(row, 1, 1, 9).setValues([[str_(bill.name), str_(bill.c), Number(bill.a) || 0, Number(bill.day) || 1, 'no', str_(bill.notes), Math.max(1, Number(bill.every) || 1), unit, nx || '']]);
+  sh.getRange(row, 1, 1, 9).setValues([[txt_(bill.name), txt_(bill.c), Number(bill.a) || 0, Number(bill.day) || 1, 'no', txt_(bill.notes), Math.max(1, Number(bill.every) || 1), unit, nx || '']]);
   sh.getRange(row, 3).setNumberFormat('$#,##0.00');
   if (nx) sh.getRange(row, 9).setNumberFormat('m/d/yyyy');
   return { ok: true, row: row };
@@ -1734,7 +1734,7 @@ function saveTrip_(trip, old) {
   if (row < 0) row = Math.max(2, n + 1);
   var start = parseDate_(trip.start), end = parseDate_(trip.end);
   if (!str_(sh.getRange(1, 6).getValue())) sh.getRange(1, 6).setValue('budget by category');
-  sh.getRange(row, 1, 1, 6).setValues([[name, start || '', end || '', Number(trip.budget) || '', str_(trip.notes), planText_(trip.plan)]]);
+  sh.getRange(row, 1, 1, 6).setValues([[txt_(name), start || '', end || '', Number(trip.budget) || '', txt_(trip.notes), txt_(planText_(trip.plan))]]);
   sh.getRange(row, 2, 1, 2).setNumberFormat('m/d/yyyy');
   sh.getRange(row, 4).setNumberFormat('$#,##0.00');
   if (old && str_(old).toLowerCase() !== name.toLowerCase()) retagAll_(str_(old), name);
@@ -1766,7 +1766,7 @@ function retagAll_(from, to) {
     var vals = l.sh.getDataRange().getValues(), tc = tripColFound_(vals);
     if (tc < 0) return;
     for (var i = headerIndex_(vals) + 1; i < vals.length; i++) {
-      if (str_(vals[i][tc]).toLowerCase() === want) l.sh.getRange(i + 1, tc + 1).setValue(to);
+      if (str_(vals[i][tc]).toLowerCase() === want) l.sh.getRange(i + 1, tc + 1).setValue(txt_(to));
     }
   });
 }
@@ -1779,7 +1779,7 @@ function tagEntries_(trip, refs, untag) {
     if (!sh) { missed++; return; }
     try {
       var row = locate_(sh, ref), col = ensureTripHeader_(sh);
-      sh.getRange(row, col + 1).setValue(value);
+      sh.getRange(row, col + 1).setValue(txt_(value));
       done++;
     } catch (e) { missed++; }
   }
@@ -1980,13 +1980,13 @@ function writeRow_(sh, row, t) {
   var vals = sh.getRange(1, 1, Math.min(10, Math.max(1, sh.getLastRow())), Math.max(8, sh.getLastColumn() || 8)).getValues();
   var dcol = dateCol_(vals);
   allowCategory_(sh, row, t.c);
-  sh.getRange(row, 1, 1, 5).setValues([[MONTHS[t.m], t.v || '', t.c || '', Number(t.a), t.n || '']]);
+  sh.getRange(row, 1, 1, 5).setValues([[MONTHS[t.m], txt_(t.v), txt_(t.c), Number(t.a), txt_(t.n)]]);
   var d = parseDate_(t.d);
   if (d) sh.getRange(row, dcol + 1).setValue(d).setNumberFormat('m/d/yyyy');
   else if (t.d === '') sh.getRange(row, dcol + 1).setValue('');
   if (t.tr !== undefined && t.tr !== null) {
     var tc = t.tr ? ensureTripHeader_(sh) : tripColFound_(vals);
-    if (tc >= 0) sh.getRange(row, tc + 1).setValue(str_(t.tr));
+    if (tc >= 0) sh.getRange(row, tc + 1).setValue(txt_(t.tr));
   }
   // paid from savings / owed back / paid back: the column is made the first time it's needed
   [['fs', 'from savings'], ['ow', 'owed back'], ['pb', 'paid back']].forEach(function (x) {
@@ -1997,9 +1997,9 @@ function writeRow_(sh, row, t) {
     if (col < 0) return;
     var cell = sh.getRange(row, col + 1);
     if (empty) cell.setValue('');
-    else if (x[0] === 'pb') { var pd = parseDate_(v); cell.setValue(pd || v).setNumberFormat('m/d/yyyy'); }
+    else if (x[0] === 'pb') { var pd = parseDate_(v); cell.setValue(pd || txt_(v)).setNumberFormat('m/d/yyyy'); }
     else if (x[0] === 'ow') cell.setValue(Number(v)).setNumberFormat('$#,##0.00');
-    else cell.setValue(str_(v));
+    else cell.setValue(txt_(v));
   });
 }
 
@@ -2033,7 +2033,7 @@ function allowCategory_(sh, row, cat) {
         if (str_(vals[i][j]).toLowerCase() === want) return;
         if (!empty && blank_(vals[i][j])) empty = [i, j];
       }
-      if (empty) { rg.getCell(empty[0] + 1, empty[1] + 1).setValue(cat); return; }
+      if (empty) { rg.getCell(empty[0] + 1, empty[1] + 1).setValue(txt_(cat)); return; }
     } else if (type === C.VALUE_IN_LIST) {
       var list = args[0] || [];
       for (var k = 0; k < list.length; k++) if (String(list[k]).toLowerCase() === want) return;
@@ -2298,6 +2298,9 @@ function num_(v) {
   return neg ? -n : n;
 }
 
+// v25: text on its way into a cell. Sheets runs text that starts with = or + as a formula; a leading apostrophe makes it
+// plain text (Sheets hides the apostrophe, and reading the cell back gives the text without it).
+function txt_(v) { v = str_(v); return /^[=+]/.test(v) ? "'" + v : v; }
 function str_(v) { return v === null || v === undefined ? '' : String(v).trim(); }
 function blank_(v) { return str_(v) === ''; }
 
