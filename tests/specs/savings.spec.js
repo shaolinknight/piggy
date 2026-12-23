@@ -114,7 +114,8 @@ test('a new year: the new tab’s savings section takes over, and blank months f
     2026: [['savings', full(1645), z], ['emergency ', full(1000), z]],
     2027: [['savings', none(), z], ['travel', none(), z]]          // made for 2027, January not filled in yet; "emergency" left out
   };
-  await app.boot({ state: boot.connectedState(), today: '2027-01-10T10:00:00' });
+  mock.sheet.prefs.hu = 2027 * 12;                                // January's welcome popup already seen, so it can't cover the tabs
+  await app.boot({ state: boot.connectedState({ hu: 2027 * 12 }), today: '2027-01-10T10:00:00' });
   await app.synced();
   var jan = await page.evaluate(function () {
     return window.__runway.S.tx.filter(function (t) { return t.k === 'e' && t.y === 2027 && !t.tr && !t.fs && t.c.toLowerCase() === 'savings'; })
