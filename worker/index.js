@@ -13,7 +13,12 @@ import { DurableObject } from 'cloudflare:workers';
 
 // push services we'll post to: Apple (Safari, iPhone and Mac), Google (Chrome, Edge), Mozilla, Microsoft
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
-const MAX_DEVICES = 20, MAX_ITEMS = 120, HORIZON = 70 * 864e5, STALE = 12 * 3600e3;
+const MAX_DEVICES = 20, MAX_ITEMS = 120, HORIZON = 70 * 864e5, STALE = 12 * 3600e3, MAX_BODY = 64 * 1024;
+// 2.83: anyone can reach this address, so what a stranger can do here is limited: new devices per visitor and in all
+// per hour, and test pushes per device per hour
+const HOUR = 3600e3, NEW_EACH = 6, NEW_ALL = 30, TESTS = 10;
+// the only problems named to the caller; anything else is just "failed", so nothing about the inside leaks out
+const SAYS = /^(bad_subscription|bad_request|bad_items|too_many_devices|too_many_tries|too_big)$/;
 
 export default {
   async fetch(req, env) {
@@ -25,29 +30,45 @@ export default {
 };
 
 export class PushHub extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); this.env = env; this.signKey = null; }
+  constructor(ctx, env) { super(ctx, env); this.env = env; this.signKey = null; this.tries = new Map(); }
 
   async fetch(req) {
     const url = new URL(req.url), what = url.pathname.slice('/api/push/'.length);
     try {
       if (req.method === 'GET' && what === 'key') return json({ ok: true, key: (await this.vapid()).pub });
       if (req.method !== 'POST') return json({ ok: false, error: 'bad_request' }, 405);
-      const text = await req.text();
-      if (text.length > 64 * 1024) return json({ ok: false, error: 'too_big' }, 413);
-      const p = JSON.parse(text || '{}');
-      if (what === 'register') return json(await this.register(p, url));
+      // another website's page has no business here (a browser always says which site a POST comes from)
+      const from = req.headers.get('Origin');
+      if (from && from !== url.origin) return json({ ok: false, error: 'bad_request' }, 403);
+      const text = await readUpTo(req, MAX_BODY);
+      if (text === null) return json({ ok: false, error: 'too_big' }, 413);
+      let p;
+      try { p = JSON.parse(text || '{}'); } catch (e) { throw new Error('bad_request'); }
+      if (what === 'register') return json(await this.register(p, url, req.headers.get('CF-Connecting-IP') || ''));
       const dev = await this.device(p);
       if (!dev) return json({ ok: false, error: 'unknown_device' }, 403);
       if (what === 'schedule') return json(await this.schedule(dev, p.items));
       if (what === 'test') {
+        if (!this.allow('t:' + dev.id, TESTS)) throw new Error('too_many_tries');
         const st = await this.send(dev, { title: 'Notifications are on', body: 'Piggy will remind you here when a bill is due.', tag: 'test' });
         return json({ ok: st >= 200 && st < 300, status: st });
       }
       if (what === 'unregister') { await this.forget(dev.id); return json({ ok: true }); }
       return json({ ok: false, error: 'not_found' }, 404);
     } catch (e) {
-      return json({ ok: false, error: String((e && e.message) || e).slice(0, 200) }, 400);
+      const m = String((e && e.message) || e);
+      if (!SAYS.test(m)) console.error(m);
+      return json({ ok: false, error: SAYS.test(m) ? m : 'failed' }, m === 'too_many_tries' ? 429 : 400);
     }
+  }
+  // at most `max` of something an hour. Kept in memory only: no visitor's address is ever stored
+  allow(key, max) {
+    const now = Date.now();
+    this.tries.forEach((v, k) => { if (now - v.at > HOUR) this.tries.delete(k); });
+    const t = this.tries.get(key) || { at: now, n: 0 };
+    if (t.n >= max) return false;
+    t.n++; this.tries.set(key, t);
+    return true;
   }
 
   // ---- devices
@@ -57,18 +78,21 @@ export class PushHub extends DurableObject {
     const d = await this.ctx.storage.get('d:' + p.id);
     return d && safeEqual(d.token, p.token) ? d : null;
   }
-  async register(p, url) {
+  async register(p, url, ip) {
     const sub = p && p.sub;
     if (!sub || typeof sub.endpoint !== 'string' || !sub.keys || typeof sub.keys.p256dh !== 'string' || typeof sub.keys.auth !== 'string') throw new Error('bad_subscription');
+    if (sub.endpoint.length > 1024 || !URL.canParse(sub.endpoint) || !(await goodKeys(sub.keys))) throw new Error('bad_subscription');
     const ep = new URL(sub.endpoint);
     const testHost = this.env.PUSH_TEST_HOSTS && this.env.PUSH_TEST_HOSTS.split(',').indexOf(ep.hostname) >= 0;   // local tests only
-    if (!testHost && (ep.protocol !== 'https:' || !PUSH_HOSTS.test(ep.hostname))) throw new Error('bad_subscription');
+    if (!testHost && (ep.protocol !== 'https:' || ep.port || ep.username || !PUSH_HOSTS.test(ep.hostname))) throw new Error('bad_subscription');
     // the same device signing up again (a new subscription, say) keeps its id
     let d = await this.device(p);
-    const ids = await this.ids();
     if (!d) {
-      if (ids.length >= MAX_DEVICES) throw new Error('too_many_devices');
-      d = { id: rand(12), token: rand(24), items: [], made: Date.now() };
+      if (!this.allow('ip:' + ip, NEW_EACH) || !this.allow('new', NEW_ALL)) throw new Error('too_many_tries');
+      // full: a device that never received anything makes way, so made-up ones can't use up the places
+      if ((await this.ids()).length >= MAX_DEVICES && !(await this.dropUnproven())) throw new Error('too_many_devices');
+      const ids = await this.ids();
+      d = { id: rand(12), token: rand(24), items: [], made: Date.now(), proven: false };
       ids.push(d.id);
       await this.ctx.storage.put('devices', ids);
     }
@@ -76,6 +100,17 @@ export class PushHub extends DurableObject {
     d.site = url.origin;
     await this.ctx.storage.put('d:' + d.id, d);
     return { ok: true, id: d.id, token: d.token };
+  }
+  // forget the oldest device no push has ever reached (ones from before 2.83 have no mark and count as real)
+  async dropUnproven() {
+    let old = null;
+    for (const id of await this.ids()) {
+      const d = await this.ctx.storage.get('d:' + id);
+      if (!d) { old = { id: id }; break; }
+      if (d.proven === false && (!old || d.made < old.made)) old = d;
+    }
+    if (old) await this.forget(old.id);
+    return !!old;
   }
   async forget(id) {
     await this.ctx.storage.delete('d:' + id);
@@ -86,7 +121,7 @@ export class PushHub extends DurableObject {
   async schedule(d, items) {
     if (!Array.isArray(items)) throw new Error('bad_items');
     const now = Date.now();
-    d.items = items.slice(0, MAX_ITEMS).map(x => ({
+    d.items = items.slice(0, MAX_ITEMS).filter(x => x && typeof x === 'object').map(x => ({
       at: Math.round(+x.at), title: String(x.title || '').slice(0, 80), body: String(x.body || '').slice(0, 180), tag: String(x.tag || '').slice(0, 64)
     })).filter(x => x.at > now - STALE && x.at < now + HORIZON && x.title);
     await this.ctx.storage.put('d:' + d.id, d);
@@ -113,7 +148,8 @@ export class PushHub extends DurableObject {
       let gone = false;
       for (const x of due) {
         if (now - x.at > STALE) continue;                        // missed by more than half a day: no longer useful
-        const st = await this.send(d, x);
+        // one device that can't be reached mustn't stop the others' reminders
+        const st = await this.send(d, x).catch(e => { console.error(String((e && e.message) || e)); return 0; });
         if (st === 404 || st === 410) { gone = true; break; }     // the browser dropped this subscription
       }
       if (gone) await this.forget(id); else await this.ctx.storage.put('d:' + id, d);
@@ -144,13 +180,30 @@ export class PushHub extends DurableObject {
     const auth = await this.jwt(ep.origin, d.site && d.site.startsWith('https:') ? d.site : 'https://piggy.invalid');
     const body = await encrypt(d.sub.keys, JSON.stringify({ title: msg.title, body: msg.body, tag: msg.tag }));
     const res = await fetch(d.sub.endpoint, {
-      method: 'POST',
+      method: 'POST', redirect: 'manual',
       headers: { 'Authorization': 'vapid t=' + auth.token + ', k=' + auth.key, 'TTL': String(STALE / 1000), 'Urgency': 'normal',
         'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream' },
       body: body
     });
+    if (res.ok && d.proven === false) { d.proven = true; await this.ctx.storage.put('d:' + d.id, d); }
     return res.status;
   }
+}
+
+// the body as text, or null once it's longer than `max` (it stops reading there)
+async function readUpTo(req, max) {
+  if (+req.headers.get('Content-Length') > max) return null;
+  const parts = []; let n = 0;
+  if (req.body) for await (const c of req.body) { n += c.length; if (n > max) return null; parts.push(c); }
+  return new TextDecoder().decode(concat(...parts));
+}
+// a browser's push keys: a real point on the curve and a 16-byte secret
+async function goodKeys(k) {
+  try {
+    if (unb64u(k.auth).length !== 16 || unb64u(k.p256dh).length !== 65) return false;
+    await crypto.subtle.importKey('raw', unb64u(k.p256dh), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    return true;
+  } catch (e) { return false; }
 }
 
 // RFC 8291: the message is readable only by the browser that holds this subscription
@@ -174,7 +227,7 @@ async function hkdf(salt, ikm, info, len) {
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt, info: info }, k, len * 8));
 }
 
-function json(o, status) { return new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }); }
+function json(o, status) { return new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } }); }
 function utf8(s) { return new TextEncoder().encode(s); }
 function concat() { let n = 0; for (const a of arguments) n += a.length; const out = new Uint8Array(n); let i = 0; for (const a of arguments) { out.set(a, i); i += a.length; } return out; }
 function b64u(buf) { let s = ''; new Uint8Array(buf).forEach(b => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }

@@ -120,6 +120,40 @@ function post(what, body) {
     assert.strictEqual((await post('schedule', { id: rb.id, token: rb.token, items: [] })).http, 403);
     ok('a subscription the push service says is gone is forgotten');
 
+    // ---- someone else's mischief (2.83)
+    var c = device('owner', pushPort); c.sub.keys.auth = b64u(c.auth);
+    var evil = { endpoint: a.sub.endpoint.replace('phone', 'evil'), keys: { p256dh: 'AAAA', auth: 'AAAA' } };
+    var re = await post('register', { sub: evil });
+    if (re.ok) await post('schedule', { id: re.id, token: re.token, items: [{ at: Date.now() + 1000, title: 'x', body: '', tag: 'x' }] });
+    var rc = await post('register', { sub: c.sub });
+    await post('schedule', { id: rc.id, token: rc.token, items: [{ at: Date.now() + 1500, title: 'Still here', body: '', tag: 'c' }] });
+    await until(function () { return got.some(function (g) { return g.name === 'owner'; }); }, 12000, 'a reminder while another device has a broken key');
+    assert.strictEqual(re.error, 'bad_subscription');
+    ok('a device with a broken key is refused and can’t stop anyone else’s reminders');
+
+    function raw(what, body, headers) { return fetch(BASE + '/api/push/' + what, { method: 'POST', body: body, headers: headers || {} }); }
+    assert.strictEqual((await raw('register', JSON.stringify({ sub: a.sub }), { Origin: 'https://evil.example' })).status, 403);
+    assert.strictEqual((await raw('test', JSON.stringify({ id: rc.id, token: rc.token }), { Origin: BASE })).status, 200);
+    ok('a page on another website is refused; Piggy’s own page isn’t');
+
+    assert.strictEqual((await raw('schedule', JSON.stringify({ id: rc.id, token: rc.token, items: [], x: 'y'.repeat(70000) }))).status, 413);
+    var odd = await (await raw('register', '{nope')).json(), nul = await post('schedule', { id: rc.id, token: rc.token, items: [null, 5, 'x', {}] });
+    assert.deepStrictEqual([odd.error, nul.ok, nul.n], ['bad_request', true, 0]);
+    var bads = [{ endpoint: 'http://web.push.apple.com/x' }, { endpoint: 'https://web.push.apple.com:8443/x' }, { endpoint: 'https://web.push.apple.com.evil.example/x' }, { endpoint: 'https://evil.example/push.apple.com' }, { endpoint: 'nonsense' }, { endpoint: 'https://web.push.apple.com/' + 'x'.repeat(2000) }];
+    for (var i = 0; i < bads.length; i++) assert.strictEqual((await post('register', { sub: { endpoint: bads[i].endpoint, keys: c.sub.keys } })).error, 'bad_subscription', bads[i].endpoint.slice(0, 60));
+    ok('oversized, broken and disguised requests are refused, without details of the inside');
+
+    for (var n = 0, last; n < 12; n++) last = await post('test', { id: rc.id, token: rc.token });
+    assert.strictEqual(last.http, 429);
+    ok('test pushes are limited');
+
+    // one visitor signing up device after device is stopped, and the devices already here keep working
+    for (var k = 0, made = 0, r; k < 12; k++) { var f = device('flood' + k, pushPort); f.sub.keys.auth = b64u(f.auth); r = await post('register', { sub: f.sub }); if (r.ok) made++; }
+    assert.strictEqual(r.error, 'too_many_tries'); assert.ok(made <= 6, made + ' made');
+    assert.ok((await post('schedule', { id: rc.id, token: rc.token, items: [] })).ok);
+    assert.ok((await post('register', { sub: c.sub, id: rc.id, token: rc.token })).ok, 'a device already signed up can still renew');
+    ok('a flood of new devices from one visitor is stopped');
+
     assert.ok((await post('unregister', { id: reg.id, token: reg.token })).ok);
     assert.strictEqual((await post('test', { id: reg.id, token: reg.token })).http, 403);
     ok('turning notifications off forgets the device');
