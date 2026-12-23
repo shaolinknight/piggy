@@ -4,12 +4,12 @@
 'use strict';
 var fs = require('fs'), path = require('path'), crypto = require('crypto');
 var FILE = path.join(__dirname, '..', '..', 'public', 'index.html');
-var RE = /script-src 'sha256-[^']*'/;
+var RE = /script-src 'sha256-[^;]*/;
 
 function scripts(html) { return html.match(/<script>[\s\S]*?<\/script>/g) || []; }
-function hashOf(html) { return crypto.createHash('sha256').update(scripts(html)[0].slice('<script>'.length, -'</script>'.length), 'utf8').digest('base64'); }
-// the page with the right fingerprint in it (any other text is returned as it came)
-function rehash(html) { return RE.test(html) && scripts(html).length ? html.replace(RE, function () { return "script-src 'sha256-" + hashOf(html) + "'"; }) : html; }
+function hashOf(tag) { return "'sha256-" + crypto.createHash('sha256').update(tag.slice('<script>'.length, -'</script>'.length), 'utf8').digest('base64') + "'"; }
+// the page with the right fingerprint in it (a test's copy may have more than one script: perf/run.js adds a timing one)
+function rehash(html) { return RE.test(html) && scripts(html).length ? html.replace(RE, function () { return 'script-src ' + scripts(html).map(hashOf).join(' '); }) : html; }
 
 module.exports = { rehash: rehash, scripts: scripts, FILE: FILE };
 if (require.main === module) {
