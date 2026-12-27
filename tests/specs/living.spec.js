@@ -3,7 +3,7 @@
 var f = require('../support/fixtures');
 var test = f.test, expect = f.expect, boot = f.boot;
 
-function withPlace(cfg) { var s = boot.connectedState(); Object.assign(s.cfg, { bg: 'paris', glass: 'on' }, cfg || {}); return s; }
+function withPlace(cfg) { var s = boot.connectedState(); Object.assign(s.cfg, { bg: 'paris', glass: 'on', vista: 'big' }, cfg || {}); return s; }
 async function open(app, mock, cfg, flags) {
   var c = Object.assign({ bg: 'paris', glass: 'on' }, cfg && cfg.bg ? { bg: cfg.bg } : {});
   mock.sheet.prefs = Object.assign({}, mock.sheet.prefs, { cfg: Object.assign({}, (mock.sheet.prefs || {}).cfg, c), at: Date.now() });
@@ -55,6 +55,27 @@ test('it moves only when it may: off, Reduce Motion, and no picture', async func
   await expect(page.locator('#vista')).toBeHidden();
   await page.waitForTimeout(500);
   await expect(page.locator('#liv canvas')).toHaveCount(0);
+});
+
+test('nothing sits above your numbers unless you ask for it', async function ({ page, app, mock }) {
+  await open(app, mock, { vista: undefined });
+  await running(page);
+  await expect(page.locator('#vista')).toBeHidden();
+  expect((await page.locator('#view .card').first().boundingBox()).y).toBeLessThan(140);
+});
+
+test('a slow phone gets a softer picture; Low Power Mode, where softer is no quicker, keeps it sharp', async function ({ page, app, mock }) {
+  await open(app, mock, null, { __noLive: true });
+  var r = await page.evaluate(function () {
+    var L = window.__runway.LIV, out = [];
+    function run(ms) { var i; for (i = 0; i < 90; i++) L.pace(ms(st.scale) / 1000, st); }
+    var st = { scale: 1 };
+    run(function (s) { return s === 1 ? 40 : 16; }); run(function (s) { return s === 1 ? 40 : 16; }); out.push(st.scale);
+    st.scale = 1; L.cut = 0;
+    run(function () { return 33; }); run(function () { return 33; }); run(function () { return 33; }); out.push(st.scale);
+    return out;
+  });
+  expect(r).toEqual([.8, 1]);
 });
 
 test('it comes back after the phone takes its graphics memory', async function ({ page, app, mock }) {

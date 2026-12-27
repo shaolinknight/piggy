@@ -29,12 +29,12 @@ The cities and seasons, redrawn and alive:
 
 - **Eight new places.** New York, Tokyo, Paris, San Francisco and the four seasons are now 3D scenes, each by day and by night, instead of flat drawings.
 - **They move.** Water ripples, clouds drift, traffic crosses, smoke rises, stars twinkle, the Eiffel Tower sparkles, snow and petals fall. The view tilts as you scroll and change tabs, and light and dark follow the hour with a golden hour and dusk.
-- **A window above the cards (phones).** Swipe it to travel to the next place. Tap its name to open its settings.
+- **Room for the picture, if you want it (phones).** Settings → Appearance → View above the cards shows it on its own above your cards, Small or Big; swipe it to travel to the next place. It's off to begin with, so your numbers come first.
 - **The lights are your savings goals.** After dark, the nearer you are to your goals, the more windows are lit. An entry in a savings category sends a ring of light across.
 - **Settings → Appearance**, with a city or season picked: Moving picture on or off, Weather, and the size of the view above the cards. These three are for this device only.
 - It stays a still picture with Reduce Motion on, draws less when you aren't touching it, stops when Piggy isn't on screen, and lowers its own detail if the phone can't keep up.
 
-Files changed: `public/index.html`, `public/scenes/` (new pictures; the old drawings are gone), `public/sw.js` (cache `piggy-shell-59`), `SETUP.md`, `CLAUDE.md`, and tests. The sheet script stays at 25.
+Files changed: `public/index.html`, `public/scenes/` (new pictures; the old drawings are gone), `public/sw.js` (cache `piggy-shell-60`), `SETUP.md`, `CLAUDE.md`, and tests. The sheet script stays at 25.
 
 ## What's new in 2.84
 

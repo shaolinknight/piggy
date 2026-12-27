@@ -6,7 +6,7 @@
      only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
      in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
      copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nfM3egdLcvFt0NLDMCq7wgW71mp7tec8BLLYIE+ox3s='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HnfGOxDHoOK+OAbAAN/AH6AXEm6SX4pDhwIzwrsF2VY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1653,8 +1653,8 @@ body.padon main{padding-bottom:340px}
    scroll. Each has a day and a night version, following Light / dark. Pictures load only once picked. */
 /* 2.59: a soft, neutral wash (white by day, near black at night) so words that sit straight on the picture stay easy to
    read. 2.85: it lies behind the page and scrolls with it, so the view above the cards stays clear */
-html[data-bg]{--wash:rgba(255,255,255,.46)}
-html[data-bg][data-tone=dark]{--wash:rgba(6,9,22,.5)}
+html[data-bg]{--wash:rgba(255,255,255,.26)}
+html[data-bg][data-tone=dark]{--wash:rgba(6,9,22,.42)}
 @media (min-width:960px){html[data-bg]{--wash:rgba(255,255,255,.56)}html[data-bg][data-tone=dark]{--wash:rgba(6,9,22,.68)}}
 html[data-bg]::before{content:'';position:fixed;inset:0;z-index:-3;pointer-events:none;background:var(--sc)}
 /* 2.85: the living picture: a canvas behind the page over the still one, and a little shade at the top for the title */
@@ -1695,7 +1695,7 @@ html[data-bg] .psegs{box-shadow:none}
    blur (rows inside a list don't), and glass on glass is avoided: cards inside a popup stay solid. */
 /* 2.68: clearer glass: less tint, a stronger blur, and a bright rim along the top edge, the way light catches glass */
 html[data-glass]{--gf:blur(20px) saturate(1.8) brightness(1.08);--ga:64%;--grim:rgba(255,255,255,.55);--gedge:rgba(255,255,255,.35)}
-html[data-glass][data-tone=dark]{--gf:blur(20px) saturate(1.6) brightness(.78);--ga:56%;--grim:rgba(255,255,255,.14);--gedge:rgba(255,255,255,.08)}
+html[data-glass][data-tone=dark]{--gf:blur(20px) saturate(1.6) brightness(.78);--ga:61%;--grim:rgba(255,255,255,.14);--gedge:rgba(255,255,255,.08)}
 html[data-glass] #view .card,html[data-glass] #view .list,html[data-glass] .tabs{background:color-mix(in srgb,var(--p1) var(--ga),transparent);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
 html[data-glass] #view .card,html[data-glass] #view .list{border:1px solid var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
 html[data-glass] .tabs{border-top-color:var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
@@ -2088,13 +2088,13 @@ function livEngine(canvas) {
     if (LOADED[k]) return LOADED[k];
     return LOADED[k] = Promise.all([pic(k + '-day'), pic(k + '-night'), pic(k + '-map')]).then(function (a) {
       var t = [tex(a[0], 1), tex(a[1], 1), tex(a[2], 0)]; a.forEach(function (b) { if (b.close) b.close(); }); order.push(k);
-      if (order.length > 3) { for (var i = 0; i < order.length; i++) { var o = order[i]; if (o !== st.a && o !== st.b && o !== k) { order.splice(i, 1); LOADED[o].then(function (x) { x.forEach(function (y) { gl.deleteTexture(y); }); }); delete LOADED[o]; break; } } }
+      if (order.length > 2) { for (var i = 0; i < order.length; i++) { var o = order[i]; if (o !== st.a && o !== st.b && o !== k) { order.splice(i, 1); LOADED[o].then(function (x) { x.forEach(function (y) { gl.deleteTexture(y); }); }); delete LOADED[o]; break; } } }
       return t;
     }).catch(function (e) { delete LOADED[k]; throw e; });
   }
   var st = { a: null, b: null, ta: null, tb: null, mix: 0, night: 0, lit: .6, wave: 0, cam: [0, 0], dolly: 0, lift: 0, kind: -1, amt: 0, gust: 0, still: 1, scale: 1, shoot: [0, 0, 0, 0] };
   function size() {
-    var r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2) * st.scale, w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
+    var r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 3) * st.scale, w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } st.cssH = r.height; st.dpr = d;
     var asp = w / h, z = .93; st.fit = asp < LIV_W ? [asp / LIV_W * z, z, 0, 0] : [z, LIV_W / asp * z, 0, 0];
   }
@@ -2243,6 +2243,18 @@ function livStep(dt) {
     if (Math.abs(s.x - s.to) < s.eps && Math.abs(s.v) < s.eps * 8) { s.x = s.to; s.v = 0; if (s.rest) { var r = s.rest; s.rest = null; r(); } }
   });
 }
+// A phone that can't keep up gets a slightly softer picture instead of a jerky one. If softer isn't any quicker, the
+// picture wasn't what held it back (Low Power Mode halves every app's frames), so it's made sharp again and left alone.
+function livPace(dt, st) {
+  LIV.n++; if (dt > .024) LIV.slow++;
+  if (LIV.n < 90) return;
+  if (!LIV.sharp && LIV.slow > 40) {
+    if (LIV.cut && LIV.slow > LIV.cut * .8) { st.scale = 1; LIV.sharp = true; }
+    else if (st.scale > .6) { st.scale *= .8; LIV.cut = LIV.slow; }
+  }
+  LIV.n = LIV.slow = 0;
+}
+LIV.pace = livPace;
 function livTick() { if (!LIV.raf) LIV.raf = requestAnimationFrame(livFrame); }
 function livFrame(now) {
   LIV.raf = 0;
@@ -2256,8 +2268,7 @@ function livFrame(now) {
   var dt = Math.min(.05, Math.max(0, now - LIV.last) / 1000), s = LIV.s, st = E.st, T;
   LIV.last = now; T = LIV.T += dt; livStep(dt);
   if (LIV.E !== E) return;
-  // a phone that can't keep up gets a slightly softer picture instead of a jerky one
-  if (hot) { LIV.n++; if (dt > .024) LIV.slow++; if (LIV.n >= 90) { if (LIV.slow > 40 && st.scale > .5) st.scale *= .8; LIV.n = LIV.slow = 0; } }
+  if (hot) livPace(dt, st);
   s.cx.to = LIV.drag * .00062 - (TAB_ORDER.indexOf(UI.tab) - 1.5) * .019 - LIV.mx * .045 + Math.sin(T * .21) * .01;
   s.cy.to = -LIV.my * .022 + Math.sin(T * .17 + 1) * .006;
   s.dol.to = Math.min(1, Math.max(0, window.scrollY) / 620) * .34;
@@ -2289,7 +2300,7 @@ setInterval(function () { if (S && scene() && !document.hidden) { LIV.s.night.to
 
 // ---- the window above the cards (phones): the place's name, and room to swipe to the next one
 function vistaSync() {
-  var el = $('vista'), sc = scene(), size = S.cfg.vista || 'big'; if (!el) return;
+  var el = $('vista'), sc = scene(), size = S.cfg.vista || 'off'; if (!el) return;
   if (!sc || size === 'off' || !isPhone() || firstLoad()) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
   var ks = Object.keys(SCENES), h = '<button data-act="vista" aria-label="' + sc.name + ', ' + livPart(livNight(LIV.dark)).toLowerCase() + '. Change the place"><b>' + sc.name + '</b><small>' + livPart(livNight(LIV.dark)) + '</small></button><span aria-hidden="true">' +
     ks.map(function (k) { return '<i' + (k === S.cfg.bg ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
@@ -2329,7 +2340,7 @@ function livSetHtml(seg) {
     (on && !REDUCED ? '<div class="flabel" style="margin-top:14px">Weather</div><div class="chips" style="flex-wrap:wrap">' + Object.keys(WEATHER).map(function (k) {
       return '<button class="chip' + (k === w ? ' on' : '') + '" data-act="wx" data-v="' + k + '" aria-pressed="' + (k === w) + '">' + WEATHER[k] + '</button>';
     }).join('') + '</div>' : '') +
-    (isPhone() ? '<div class="flabel" style="margin-top:14px">View above the cards</div>' + seg('vistasize', { big: 'Big', small: 'Small', off: 'Off' }, S.cfg.vista || 'big') +
+    (isPhone() ? '<div class="flabel" style="margin-top:14px">View above the cards</div>' + seg('vistasize', { big: 'Big', small: 'Small', off: 'Off' }, S.cfg.vista || 'off') +
       '<div class="hint" style="margin-top:6px">Swipe the picture there to go to another place.</div>' : '');
 }
 var LOADED_FONTS = {};
@@ -12254,7 +12265,7 @@ document.addEventListener('click', function (e) {
 var NEWS = [
   { v: '2.85', items: [
     ['🌆', 'Cities and seasons come alive', 'All eight are redrawn in 3D and they move: water, clouds, traffic, chimney smoke, snow and northern lights. Pick one in Settings → Appearance.'],
-    ['👉', 'A window onto it', 'The picture now has its own space above the cards. Swipe it to travel to the next place, or tap its name to change the weather or its size.'],
+    ['🌧️', 'Your own weather', 'Give any place snow, petals, leaves or rain. If you’d like more of the picture, Settings → Appearance can also show it above your cards.'],
     ['✨', 'The lights are your savings', 'After dark, the nearer you are to your savings goals, the more windows are lit. Putting money into savings sends a ring of light across.']
   ] },
   { v: '2.84', items: [
