@@ -34,7 +34,7 @@ The cities and seasons, redrawn and alive:
 - **Settings → Appearance**, with a city or season picked: Moving picture on or off, Weather, and the size of the view above the cards. These three are for this device only.
 - It stays a still picture with Reduce Motion on, draws less when you aren't touching it, stops when Piggy isn't on screen, and lowers its own detail if the phone can't keep up.
 
-Files changed: `public/index.html`, `public/scenes/` (new pictures; the old drawings are gone), `public/sw.js` (cache `piggy-shell-60`), `SETUP.md`, `CLAUDE.md`, and tests. The sheet script stays at 25.
+Files changed: `public/index.html`, `public/scenes/` (new pictures; the old drawings are gone), `public/sw.js` (cache `piggy-shell-61`), `SETUP.md`, `CLAUDE.md`, and tests. The sheet script stays at 25.
 
 ## What's new in 2.84
 

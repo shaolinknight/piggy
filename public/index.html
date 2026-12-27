@@ -1694,7 +1694,7 @@ html[data-bg] .psegs{box-shadow:none}
 /* frosted glass: the page's cards and lists, the tabs and popups let the picture through, blurred. Only big surfaces
    blur (rows inside a list don't), and glass on glass is avoided: cards inside a popup stay solid. */
 /* 2.68: clearer glass: less tint, a stronger blur, and a bright rim along the top edge, the way light catches glass */
-html[data-glass]{--gf:blur(20px) saturate(1.8) brightness(1.08);--ga:64%;--grim:rgba(255,255,255,.55);--gedge:rgba(255,255,255,.35)}
+html[data-glass]{--gf:blur(20px) saturate(1.8) brightness(1.08);--ga:71%;--grim:rgba(255,255,255,.55);--gedge:rgba(255,255,255,.35)}
 html[data-glass][data-tone=dark]{--gf:blur(20px) saturate(1.6) brightness(.78);--ga:61%;--grim:rgba(255,255,255,.14);--gedge:rgba(255,255,255,.08)}
 html[data-glass] #view .card,html[data-glass] #view .list,html[data-glass] .tabs{background:color-mix(in srgb,var(--p1) var(--ga),transparent);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
 html[data-glass] #view .card,html[data-glass] #view .list{border:1px solid var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
