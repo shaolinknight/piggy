@@ -6,7 +6,7 @@
      only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
      in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
      copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tSjx4aXkfz9S5a0ZxWk9L8y8ZobbqpgPEi8zDhFQmCg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nfM3egdLcvFt0NLDMCq7wgW71mp7tec8BLLYIE+ox3s='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2251,7 +2251,8 @@ function livFrame(now) {
   if (!livWanted()) { livStop(); return; }
   livTick();
   var hot = now < LIV.hot || LIV.busy || LIV.wave;
-  if (!hot && now - LIV.last < 30) return;                             // left alone, 30 frames a second is plenty and easier on the battery
+  // left alone, 30 frames a second is plenty and easier on the battery; half that behind a popup or once you've scrolled past it
+  if (!hot && now - LIV.last < (SHEET || window.scrollY > 420 ? 62 : 30)) return;
   var dt = Math.min(.05, Math.max(0, now - LIV.last) / 1000), s = LIV.s, st = E.st, T;
   LIV.last = now; T = LIV.T += dt; livStep(dt);
   if (LIV.E !== E) return;
