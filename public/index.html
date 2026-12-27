@@ -6,7 +6,7 @@
      only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
      in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
      copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+JQWq+5cETu+cS106yLP6FXf8ICvChTDnCossu1YADY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tSjx4aXkfz9S5a0ZxWk9L8y8ZobbqpgPEi8zDhFQmCg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1651,23 +1651,51 @@ body.padon main{padding-bottom:340px}
 /* ===================== 2.55: a picture behind the app, and frosted glass =====================
    Settings → Appearance → Background. The picture is a fixed layer behind everything, so it stays put while you
    scroll. Each has a day and a night version, following Light / dark. Pictures load only once picked. */
-/* 2.59: calmer pictures: a soft, neutral wash over the picture and what falls across it (white by day, black at night,
-   so the picture keeps its own colours), and a plate behind text that sits straight on the picture */
-html[data-bg]{--wash:rgba(255,255,255,.3)}
-html[data-bg][data-tone=dark]{--wash:rgba(0,0,0,.28)}
-html[data-bg]::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--wash),var(--wash)),var(--sc)}
+/* 2.59: a soft, neutral wash (white by day, near black at night) so words that sit straight on the picture stay easy to
+   read. 2.85: it lies behind the page and scrolls with it, so the view above the cards stays clear */
+html[data-bg]{--wash:rgba(255,255,255,.46)}
+html[data-bg][data-tone=dark]{--wash:rgba(6,9,22,.5)}
+@media (min-width:960px){html[data-bg]{--wash:rgba(255,255,255,.56)}html[data-bg][data-tone=dark]{--wash:rgba(6,9,22,.68)}}
+html[data-bg]::before{content:'';position:fixed;inset:0;z-index:-3;pointer-events:none;background:var(--sc)}
+/* 2.85: the living picture: a canvas behind the page over the still one, and a little shade at the top for the title */
+#liv{position:fixed;inset:0;z-index:-2;pointer-events:none;display:none}
+html[data-bg] #liv{display:block}
+#liv canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
+#liv canvas.on{opacity:1}
+#liv i{position:absolute;inset:0 0 auto;height:calc(150px + env(safe-area-inset-top));background:linear-gradient(rgba(255,255,255,.66),rgba(255,255,255,.44) 45%,transparent)}
+html[data-tone=dark] #liv i{background:linear-gradient(rgba(6,8,24,.6),rgba(6,8,24,.38) 45%,transparent)}
+html[data-bg] #view{position:relative}
+html[data-bg] #view::before{content:'';position:absolute;z-index:-1;inset:-46px -100vw -100vh;pointer-events:none;background:linear-gradient(transparent,var(--wash) 64px)}
+/* the window onto it, above the cards (phones): its name, where you are in the row of places, and room to swipe */
+#vista{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 18px 12px;height:calc(46vh / var(--z,1));min-height:180px;color:#fff;touch-action:pan-y;
+  text-shadow:0 1px 14px rgba(6,10,28,.85),0 0 4px rgba(6,10,28,.75);-webkit-user-select:none;user-select:none}
+#vista[hidden]{display:none}
+#vista.small{height:calc(20vh / var(--z,1));min-height:110px}
+#vista.quietv{height:calc(17vh / var(--z,1));min-height:100px}
+#vista.quietv::before,#vista.quietv > *{display:none}
+#vista::before{content:'';position:absolute;z-index:-1;left:0;right:0;bottom:-34px;height:150px;pointer-events:none;background:linear-gradient(transparent,rgba(8,12,30,.7) 64%,transparent)}
+#vista button{display:flex;flex-direction:column;justify-content:flex-end;min-height:48px;text-align:left;color:inherit;text-shadow:inherit;min-width:0}
+#vista b{font-family:var(--fdisp);font-size:28px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+#vista small{font-size:15px;font-weight:500;margin-top:2px}
+#vista span{display:flex;gap:6px;padding-bottom:7px;flex:none}
+#vista i{width:6px;height:6px;border-radius:3px;background:currentColor;opacity:.45;transition:opacity .3s,transform .3s}
+#vista i.on{opacity:1;transform:scale(1.35)}
+/* a computer has no window onto it: the page starts at the top, so the wash does too, a little stronger */
+@media (min-width:960px){html[data-bg] #liv i{display:none}html[data-bg] #view::before{background:var(--wash)}}
 html[data-bg] body,html[data-bg] .top{background:transparent}
 html[data-bg] .swtip{background:color-mix(in srgb,var(--p1) 72%,transparent);border-radius:12px;padding:8px 12px}
 /* bars that covered what scrolled under them with the page colour: see-through over the picture */
-html[data-bg] .mgrp>.mhead{background:transparent}
+html[data-bg] .mgrp>.mhead,html[data-bg] .ovhead{background:color-mix(in srgb,var(--p1) 78%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:12px}
+html[data-bg] .ovhead{padding:4px 12px}
+html[data-bg] .mgrp>.mhead{padding-left:10px;padding-right:10px;margin-bottom:6px}
 html[data-bg] .thead{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(1.5) blur(18px);backdrop-filter:saturate(1.5) blur(18px)}
 html[data-bg] .psegs{box-shadow:none}
 @media (min-width:960px){html[data-bg] .top{background:var(--p1)}}
 /* frosted glass: the page's cards and lists, the tabs and popups let the picture through, blurred. Only big surfaces
    blur (rows inside a list don't), and glass on glass is avoided: cards inside a popup stay solid. */
 /* 2.68: clearer glass: less tint, a stronger blur, and a bright rim along the top edge, the way light catches glass */
-html[data-glass]{--gf:blur(20px) saturate(1.8) brightness(1.08);--ga:54%;--grim:rgba(255,255,255,.55);--gedge:rgba(255,255,255,.35)}
-html[data-glass][data-tone=dark]{--gf:blur(20px) saturate(1.6) brightness(.78);--ga:52%;--grim:rgba(255,255,255,.14);--gedge:rgba(255,255,255,.08)}
+html[data-glass]{--gf:blur(20px) saturate(1.8) brightness(1.08);--ga:64%;--grim:rgba(255,255,255,.55);--gedge:rgba(255,255,255,.35)}
+html[data-glass][data-tone=dark]{--gf:blur(20px) saturate(1.6) brightness(.78);--ga:56%;--grim:rgba(255,255,255,.14);--gedge:rgba(255,255,255,.08)}
 html[data-glass] #view .card,html[data-glass] #view .list,html[data-glass] .tabs{background:color-mix(in srgb,var(--p1) var(--ga),transparent);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
 html[data-glass] #view .card,html[data-glass] #view .list{border:1px solid var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
 html[data-glass] .tabs{border-top-color:var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
@@ -1675,6 +1703,7 @@ html[data-glass] .tabs{border-top-color:var(--gedge);box-shadow:inset 0 1px 0 va
 html[data-glass] #view .swipe .tx{background:transparent}
 html[data-glass] #view .swipe.l .tx,html[data-glass] #view .swipe.r .tx{background:var(--p1)}          /* solid while dragged: the action under it shows only beside it */
 html[data-glass] #sheet{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf)}
+html[data-glass] .pchoice{background:color-mix(in srgb,var(--p1) var(--ga),transparent);-webkit-backdrop-filter:var(--gf);backdrop-filter:var(--gf);border:1px solid var(--gedge);box-shadow:inset 0 1px 0 var(--grim)}
 html[data-glass] .ledger .mgroup.open,html[data-glass] .ptot{background:color-mix(in srgb,var(--bg) 40%,transparent)}
 /* a fade on anything holding frosted cards turns their blur off until it ends: the picture showed through sharp, then
    frosted over. With glass, screens and panels slide without fading (an !important rule outranks animations). */
@@ -1683,10 +1712,11 @@ html[data-glass] #view.vin{animation:vinG .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes vinG{from{transform:translateY(6px)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){html[data-glass] #view.vin{animation:none !important}}
 /* the picture picker (Settings → Appearance → Cities / Seasons) */
-.bgsws{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bgsws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+@media (max-width:480px){.bgsw{font-size:13px;padding:3px 3px 7px}.bgsw span{white-space:normal;line-height:1.2}}
 .bgsw{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 4px 8px;border-radius:var(--r2);border:2px solid transparent;font-size:14px;font-weight:600;color:var(--t2);min-width:0}
 .bgsw.on{border-color:var(--ac);color:var(--t1)}
-.bgsw i{display:block;width:100%;aspect-ratio:4/3;border-radius:calc(var(--r2) - 2px);border:1px solid var(--b1)}
+.bgsw i{display:block;width:100%;aspect-ratio:4/5;border-radius:calc(var(--r2) - 2px);border:1px solid var(--b1)}
 .bgsw span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 2.81, the Quiet look (Settings, Appearance, Look): the same colours, cities and seasons, with calmer surfaces. Plain cards, one colour for
    every bar, labels in sentence case, text tabs instead of pill switches, and a thin line (not a pill) for "today". Standard stays as it was. */
@@ -1728,6 +1758,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
 </head>
 <body>
 <div id="splash" aria-hidden="true"></div>
+<div id="liv" aria-hidden="true"><i></i></div>
 <div id="app">
   <header class="top">
     <div class="brand">Piggy</div>
@@ -1737,6 +1768,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
     <button class="icon-btn" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
   <button class="stuckbar" id="stuckbar" data-act="sync" hidden><i class="dot err"></i><span id="stuckTxt"></span><b>Details</b></button>
+  <div id="vista" hidden></div>
   <main id="view"></main>
 </div>
 <button id="fab" data-act="add" aria-label="Add entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -1760,7 +1792,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.84';
+var VERSION = '2.85';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1857,34 +1889,37 @@ var CORNERS = { sharp: ['Sharp', '6px', '4px'], soft: ['Soft', '16px', '12px'], 
 var CARDS = { outline: 'Outline', flat: 'Flat', raised: 'Raised' };
 var DENSITY = { comfy: 'Comfortable', compact: 'Compact' };
 var FSIZE = { m: ['Standard', 1], l: ['Large', 1.1], xl: ['Larger', 1.2] };
-// 2.55: pictures behind the app, each with a day and a night version that follow Light / dark. sky: what's behind the
-// picture strip (glow: the sun, moon or city light); top: the colour at the top, for the phone's status bar.
-var MOON = function (x, y, c) { return 'radial-gradient(circle 15px at ' + x + ' ' + y + ',' + c + ' 0 14px,rgba(0,0,0,0) 15px),radial-gradient(circle 90px at ' + x + ' ' + y + ',rgba(255,247,214,.28) 0%,rgba(255,247,214,0) 100%)'; };
+// 2.55: pictures behind the app, each with a day and a night version that follow Light / dark. 2.85: each is a 3D scene
+// rendered to two pictures (public/scenes/<key>-day and -night) and a map (<key>-map: red how near each spot is, green
+// where the water is, blue the lights), which livEngine() turns into a place that moves. top: the colour at the top, for
+// the phone's status bar. sky: what shows until the picture has loaded. hz: how far down the horizon sits; ripple, fog,
+// aurora, sparkle: how much of each it has; cz: how high the camera was, for what moves along a road (cars, bridge) or
+// rises from a chimney (smoke); wx: the weather it comes with.
 var SCENES = {
-  nyc: { name: 'New York', kind: 'cities',
-    day: { top: '#a9c9ec', sky: 'radial-gradient(70% 30% at 50% 100%,rgba(255,236,210,.6) 0%,rgba(255,236,210,0) 70%),linear-gradient(180deg,#a9c9ec 0%,#c7dcf2 50%,#f3e7da 100%)' },
-    night: { top: '#141944', sky: 'radial-gradient(90% 38% at 50% 100%,rgba(255,150,95,.55) 0%,rgba(255,150,95,0) 70%),linear-gradient(180deg,#141944 0%,#38296b 40%,#bf5578 74%,#ff9a6b 100%)' } },
-  tokyo: { name: 'Tokyo', kind: 'cities',
-    day: { top: '#bcd5ef', sky: 'linear-gradient(180deg,#bcd5ef 0%,#dfe9f5 50%,#fbe3ea 100%)' },
-    night: { top: '#0b0524', sky: 'radial-gradient(60% 30% at 18% 100%,rgba(62,230,255,.32) 0%,rgba(62,230,255,0) 70%),linear-gradient(180deg,#0b0524 0%,#2b0f5c 45%,#7a1f8c 78%,#e24a86 100%)' } },
-  paris: { name: 'Paris', kind: 'cities',
-    day: { top: '#bcc7e8', sky: 'radial-gradient(70% 35% at 50% 100%,rgba(255,214,150,.7) 0%,rgba(255,214,150,0) 70%),linear-gradient(180deg,#bcc7e8 0%,#ecc9d6 52%,#ffdcb4 100%)' },
-    night: { top: '#0f1530', sky: 'radial-gradient(40% 30% at 50% 78%,rgba(255,204,110,.35) 0%,rgba(255,204,110,0) 70%),linear-gradient(180deg,#0f1530 0%,#22264f 52%,#3d3563 100%)' } },
-  sf: { name: 'San Francisco', kind: 'cities',
-    day: { top: '#c3d3e4', sky: 'linear-gradient(180deg,#c3d3e4 0%,#dde7f0 45%,#f3ece6 78%,#ffd8bd 100%)' },
-    night: { top: '#0c1426', sky: 'radial-gradient(60% 25% at 50% 78%,rgba(224,96,60,.25) 0%,rgba(224,96,60,0) 70%),linear-gradient(180deg,#0c1426 0%,#1b2a4a 55%,#39405e 100%)' } },
-  spring: { name: 'Spring', kind: 'seasons', fall: ['petals', 420],
-    day: { top: '#f6d7ea', sky: 'radial-gradient(40% 25% at 82% 14%,rgba(255,247,200,.9) 0%,rgba(255,247,200,0) 70%),linear-gradient(180deg,#f6d7ea 0%,#fbe5ee 45%,#eaf4de 100%)' },
-    night: { top: '#1d1a3f', sky: MOON('80%', '14%', '#fff7d6') + ',linear-gradient(180deg,#1d1a3f 0%,#3b2f63 55%,#5a3f6e 100%)' } },
-  summer: { name: 'Summer', kind: 'seasons',
-    day: { top: '#9edcf2', sky: 'radial-gradient(35% 22% at 78% 38%,rgba(255,244,176,.95) 0%,rgba(255,244,176,0) 70%),linear-gradient(180deg,#9edcf2 0%,#c3eaf5 46%,#ffefc2 100%)' },
-    night: { top: '#0a1a33', sky: MOON('78%', '30%', '#fff7d6') + ',linear-gradient(180deg,#0a1a33 0%,#14305a 50%,#1f4a6e 100%)' } },
-  autumn: { name: 'Autumn', kind: 'seasons', fall: ['leaves', 420],
-    day: { top: '#ffe4bd', sky: 'radial-gradient(50% 28% at 20% 12%,rgba(255,244,214,.8) 0%,rgba(255,244,214,0) 70%),linear-gradient(180deg,#ffe4bd 0%,#ffc78a 50%,#f59a58 100%)' },
-    night: { top: '#1a1230', sky: MOON('22%', '16%', '#ffd29a') + ',linear-gradient(180deg,#1a1230 0%,#3a1f3f 50%,#7a3b2e 100%)' } },
-  winter: { name: 'Winter', kind: 'seasons', fall: ['snow', 400],
-    day: { top: '#d3e1f1', sky: 'linear-gradient(180deg,#d3e1f1 0%,#e6eef8 50%,#f6faff 100%)' },
-    night: { top: '#0b1630', sky: MOON('82%', '12%', '#f4f7ff') + ',linear-gradient(180deg,#0b1630 0%,#1a2c52 55%,#2f4670 100%)' } }
+  nyc: { name: 'New York', kind: 'cities', hz: .50, ripple: 1,
+    day: { top: '#c0d0e0', sky: 'linear-gradient(180deg,#779cc2 0%,#b7a293 35%,#916f50 60%,#1d3c46 100%)' },
+    night: { top: '#39375a', sky: 'linear-gradient(180deg,#555381 0%,#8d6a71 35%,#664d43 60%,#121222 100%)' } },
+  tokyo: { name: 'Tokyo', kind: 'cities', hz: .44, ripple: 0, cz: 92, cars: 1, wx: 'petals',
+    day: { top: '#d0d6e3', sky: 'linear-gradient(180deg,#9baac7 0%,#bdabb0 35%,#5e494e 60%,#4a3140 100%)' },
+    night: { top: '#533c6c', sky: 'linear-gradient(180deg,#805b9f 0%,#a06993 35%,#866766 60%,#3b182a 100%)' } },
+  paris: { name: 'Paris', kind: 'cities', hz: .545, ripple: .8, sparkle: 1,
+    day: { top: '#ddd6dc', sky: 'linear-gradient(180deg,#bdaeb9 0%,#c5aba6 35%,#8c6243 60%,#3d3533 100%)' },
+    night: { top: '#3e3c60', sky: 'linear-gradient(180deg,#5f5b8b 0%,#9884a3 35%,#987b6d 60%,#161728 100%)' } },
+  sf: { name: 'San Francisco', kind: 'cities', hz: .375, ripple: .3, cz: 176, bridge: 1, fog: 1,
+    day: { top: '#dcd9de', sky: 'linear-gradient(180deg,#bab1bb 0%,#ddb199 35%,#5e4f5e 60%,#53556e 100%)' },
+    night: { top: '#43506c', sky: 'linear-gradient(180deg,#6b7da0 0%,#a48083 35%,#7d6f7f 60%,#475674 100%)' } },
+  spring: { name: 'Spring', kind: 'seasons', hz: .47, ripple: .8, flies: 1, wx: 'petals',
+    day: { top: '#c9c2cd', sky: 'linear-gradient(180deg,#ada7ba 0%,#615941 35%,#514e49 60%,#274449 100%)' },
+    night: { top: '#363553', sky: 'linear-gradient(180deg,#686895 0%,#26222c 35%,#231c23 60%,#162338 100%)' } },
+  summer: { name: 'Summer', kind: 'seasons', hz: .50, ripple: .9, flies: 1,
+    day: { top: '#cedeec', sky: 'linear-gradient(180deg,#a0bed8 0%,#3f6762 35%,#86c3c2 60%,#e2dbd0 100%)' },
+    night: { top: '#52647e', sky: 'linear-gradient(180deg,#7c9abb 0%,#19333f 35%,#0e2937 60%,#5d7481 100%)' } },
+  autumn: { name: 'Autumn', kind: 'seasons', hz: .49, ripple: .7, fog: .75, cz: 4.4, smoke: [23.1, 134, 12.6], wx: 'leaves',
+    day: { top: '#d7b9ba', sky: 'linear-gradient(180deg,#b6888c 0%,#b68a6c 35%,#7e431b 60%,#2e2c2d 100%)' },
+    night: { top: '#3d384e', sky: 'linear-gradient(180deg,#6c6282 0%,#664f5f 35%,#3e3945 60%,#191f31 100%)' } },
+  winter: { name: 'Winter', kind: 'seasons', hz: .49, ripple: .45, aurora: 1, cz: 4.6, smoke: [-11.9, 112, 13], wx: 'snow',
+    day: { top: '#dcdde4', sky: 'linear-gradient(180deg,#b9bac8 0%,#918a95 35%,#74747d 60%,#3f546a 100%)' },
+    night: { top: '#547080', sky: 'linear-gradient(180deg,#8fbac7 0%,#1a5b75 35%,#325666 60%,#0e5c72 100%)' } }
 };
 // 2.67: a city or season brings its own colours: clear neutral glass and a calm blue, so the cards, the tab bar and
 // the + button no longer carry the colour look picked before it (an Ember red over New York). The colour look stays
@@ -1895,14 +1930,9 @@ var GLASS_PAL = {
   light: { bg:'#edf0f4',p1:'#ffffff',p2:'#e8ecf1',b1:'#d9dee5',b2:'#bfc6cf',t1:'#13171c',t2:'#424a55',t3:'#4b535e',ac:'#1a53ae',acd:'#dbe6f7',bf:'#ffffff',ok:'#23652a',bad:'#a3201a',warn:'#7a4700',s1:'#3f7fd0',s2:'#b3324e',s3:'#6a7f95',ha:'#dde8f7',hb:'#ece6f5',gb:'#2b5c8a',gg:'#b3324e',gd:'#3a8fb0',go:'#6a5fb8',gn:'#7f8fa3',gs:'#2f8a74' },
   dark:  { bg:'#0f1216',p1:'#181b20',p2:'#23272d',b1:'#2c3138',b2:'#424951',t1:'#eff2f5',t2:'#c6ccd3',t3:'#a8afb8',ac:'#8cb8ff',acd:'#1e2d47',bf:'#0a1424',ok:'#7bc47f',bad:'#ff8a80',warn:'#f0b35a',s1:'#6f9fe0',s2:'#d26078',s3:'#8899aa',ha:'#1e3048',hb:'#2b1d3e',gb:'#6ba0d1',gg:'#d5687f',gd:'#6db4cf',go:'#8279c3',gn:'#8e9cae',gs:'#6eceb7' }
 };
-// the whole background (falling petals, leaves or snow on top, then the picture strip, then the sky), and a small one
-// for the picker's tiles
-function sceneBg(k, dark) {
-  var s = SCENES[k], f = s.fall;
-  return (f ? 'url(scenes/' + f[0] + '.svg) 0 0/' + f[1] + 'px ' + f[1] + 'px repeat,' : '') +
-    'url(scenes/' + k + (dark ? '-night' : '-day') + '.svg) center bottom/auto 560px repeat-x,' + s[dark ? 'night' : 'day'].sky;
-}
-function sceneTile(k, dark) { return 'url(scenes/' + k + (dark ? '-night' : '-day') + '.svg) center bottom/auto 75% no-repeat,' + SCENES[k][dark ? 'night' : 'day'].sky; }
+// the still picture (it shows until the living one has loaded, and whenever nothing should move), and a small one for tiles
+function sceneBg(k, dark) { var t = dark ? 'night' : 'day'; return 'url(scenes/' + k + '-' + t + '.webp) center/cover no-repeat,' + SCENES[k][t].sky; }
+function sceneTile(k, dark) { var t = dark ? 'night' : 'day'; return 'url(scenes/' + k + '-' + t + '-s.webp) center/cover no-repeat,' + SCENES[k][t].sky; }
 var SEASON_PAL = {
   spring: { light: { bg:'#f9eef3',p1:'#fffafc',p2:'#f6e8ef',b1:'#ecd9e3',b2:'#d6bccb',ac:'#962a6c',acd:'#f8dcec',ha:'#fbdcea',hb:'#e6f2da' },
             dark:  { bg:'#191326',p1:'#221a30',p2:'#2d2440',b1:'#382d4b',b2:'#4e4264',ac:'#f39ccf',acd:'#4a2342',bf:'#2a0b20',ha:'#4a2342',hb:'#26381e' } },
@@ -1928,6 +1958,378 @@ function scene() { return SCENES[S.cfg.bg] || null; }
 // frosted glass needs a picture to show through; it's on unless turned off, or the phone asks for less see-through
 function glassOn() {
   return !!scene() && S.cfg.glass !== 'off' && !(window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches);
+}
+// ---- 2.85: the living places. WebGL 2, no libraries. The shaders are the graphics chip's own little programs (GLSL).
+var LIV_QUAD = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0.,1.);}';
+var LIV_FRAG = [
+'precision highp float;varying vec2 v;',
+'uniform sampler2D dA,nA,mA,dB,nB,mB,N;',
+'uniform vec4 fit;uniform vec2 cam;uniform float T,mixv,night,lit,wave,dolly,lift,hasB,still;uniform vec4 sA,sB;uniform vec4 eA,eB;uniform vec4 shoot;uniform vec2 px;',
+// sA = horizon, ripple, fog, aurora.  eA = sparkle
+'float n2(vec2 q){return texture2D(N,q).r;}',
+'float h1(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}',
+'vec3 place(sampler2D D,sampler2D G,sampler2D M,vec2 uv,vec4 s,vec4 e,float dol,float fade){',
+'  vec2 c=vec2(.5,s.x-.04),q=uv,sh;vec4 m;',
+   // depth: walk back to the pixel that lands here once near things have moved further than far ones
+'  for(int i=0;i<4;i++){m=texture2D(M,q);sh=cam*(m.r-.32)+(uv-c)*dol*(.10+m.r*.9);q=uv-sh;}',
+'  q.x=clamp(q.x,.001,.999);q.y=max(.001,min(q.y,1.998-q.y));m=texture2D(M,q);',
+'  float sky=1.-smoothstep(.01,.05,m.r),wat=smoothstep(.35,.8,m.g);vec2 g=vec2(0.);float gl=0.;',
+'  if(wat>.01&&s.y>.0){',        // water: ripples laid flat on the surface, so they get finer into the distance
+'    float yy=1./max(q.y-s.x,.012);vec2 w=vec2((q.x-.5)*yy*.10,yy*.16);float near=clamp((q.y-s.x)*3.2,0.,1.);',
+'    float a=n2(w*vec2(1.,1.)+vec2(T*.006,T*.021)),b=n2(w*vec2(1.7,1.9)+vec2(-T*.011,T*.016)+.37);',
+'    g=vec2((a-.5)*.012,(a+b-1.)*.030)*s.y*(.25+near)*wat;gl=smoothstep(.62,.80,a*.5+b*.5);',
+'  }',
+'  vec2 r=q+g;vec3 day=texture2D(D,r).rgb,ngt=texture2D(G,r).rgb;',
+'  if(sky>.01){',                // clouds: two copies drift and hand over to each other, so they never have to jump back
+'    float t1=fract(T*.011),t2=fract(T*.011+.5),k=abs(t1*2.-1.);vec2 f=vec2(.075,.006);vec2 a=q+f*(t1-.5),b=q+f*(t2-.5);',
+'    float ka=(1.-smoothstep(.01,.05,texture2D(M,a).r))*sky*(1.-k),kb=(1.-smoothstep(.01,.05,texture2D(M,b).r))*sky*k;',
+'    day=mix(day,(texture2D(D,a).rgb*ka+texture2D(D,b).rgb*kb)/max(ka+kb,.001),min(1.,(ka+kb)*1.));',
+'    vec3 soft=(texture2D(G,a,3.).rgb*ka+texture2D(G,b,3.).rgb*kb)/max(ka+kb,.001);vec3 st=max(ngt-texture2D(G,q,3.).rgb,0.);',
+'    float tw=.45+.9*n2(q*vec2(23.,41.)+T*.05);ngt=mix(ngt,soft,min(1.,ka+kb))+st*tw*min(1.,ka+kb);',
+'    if(s.w>.0){float ray=n2(vec2(q.x*1.6+T*.010,T*.013+.2)),wv=n2(vec2(q.x*.5-T*.012,q.y*.35+T*.01));float gr=max(0.,ngt.g-ngt.r*1.15);ngt*=1.+gr*(ray-.42)*4.6*s.w;ngt+=vec3(.02,.20,.13)*gr*(wv-.4)*2.4*s.w;}',
+'  }',
+   // night falls, and the lights come on one window at a time
+'  float id=m.b,isL=smoothstep(.10,.18,id)*(1.-sky),rad=length((q-vec2(.5,s.x))*vec2(1.,1.6));',
+'  float on=smoothstep(id-.06,id+.02,lit*1.12),fl=.90+.16*n2(vec2(id*7.3,T*.02+id));',
+'  float dk=smoothstep(.0,1.,night);vec3 col=mix(day,ngt,dk);',
+'  float mid=4.*dk*(1.-dk);col=mix(col,col*vec3(1.16,.92,.84)+vec3(.035,.008,.02),mid*.7);',
+'  vec3 lamp=ngt*fl;float up=smoothstep(.22,.62,night);col=mix(col,max(col,lamp),isL*up);col*=mix(1.,mix(.30,1.,on),isL*up);',
+'  col*=mix(1.,.80+.22*lit,wat*dk);',
+'  if(e.x>.0){float c=h1(floor(q*px*.42)+floor(T*7.));col+=vec3(1.,.93,.78)*step(.975,c)*smoothstep(.5,.8,id)*up*e.x*e.y;}',
+'  float ring=exp(-pow((rad-wave*1.5)*7.,2.))*step(.001,wave)*(1.-wave);col+=(isL*vec3(1.,.72,.36)*1.5*dk+wat*vec3(1.,.86,.6)*.30+vec3(.05,.04,.025))*ring;',
+'  col+=gl*wat*pow(max(dot(col,vec3(.33)),0.),1.6)*vec3(1.,.93,.82)*.85*s.y;',
+'  if(s.z>.0){',                 // fog and mist slide along just under the horizon
+'    float yy=1./max(q.y-s.x+.05,.04);float a=n2(vec2(q.x*yy*.045+T*.006,yy*.05+T*.002)),b=n2(vec2(q.x*.8-T*.009,q.y*2.1+.3));',
+'    float band=smoothstep(s.x-.05,s.x+.03,q.y)*(1.-smoothstep(s.x+.05,s.x+.42*s.z+.05,q.y))*(1.-sky);vec3 fc=mix(texture2D(D,vec2(q.x,s.x+.045),6.).rgb,texture2D(G,vec2(q.x,s.x+.045),6.).rgb,dk)*1.12+.02;',
+'    col=mix(col,fc,band*smoothstep(.44,.78,a*.6+b*.5)*.62*s.z*(1.-isL*.7));',
+'  }',
+'  return col;}',
+'void main(){',
+'  vec2 uv=(v-.5)*fit.xy+.5;uv.y+=lift;vec3 c;',
+'  if(hasB<.5)c=place(dA,nA,mA,uv,sA,eA,dolly,1.);',
+'  else{',                        // travelling: fly into the first place, and out of the haze into the next
+'    float k=mixv,e=k*k*(3.-2.*k);float n=n2(v*vec2(.55,.35)+.13)+.35*(n2(v*2.1)-.5);float dA_=texture2D(mA,uv).r;',
+'    float m=smoothstep(0.,.34,e*1.36-(1.-abs(v.y-.45)*.7)*.30-n*.72+(dA_-.3)*.22+.02);m=mix(m,1.,smoothstep(.9,1.,k));',
+'    vec3 a=vec3(0.),b=vec3(0.);if(m<.999)a=place(dA,nA,mA,uv,sA,eA,dolly+e*.55*still,1.);if(m>.001)b=place(dB,nB,mB,uv,sB,eB,dolly-(1.-e)*.30*still,1.);',
+'    c=mix(a,b,m);float edge=m*(1.-m)*4.;c+=edge*mix(vec3(.55,.42,.30),vec3(.26,.24,.42),night)*.55;',
+'  }',
+'  if(shoot.w>.0){vec2 d=normalize(vec2(-.86,.5)),r=(v-shoot.xy)*vec2(1.,px.y/px.x);float al=dot(r,d),ac=abs(dot(r,vec2(-d.y,d.x)));float hd=shoot.z*.75;c+=vec3(.9,.95,1.)*smoothstep(.0035,.0,ac)*smoothstep(hd-.26,hd,al)*step(al,hd)*shoot.w*night*(1.-smoothstep(.0,.04,texture2D(mA,uv).r));}',
+'  c*=1.-.16*pow(length((v-vec2(.5,.45))*vec2(.9,.8)),2.);c+=(h1(gl_FragCoord.xy+fract(T))-.5)/200.;gl_FragColor=vec4(c,1.);}'
+].join('\n');
+// everything that falls, flies or glows: one point each, placed by the GPU from a seed and the time
+var LIV_FALL_V = [
+'precision highp float;attribute vec4 s;uniform float T,kind,amt,night,asp,ph,gust;uniform vec2 cam;varying vec4 k;varying float z,al;',
+'void main(){float n=mod(s.w*97.,1.);z=mix(1.,7.,pow(s.z,.75));vec2 p;float sz=1.,sp=1.;al=1.;k=vec4(s.w,0.,0.,kind);float t=T+s.w*60.;',
+' if(kind<.5){sp=.030+.028*n;p=vec2(s.x*1.5-.25+sin(t*.55+s.w*40.)*.022+t*.006,s.y*1.3-.15+t*sp*2.2/ (z*.55+.6));sz=(5.+5.*n)*2.2/z;al=.92;}',            // snow
+' else if(kind<2.5){sp=.036+.03*n;p=vec2(s.x*1.5-.25+sin(t*.8+s.w*30.)*.05-t*.018,s.y*1.3-.15+t*sp*1.9/(z*.5+.7)+sin(t*1.3+s.w*20.)*.012);sz=(13.+9.*n)*2.1/z;}',   // petals, leaves
+' else if(kind<3.5){sp=1.5+.5*n;p=vec2(s.x*1.5-.25-t*.10,s.y*1.3-.15+t*sp/(z*.30+.8));sz=70./(z*.6+.6);al=.52;}',                                                       // rain
+' else {p=vec2(s.x+sin(t*.35+s.w*50.)*.07+sin(t*.13)*.05,.40+s.y*.42+sin(t*.5+s.w*31.)*.03);sz=16./(z*.3+.6);al=(.25+.75*pow(.5+.5*sin(t*1.5+s.w*80.),3.))*night;}',  // fireflies
+' p+=gust*vec2(.35,-.12)/z*(.5+n);p.x=mod(p.x+.25,1.5)-.25;if(kind<3.8)p.y=mod(p.y+.15,1.3)-.15;p+=cam*(1.5/z);',
+' if(s.w>amt)al=0.;k.y=t;k.z=n;gl_Position=vec4(p.x*2.-1.,1.-p.y*2.,0.,1.);gl_PointSize=max(1.,sz*ph);}'].join('\n');
+var LIV_FALL_F = [
+'precision highp float;varying vec4 k;varying float z,al;uniform float night;uniform vec3 tint;',
+'void main(){if(al<.004)discard;vec2 q=gl_PointCoord*2.-1.;float r=length(q),a;vec3 c=vec3(1.);float bl=clamp((1.9-z)*1.1,0.,1.);',
+' if(k.w<.5){a=smoothstep(1.,mix(.35,.0,bl),r)*mix(.95,.55,bl);c=mix(vec3(1.),vec3(.80,.88,1.),night*.6);}',
+' else if(k.w<2.5){float t=k.y*(1.1+k.z)+k.x*30.,cs=cos(t*.7),sn=sin(t*.7);q=mat2(cs,-sn,sn,cs)*q;float tn=.28+.72*abs(sin(t*.9));q.y/=tn;',
+'   float w=k.w<1.5?.62*sqrt(max(0.,1.-q.x*q.x))*(.75+.35*q.x):.52*(1.-q.x*q.x)*(1.+.28*sin(q.x*17.));a=1.-smoothstep(w*mix(.86,.3,bl),w+mix(.06,.35,bl),abs(q.y));a*=step(abs(q.x),1.)*mix(1.,.7,bl);',
+'   vec3 p=k.w<1.5?mix(vec3(1.,.74,.83),vec3(1.,.90,.93),k.z):(k.z<.4?vec3(.86,.25,.06):k.z<.75?vec3(.95,.55,.10):vec3(.66,.12,.06));c=p*(.72+.38*tn)*(1.-.10*step(abs(q.y),.035));c*=mix(vec3(1.),vec3(.80,.70,.86),night);}',
+' else if(k.w<3.5){float x=q.x+q.y*-.07;a=smoothstep(.045,.0,abs(x))*(1.-abs(q.y));c=mix(vec3(.93,.96,1.),vec3(.70,.78,1.),night);}',
+' else {a=exp(-r*r*5.)*.8+exp(-r*r*60.);c=mix(vec3(1.,.80,.35),vec3(1.,1.,.8),exp(-r*r*40.));}',
+' gl_FragColor=vec4(c,1.)*(a*al);}'].join('\n');
+// headlights, birds and chimney smoke: placed by the script on the 3D path
+var LIV_LIVE_V = 'precision highp float;attribute vec4 s;attribute vec4 c;uniform vec4 fit;uniform vec2 cam;uniform float dolly,lift,hz,ph;uniform sampler2D M;varying vec4 k;varying float ty;void main(){vec2 p=s.xy;float d=texture2D(M,p).r;p+=cam*(d-.32)+(p-vec2(.5,hz-.04))*dolly*(.10+d*.9);p.y-=lift;vec2 v=(p-.5)/fit.xy+.5;k=c;ty=s.w;gl_Position=vec4(v.x*2.-1.,1.-v.y*2.,0.,1.);gl_PointSize=max(1.,s.z*ph);}';
+var LIV_LIVE_F = 'precision highp float;varying vec4 k;varying float ty;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q),a;if(ty<.5)a=exp(-r*7.)*.55+exp(-r*42.);else if(ty<1.5)a=exp(-r*3.4)*max(0.,1.-r);else{float f=(ty-2.)*2.-1.;float w=abs(q.x);float y=q.y+.1-f*(w*1.5-w*w*1.1)*.9;a=(1.-smoothstep(.05,.16,abs(y)*(1.+w)))*(1.-smoothstep(.75,.98,w));}vec3 c=k.rgb;gl_FragColor=ty<.5?vec4(c*a*k.a,0.):vec4(c,1.)*(a*k.a);}';
+
+// started without waiting for the phone's graphics chip (that would freeze the screen); livReady() says when it's done
+function prog(gl, v, f) {
+  var p = gl.createProgram();
+  [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(function (x) { var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); gl.attachShader(p, s); });
+  gl.linkProgram(p);
+  return { p: p, u: {} };
+}
+function progInfo(gl, P) {
+  if (!gl.getProgramParameter(P.p, gl.LINK_STATUS)) throw new Error('picture: ' + (gl.getProgramInfoLog(P.p) || 'no program'));
+  var n = gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS);
+  for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(P.p, i); P.u[a.name] = gl.getUniformLocation(P.p, a.name); }
+}
+function noiseTex(gl) {          // soft, seamless noise: five sizes of blob that all wrap at the edge
+  var n = 256, d = new Float32Array(n * n), out = new Uint8Array(n * n * 4), a = 1, tot = 0, seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var c = 4; c <= 64; c *= 2, a *= .55) {
+    var g = new Float32Array(c * c); for (var i = 0; i < g.length; i++) g[i] = rnd(); tot += a;
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+      var fx = x / n * c, fy = y / n * c, ix = fx | 0, iy = fy | 0, u = fx - ix, w = fy - iy; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w);
+      var i2 = (ix + 1) % c, j2 = (iy + 1) % c; d[y * n + x] += a * ((g[iy * c + ix] * (1 - u) + g[iy * c + i2] * u) * (1 - w) + (g[j2 * c + ix] * (1 - u) + g[j2 * c + i2] * u) * w);
+    }
+  }
+  var lo = 1e9, hi = -1e9; d.forEach(function (q) { if (q < lo) lo = q; if (q > hi) hi = q; });
+  for (var k = 0; k < d.length; k++) { out[k * 4] = out[k * 4 + 1] = out[k * 4 + 2] = (d[k] - lo) / (hi - lo) * 255; out[k * 4 + 3] = 255; }
+  var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return t;
+}
+var LIV_W = 960 / 2080, LIV_F = 36 / 38;                // the shape of the pictures, and the lens they were made with
+function livEngine(canvas) {
+  var gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!window.__livKeep }); if (!gl) return null;
+  var P1 = prog(gl, LIV_QUAD, LIV_FRAG), P2 = prog(gl, LIV_FALL_V, LIV_FALL_F), P3 = prog(gl, LIV_LIVE_V, LIV_LIVE_F), NT = noiseTex(gl), LOADED = {}, order = [];
+  var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  var MAXP = 420, seeds = new Float32Array(MAXP * 4), sr = 11; function rnd() { sr = (sr * 16807) % 2147483647; return sr / 2147483647; }
+  for (var i = 0; i < MAXP; i++) { seeds[i * 4] = rnd(); seeds[i * 4 + 1] = rnd(); seeds[i * 4 + 2] = rnd(); seeds[i * 4 + 3] = (i + .5) / MAXP; }
+  var pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+  var MAXS = 150, sd = new Float32Array(MAXS * 8), sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, sd.byteLength, gl.DYNAMIC_DRAW);
+  function tex(im, mip) {
+    var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return t;
+  }
+  function pic(name) {           // fetched as bytes, so the page is allowed to hand it to the GPU
+    return fetch('scenes/' + name + '.webp').then(function (r) { if (!r.ok) throw new Error(name); return r.blob(); }).then(function (b) { return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(function () { return createImageBitmap(b); }); });
+  }
+  function load(k) {
+    if (LOADED[k]) return LOADED[k];
+    return LOADED[k] = Promise.all([pic(k + '-day'), pic(k + '-night'), pic(k + '-map')]).then(function (a) {
+      var t = [tex(a[0], 1), tex(a[1], 1), tex(a[2], 0)]; a.forEach(function (b) { if (b.close) b.close(); }); order.push(k);
+      if (order.length > 3) { for (var i = 0; i < order.length; i++) { var o = order[i]; if (o !== st.a && o !== st.b && o !== k) { order.splice(i, 1); LOADED[o].then(function (x) { x.forEach(function (y) { gl.deleteTexture(y); }); }); delete LOADED[o]; break; } } }
+      return t;
+    }).catch(function (e) { delete LOADED[k]; throw e; });
+  }
+  var st = { a: null, b: null, ta: null, tb: null, mix: 0, night: 0, lit: .6, wave: 0, cam: [0, 0], dolly: 0, lift: 0, kind: -1, amt: 0, gust: 0, still: 1, scale: 1, shoot: [0, 0, 0, 0] };
+  function size() {
+    var r = canvas.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2) * st.scale, w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } st.cssH = r.height; st.dpr = d;
+    var asp = w / h, z = .93; st.fit = asp < LIV_W ? [asp / LIV_W * z, z, 0, 0] : [z, LIV_W / asp * z, 0, 0];
+  }
+  function bind(u, t, n) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, n); }
+  function proj(X, Y, Z, s) { return [.5 + X / Y / (LIV_F * LIV_W), s.hz - (Z - s.cz) / Y / LIV_F]; }
+  function sprites(k, T, night) {
+    var s = SCENES[k], n = 0;
+    function put(x, y, z, ty, r, g, b, a) { if (n >= MAXS || x < -.1 || x > 1.1) return; sd.set([x, y, z, ty, r, g, b, a], n * 8); n++; }
+    var up = Math.min(1, Math.max(0, (night - .2) * 2)) , i, q;
+    if (s.cars) for (i = 0; i < 64; i++) {
+      var toUs = i % 2, f = ((i * .6180339 + T * (.020 + .006 * ((i * 7) % 5)) * (toUs ? -1 : 1)) % 1 + 1) % 1, y = 125 + (840 - 125) * f, x = 20 * y / 900 + (toUs ? 1 : -1) * (i % 4 < 2 ? 3.6 : 7);
+      q = proj(x, y, 1, s); put(q[0], q[1], 3200 / y * 1.5, 0, 1, toUs ? .90 : .10, toUs ? .72 : .05, (toUs ? 1 : .95) * (.12 + .88 * up) * Math.min(1, f * 12) * Math.min(1, (1 - f) * 9));
+    }
+    if (s.bridge) { var an = 63 * Math.PI / 180, ux = Math.cos(an), uy = Math.sin(an); for (i = 0; i < 70; i++) {
+      var d = i % 2, e = ((i * .6180339 + T * (.010 + .003 * ((i * 7) % 5)) * (d ? -1 : 1)) % 1 + 1) % 1, a = -330 + 1300 * e, o = (d ? 1 : -1) * (3 + (i % 3) * 3.4), X = -62 + ux * a - uy * o, Y = 470 + uy * a + ux * o;
+      q = proj(X, Y, 69, s); put(q[0], q[1], 9000 / Y * .62, 0, 1, d ? .88 : .12, d ? .70 : .06, (.10 + .9 * up) * Math.min(1, e * 14) * Math.min(1, (1 - e) * 6)); } }
+    if (s.smoke) for (i = 0; i < 16; i++) { var l = (i / 16 + T * .045) % 1, w = s.smoke; q = proj(w[0] + l * l * 7 + Math.sin(l * 5 + T * .3) * l * .9, w[1], w[2] + l * 11, s); var c = .92 - .62 * night; put(q[0], q[1], 9 + l * 46, 1, c, c * .98, c * 1.02 + .03 * night, .26 * Math.min(1, l * 8) * (1 - l) * (1 - .35 * night)); }
+    if (night < .6 && k !== 'winter') for (i = 0; i < 9; i++) {           // a small flock crosses now and then
+      var c2 = (T + 8) % 46, x2 = -.12 + c2 * .040, row = Math.ceil(i / 2), sg = i % 2 ? 1 : -1; put(x2 - row * .020 - (i % 3) * .002, .235 + .02 * Math.sin(c2 * .4) + sg * row * .0095 + .002 * Math.sin(T * 2 + i), 10 - (i % 3), 2 + .5 + .49 * Math.sin(T * 9 + i * 1.7), .10, .11, .16, .72 * (1 - night / .6)); }
+    return n;
+  }
+  function draw(T) {
+    if (!st.ta) return; size(); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND); gl.useProgram(P1.p); var u = P1.u, A = SCENES[st.a], B = SCENES[st.b || st.a], tb = st.tb || st.ta;
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad); var l = gl.getAttribLocation(P1.p, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    bind(u.dA, st.ta[0], 0); bind(u.nA, st.ta[1], 1); bind(u.mA, st.ta[2], 2); bind(u.dB, tb[0], 3); bind(u.nB, tb[1], 4); bind(u.mB, tb[2], 5); bind(u.N, NT, 6);
+    gl.uniform4fv(u.fit, st.fit); gl.uniform2fv(u.cam, st.cam); gl.uniform1f(u.T, T); gl.uniform1f(u.mixv, st.mix); gl.uniform1f(u.hasB, st.tb ? 1 : 0); gl.uniform1f(u.night, st.night); gl.uniform1f(u.lit, st.lit); gl.uniform1f(u.wave, st.wave); gl.uniform1f(u.dolly, st.dolly); gl.uniform1f(u.lift, st.lift); gl.uniform1f(u.still, st.still);
+    gl.uniform4f(u.sA, A.hz, A.ripple, A.fog || 0, A.aurora || 0); gl.uniform4f(u.sB, B.hz, B.ripple, B.fog || 0, B.aurora || 0); var sp = .55 + .45 * Math.sin(T * .5); gl.uniform4f(u.eA, A.sparkle || 0, sp, 0, 0); gl.uniform4f(u.eB, B.sparkle || 0, sp, 0, 0); gl.uniform4fv(u.shoot, st.shoot); gl.uniform2f(u.px, canvas.width, canvas.height);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); var ph = canvas.height / 844;
+    if (!st.tb) {
+      var n = sprites(st.a, T, st.night);
+      if (n) { gl.useProgram(P3.p); u = P3.u; gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, sd.subarray(0, n * 8)); attr(P3.p, 's', 32, 0); attr(P3.p, 'c', 32, 16); bind(u.M, st.ta[2], 2); gl.uniform4fv(u.fit, st.fit); gl.uniform2fv(u.cam, st.cam); gl.uniform1f(u.dolly, st.dolly); gl.uniform1f(u.lift, st.lift); gl.uniform1f(u.hz, A.hz); gl.uniform1f(u.ph, ph); gl.drawArrays(gl.POINTS, 0, n); }
+    }
+    if (st.kind >= 0 && st.amt > .004) fall(st.kind, st.amt, T, ph);
+    if (A.flies && !st.tb && st.night > .3) fall(4, .07, T, ph);
+  }
+  function attr(p, n, stride, off) { var l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, stride, off); }
+  function fall(kind, amt, T, ph) {
+    gl.useProgram(P2.p); var u = P2.u; gl.bindBuffer(gl.ARRAY_BUFFER, pb); attr(P2.p, 's', 0, 0);
+    gl.uniform1f(u.T, T); gl.uniform1f(u.kind, kind); gl.uniform1f(u.amt, amt); gl.uniform1f(u.night, st.night); gl.uniform1f(u.ph, ph); gl.uniform1f(u.gust, st.gust); gl.uniform2fv(u.cam, st.cam); gl.drawArrays(gl.POINTS, 0, MAXP);
+  }
+  // is the chip ready to draw? (true: yes, false: not yet)
+  var px = gl.getExtension('KHR_parallel_shader_compile');
+  function ready() {
+    if (px && ![P1, P2, P3].every(function (P) { return gl.getProgramParameter(P.p, px.COMPLETION_STATUS_KHR); })) return false;
+    [P1, P2, P3].forEach(function (P) { progInfo(gl, P); });
+    return true;
+  }
+  return { st: st, load: load, draw: draw, ready: ready, gl: gl };
+}
+// what the picture is doing: E the engine (null: not running), and springs, so everything that moves keeps its speed when
+// its target changes under it
+function spr(k, d, eps, x) { return { x: x || 0, v: 0, to: x || 0, k: k, d: d, eps: eps, rest: null }; }
+var LIV = { E: null, cv: null, busy: false, wait: 0, T: 0, last: 0, hot: 0, drag: 0, mx: 0, my: 0, wave: 0, shootAt: 9, slow: 0, n: 0, kind: -1, frac: null,
+  s: { cx: spr(46, 12, .0004), cy: spr(46, 12, .0004), dol: spr(60, 16, .0004), tilt: spr(52, 14, .0004), night: spr(16, 8, .0004), lit: spr(9, 6, .0004, .05), mix: spr(15, 7.6, .004), gust: spr(18, 6, .0004), amt: spr(14, 7.4, .002), intro: spr(5.5, 4.4, .0006, 1) } };
+var WEATHER = { own: 'Its own', clear: 'Clear', snow: 'Snow', petals: 'Petals', leaves: 'Leaves', rain: 'Rain' };
+var WX_KIND = { snow: [0, .62], petals: [1, .13], leaves: [2, .10], rain: [3, .55] };       // which one the shader draws, and how many
+// moving is this device's choice, and never with Reduce Motion on (__noLive: the tests)
+function livWanted() { return !!scene() && S.cfg.live !== 'off' && !REDUCED && !window.__noLive; }
+// 0 is day, 1 is night. Light and dark each lean towards the evening by the clock: a golden hour, and dusk before the dark
+function livNight(dark) {
+  var h = NOW.getHours() + NOW.getMinutes() / 60, up = Math.min(1, Math.max(0, (h - 17) / 2.5));
+  if (dark) return h >= 5 && h < 7 ? .68 : h >= 16 && h < 19.5 ? .64 + .36 * up : 1;
+  return h >= 16 && h < 21 ? .26 * Math.min(1, (h - 16) / 1.5) : 0;
+}
+function livPart(n) { return n < .1 ? 'Daylight' : n < .4 ? 'Golden hour' : n < .9 ? 'Dusk' : 'After dark'; }
+// bring the picture in line with the settings; safe to call as often as you like (applyTheme does)
+function livSync(dark) {
+  LIV.dark = dark;
+  vistaSync();
+  if (!livWanted()) { livStop(); return; }
+  LIV.s.night.to = livNight(dark);
+  var w = WX_KIND[S.cfg.wx || scene().wx], kind = w ? w[0] : -1, a = LIV.s.amt;
+  if (kind !== LIV.kind) {
+    var go = function () { LIV.kind = kind; a.to = w ? w[1] : 0; };
+    a.rest = null;
+    if (LIV.kind >= 0 && a.x > .01) { a.to = 0; a.rest = go; } else { a.x = 0; go(); }   // one kind of weather clears before the next begins
+  }
+  if (!LIV.E) livStart(); else if (LIV.E.st.a) livGo();
+}
+function livStop() {
+  clearTimeout(LIV.wait); LIV.wait = 0;
+  if (LIV.cv && LIV.cv.parentNode) LIV.cv.parentNode.removeChild(LIV.cv);
+  if (LIV.E) { var x = LIV.E.gl.getExtension('WEBGL_lose_context'); LIV.E = null; if (x) x.loseContext(); }     // hand the memory back now
+  LIV.cv = null; LIV.busy = false; LIV.frac = null; LIV.kind = -1; LIV.s.amt.x = LIV.s.amt.to = 0;
+}
+// The still picture is already up; this starts the moving one over it once the opening animation is out of the way, so
+// nothing on the way in waits for it.
+function livStart() {
+  if (LIV.wait) return;
+  LIV.wait = setTimeout(function go() {
+    LIV.wait = 0;
+    if (!livWanted() || LIV.E) return;
+    if ($('splash') || document.hidden) { LIV.wait = setTimeout(go, 150); return; }
+    var cv = document.createElement('canvas'), E = null, k = S.cfg.bg;
+    try { E = livEngine(cv); } catch (e) {}
+    if (!E) return;                                                    // this browser can't: the still picture stays
+    LIV.E = E; LIV.cv = cv; $('liv').insertBefore(cv, $('liv').firstChild);
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (LIV.cv === cv) { livStop(); LIV.lost = true; } });   // the phone took it back (it does in the background)
+    E.load(k).then(function (t) {
+      (function ready() {
+        if (LIV.E !== E) return;
+        var ok;
+        try { ok = E.ready(); } catch (e) { logErr('The moving picture couldn’t start on this device'); livStop(); return; }
+        if (!ok) { setTimeout(ready, 60); return; }
+        var s = LIV.s;
+        E.st.a = k; E.st.ta = t;
+        s.night.x = s.night.to; s.lit.x = .05; s.intro.x = 1; s.intro.to = 0;
+        LIV.last = performance.now(); LIV.hot = LIV.last + 4000; LIV.raf = 0;
+        livLight(); livTick(); cv.classList.add('on');
+        livGo();
+      })();
+    }, function () { if (LIV.E === E) livStop(); });                    // no connection, and not kept yet
+  }, 250);
+}
+// fly to the place that's picked now (if it changes on the way, go on to that one after)
+function livGo() {
+  var E = LIV.E, k = S.cfg.bg, m = LIV.s.mix;
+  if (!E || LIV.busy || k === E.st.a || !SCENES[k]) return;
+  LIV.busy = true;
+  E.load(k).then(function (t) {
+    if (LIV.E !== E) return;
+    E.st.b = k; E.st.tb = t; m.x = 0; m.v = 0; m.to = 1; livGust(2);
+    m.rest = function () { E.st.a = E.st.b; E.st.ta = E.st.tb; E.st.b = E.st.tb = null; m.x = m.to = 0; LIV.busy = false; livGo(); };
+  }, function () { if (LIV.E === E) livStop(); });
+}
+// 2.85: the lights are your savings goals: the nearer they are, the more windows are lit after dark
+function goalShare() {
+  var got = 0, of = 0;
+  (S.goals || []).forEach(function (g) { if (g.target > 0) { of += g.target; got += Math.min(g.target, Math.max(0, goalStats(g).saved)); } });
+  return of ? got / of : null;
+}
+function livLight() {
+  if (!LIV.E) return;
+  var f = goalShare();
+  LIV.s.lit.to = f === null ? .75 : .25 + .75 * f;
+}
+// money put into savings sends a ring of light across the picture; anything else stirs the air a little
+function livWave() { if (LIV.E) { LIV.wave = .001; LIV.hot = performance.now() + 3000; livGust(1.6); } }
+function livGust(v) { if (LIV.E) { LIV.s.gust.v += v; LIV.hot = Math.max(LIV.hot, performance.now() + 2500); } }
+function livStep(dt) {
+  var n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
+  Object.keys(LIV.s).forEach(function (key) {
+    var s = LIV.s[key], i;
+    for (i = 0; i < n; i++) { s.v += (-s.k * (s.x - s.to) - s.d * s.v) * h; s.x += s.v * h; }
+    if (Math.abs(s.x - s.to) < s.eps && Math.abs(s.v) < s.eps * 8) { s.x = s.to; s.v = 0; if (s.rest) { var r = s.rest; s.rest = null; r(); } }
+  });
+}
+function livTick() { if (!LIV.raf) LIV.raf = requestAnimationFrame(livFrame); }
+function livFrame(now) {
+  LIV.raf = 0;
+  var E = LIV.E; if (!E || !E.st.ta) return;
+  if (document.hidden) return;                                         // (visibilitychange starts it again)
+  if (!livWanted()) { livStop(); return; }
+  livTick();
+  var hot = now < LIV.hot || LIV.busy || LIV.wave;
+  if (!hot && now - LIV.last < 30) return;                             // left alone, 30 frames a second is plenty and easier on the battery
+  var dt = Math.min(.05, Math.max(0, now - LIV.last) / 1000), s = LIV.s, st = E.st, T;
+  LIV.last = now; T = LIV.T += dt; livStep(dt);
+  if (LIV.E !== E) return;
+  // a phone that can't keep up gets a slightly softer picture instead of a jerky one
+  if (hot) { LIV.n++; if (dt > .024) LIV.slow++; if (LIV.n >= 90) { if (LIV.slow > 40 && st.scale > .5) st.scale *= .8; LIV.n = LIV.slow = 0; } }
+  s.cx.to = LIV.drag * .00062 - (TAB_ORDER.indexOf(UI.tab) - 1.5) * .019 - LIV.mx * .045 + Math.sin(T * .21) * .01;
+  s.cy.to = -LIV.my * .022 + Math.sin(T * .17 + 1) * .006;
+  s.dol.to = Math.min(1, Math.max(0, window.scrollY) / 620) * .34;
+  st.cam[0] = s.cx.x; st.cam[1] = s.cy.x; st.dolly = s.dol.x + .012 * Math.sin(T * .11) + s.intro.x * .42;
+  // where the camera looks: at the whole view on Month, down at the skyline from the other tabs' narrow strip
+  var strip = !$('vista').hidden && $('vista').className;
+  s.tilt.to = window.innerWidth > window.innerHeight ? -.06 : strip ? .19 : 0;
+  st.lift = s.dol.x * .05 + s.tilt.x;
+  st.night = s.night.x; st.lit = s.lit.x; st.mix = s.mix.x; st.kind = LIV.kind; st.amt = Math.max(0, s.amt.x); st.gust = s.gust.x;
+  if (LIV.wave) { LIV.wave += dt * .62; if (LIV.wave >= 1) LIV.wave = 0; }
+  st.wave = LIV.wave;
+  if (s.night.x > .8 && T > LIV.shootAt) {                             // now and then, a shooting star
+    var q = (T - LIV.shootAt) / .9;
+    if (q >= 1) { LIV.shootAt = T + 14 + Math.random() * 20; st.shoot[3] = 0; } else st.shoot = [.95 - .2 * ((LIV.shootAt * 7) % 1), .05, q, Math.sin(q * Math.PI)];
+  } else st.shoot[3] = 0;
+  E.draw(T);
+}
+['touchstart', 'touchmove', 'scroll'].forEach(function (ev) { window.addEventListener(ev, function () { LIV.hot = Math.max(LIV.hot, performance.now() + 1500); }, { passive: true }); });
+window.addEventListener('pointermove', function (e) {
+  if (e.pointerType !== 'mouse' || !LIV.E) return;
+  LIV.mx = e.clientX / window.innerWidth - .5; LIV.my = e.clientY / window.innerHeight - .5; LIV.hot = Math.max(LIV.hot, performance.now() + 1500);
+}, { passive: true });
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden || !S) return;
+  if (LIV.lost) { LIV.lost = false; livSync(LIV.dark); }
+  else if (LIV.E) { LIV.s.night.to = livNight(LIV.dark); LIV.last = performance.now(); livTick(); vistaSync(); }
+});
+setInterval(function () { if (S && scene() && !document.hidden) { LIV.s.night.to = livNight(LIV.dark); vistaSync(); } }, 60000);
+
+// ---- the window above the cards (phones): the place's name, and room to swipe to the next one
+function vistaSync() {
+  var el = $('vista'), sc = scene(), size = S.cfg.vista || 'big'; if (!el) return;
+  if (!sc || size === 'off' || !isPhone() || firstLoad()) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
+  var ks = Object.keys(SCENES), h = '<button data-act="vista" aria-label="' + sc.name + ', ' + livPart(livNight(LIV.dark)).toLowerCase() + '. Change the place"><b>' + sc.name + '</b><small>' + livPart(livNight(LIV.dark)) + '</small></button><span aria-hidden="true">' +
+    ks.map(function (k) { return '<i' + (k === S.cfg.bg ? ' class="on"' : '') + '></i>'; }).join('') + '</span>';
+  el.hidden = false;
+  el.className = UI.tab !== 'month' ? 'quietv' : size === 'small' ? 'small' : '';     // the other tabs: just a strip of the view
+  if (el.getAttribute('data-h') !== h || !el.firstChild) { el.innerHTML = h; el.setAttribute('data-h', h); }
+}
+(function () {
+  var D = null;
+  document.addEventListener('touchstart', function (e) {
+    D = null;
+    if (e.touches.length !== 1 || SHEET || !e.target.closest || !e.target.closest('#vista')) return;
+    D = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, dx: 0, on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!D) return;
+    var dx = e.touches[0].clientX - D.x, dy = e.touches[0].clientY - D.y;
+    if (!D.on) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if (Math.abs(dx) <= Math.abs(dy)) { D = null; return; } D.on = true; }
+    D.dx = dx; LIV.drag = 70 * (1 - Math.exp(-Math.abs(dx) / 140)) * (dx < 0 ? -1 : 1);       // it leans with your finger
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchend', function (e) {
+    var d = D; D = null; LIV.drag = 0;
+    if (!d || !d.on || (Math.abs(d.dx) < 64 && Math.abs(d.dx) / Math.max(1, e.timeStamp - d.t) < .45)) return;
+    var ks = Object.keys(SCENES), n = ks.length;
+    S.cfg.bg = ks[(ks.indexOf(S.cfg.bg) + (d.dx < 0 ? 1 : -1) + n) % n];
+    haptic(); save(); applyTheme();
+  }, { passive: true });
+  document.addEventListener('touchcancel', function () { D = null; LIV.drag = 0; }, { passive: true });
+})();
+function keepSheet() { var y = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = y; }
+// Settings, Appearance: what the picture does. This device only.
+function livSetHtml(seg) {
+  var on = S.cfg.live !== 'off', w = WEATHER[S.cfg.wx] ? S.cfg.wx : 'own';
+  return '<div class="flabel" style="margin-top:14px">Moving picture</div>' + seg('live', { on: 'On', off: 'Off' }, on ? 'on' : 'off') +
+    '<div class="hint" style="margin-top:6px">' + (REDUCED ? 'This device has Reduce Motion on, so the picture stays still.' : 'Water, clouds, lights and weather. Off keeps a still picture and uses less battery.') + '</div>' +
+    (on && !REDUCED ? '<div class="flabel" style="margin-top:14px">Weather</div><div class="chips" style="flex-wrap:wrap">' + Object.keys(WEATHER).map(function (k) {
+      return '<button class="chip' + (k === w ? ' on' : '') + '" data-act="wx" data-v="' + k + '" aria-pressed="' + (k === w) + '">' + WEATHER[k] + '</button>';
+    }).join('') + '</div>' : '') +
+    (isPhone() ? '<div class="flabel" style="margin-top:14px">View above the cards</div>' + seg('vistasize', { big: 'Big', small: 'Small', off: 'Off' }, S.cfg.vista || 'big') +
+      '<div class="hint" style="margin-top:6px">Swipe the picture there to go to another place.</div>' : '');
 }
 var LOADED_FONTS = {};
 function loadFont(key) {
@@ -2376,6 +2778,7 @@ function applyTheme() {
   document.documentElement.setAttribute('data-cards', S.cfg.cards);
   var meta = document.querySelector('meta[name=theme-color]');
   if (meta) meta.setAttribute('content', sc ? sc[dark ? 'night' : 'day'].top : v.bg);
+  livSync(dark);
 }
 
 // ------------------------------------------------------------------ rendering: shell
@@ -2395,6 +2798,7 @@ function render() {
   else if (UI.tab === 'plan') html = viewPlan();
   else html = viewTrends();
   $('view').innerHTML = html;
+  vistaSync(); livLight();
   // 2.59: the page's name is its h1 and its cards use h3 (for their look); VoiceOver hears the cards as level 2, so
   // headings go 1, 2 and don't skip a level
   var vh = $('view').querySelectorAll('h3'); if (!$('view').querySelector('h2')) for (var hi = 0; hi < vh.length; hi++) vh[hi].setAttribute('aria-level', '2');
@@ -2754,7 +3158,7 @@ function celebrations() {
 // ---- motion: numbers count to their new value, bars grow from where they were
 var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 (function () {   // follow the setting if it's switched while Piggy is open
-  try { var mq = window.matchMedia('(prefers-reduced-motion: reduce)'), on = function (e) { REDUCED = !!e.matches; }; if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on); } catch (e) {}
+  try { var mq = window.matchMedia('(prefers-reduced-motion: reduce)'), on = function (e) { REDUCED = !!e.matches; if (S) livSync(LIV.dark); }; if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on); } catch (e) {}
 })();
 var NUMS = {};
 // With "reduce motion" on nothing slides, grows or counts, but changes still fade so they aren't abrupt.
@@ -6356,6 +6760,7 @@ function goalsCardHtml(withAdd) {
   var h = '<section class="card"><div class="ghead"><h3>Savings goals</h3>' + (withAdd ? '' : '<span>' + S.goals.length + '</span>') + '</div>';
   if (!S.goals.length) h += '<div class="l2" style="margin-bottom:10px">Saving up for something? Add a target and a date and Piggy works out how much a month it takes.</div>';
   S.goals.forEach(function (g) { h += goalRowHtml(g); });
+  if (withAdd && S.goals.length && livWanted()) h += '<div class="hint" style="margin-top:8px">The closer you get, the more windows light up after dark in ' + scene().name + '.</div>';
   if (withAdd) h += '<button class="btn" style="width:100%;margin-top:8px" data-act="goaledit" data-v="">+ Add a goal</button>';
   return h + '</section>';
 }
@@ -8805,9 +9210,9 @@ function appearanceHtml() {
     }).join('') + '</div>';
   }
   if (sc) h += '<div class="flabel" style="margin-top:14px">Frosted glass</div>' + seg('glass', { on: 'On', off: 'Off' }, S.cfg.glass === 'off' ? 'off' : 'on') +
-    '<div class="hint" style="margin-top:6px">On: cards let the picture show through, softly blurred. Off: cards stay solid.</div>';
+    '<div class="hint" style="margin-top:6px">On: cards let the picture show through, softly blurred. Off: cards stay solid.</div>' + livSetHtml(seg);
   h += '<div class="flabel" style="margin-top:12px">Light / dark</div>' + seg('mode', { auto: 'Match device', light: 'Light', dark: 'Dark' }, S.cfg.mode) +
-    (sc ? '<div class="hint" style="margin-top:6px">The picture follows it: day when light, night when dark.</div>' : '');
+    (sc ? '<div class="hint" style="margin-top:6px">The picture follows it: day when light, night when dark, with a golden hour and dusk in between.</div>' : '');
   h += '<div class="flabel" style="margin-top:12px">Text size</div>' + seg('fsize', FSIZE, S.cfg.fsize || 'm');
   // everything else
   var more = '';
@@ -9604,6 +10009,7 @@ function addTx(v, oid) {
   t.id = nid('L'); t.r = 0; t.p = S.demo ? 0 : 1;
   if (S.demo) t.demo = 1;
   S.tx.push(t);
+  if (t.k === 'e' && groupOf(low(t.c), ymKey(t.y, t.m)) === 'save') livWave(); else livGust(-1.2);
   if (!S.demo) S.outbox.push({ oid: oid || nid('o'), op: 'add', tid: t.id, tx: pick(t) });   // a fixed oid: the sheet adds it once, whichever device sends it
   save();
   return t;
@@ -10829,6 +11235,7 @@ function clickApp(e, el, act, v) {
   switch (act) {
     case 'add': openSheet('add', newTxDraft('e')); break;
     case 'settings': openSheet('settings', v); break;
+    case 'vista': openSheet('settings'); UI.open.look = true; renderSheet(); break;
     case 'welcome': openSheet('welcome'); break;
     case 'wlocal': startLocal(); break;
     case 'wconnect': closeSheet(); S.welcomed = true; save(); setTimeout(function () { openSheet('settings', 'conn'); }, 320); break;
@@ -11407,6 +11814,9 @@ function clickSettings(e, el, act, v) {
     case 'fsize': S.cfg.fsize = FSIZE[v] ? v : 'm'; save(); applyTheme(); renderSheet(); render(); break;
     case 'mode': S.cfg.mode = v; save(); applyTheme(); renderSheet(); break;
     case 'looktab': UI.lookTab = v; var sct2 = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = sct2; break;
+    case 'wx': S.cfg.wx = v === 'own' ? '' : v; save(); applyTheme(); keepSheet(); break;
+    case 'live': S.cfg.live = v; save(); applyTheme(); keepSheet(); break;
+    case 'vistasize': S.cfg.vista = v; save(); vistaSync(); keepSheet(); break;
     case 'bg': S.cfg.bg = SCENES[v] ? v : ''; save(); applyTheme(); var scb = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scb; break;
     case 'look': S.cfg.look = v === 'quiet' ? 'quiet' : 'classic'; save(); applyTheme(); var scl = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scl; render(); break;
     case 'glass': S.cfg.glass = v === 'off' ? 'off' : 'on'; save(); applyTheme(); var scg = $('sheet').scrollTop; renderSheet(); $('sheet').scrollTop = scg; break;
@@ -11841,6 +12251,11 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.85', items: [
+    ['🌆', 'Cities and seasons come alive', 'All eight are redrawn in 3D and they move: water, clouds, traffic, chimney smoke, snow and northern lights. Pick one in Settings → Appearance.'],
+    ['👉', 'A window onto it', 'The picture now has its own space above the cards. Swipe it to travel to the next place, or tap its name to change the weather or its size.'],
+    ['✨', 'The lights are your savings', 'After dark, the nearer you are to your savings goals, the more windows are lit. Putting money into savings sends a ring of light across.']
+  ] },
   { v: '2.84', items: [
     ['👆', 'Things open from where you tap', 'Tapping an entry or a row now opens its popup out of that row. Some used to drop in from the top of the screen.'],
     ['✅', 'A beat when it’s saved', 'The dot at the top gives one beat when your change has reached your sheet. On a computer, the refresh arrow turns into a tick.'],
@@ -12624,7 +13039,7 @@ document.addEventListener('visibilitychange', function () {
 });
 
 // test hook
-window.__runway = { applyTheme: applyTheme, backTarget: function () { var b = backTarget(); return b && { el: b.el.id, sheet: !!b.sheet }; }, get ESW() { return ESW; }, get MSW() { return MSW && { axis: MSW.axis, dx: MSW.dx }; }, oldDevices: function () { return oldDevices(); }, spPart: function (sp, i) { return spPart(sp, i); }, planTotals: function (k) { return planTotals(k); }, get S() { return S; }, UI: UI, sync: sync, applyPull: applyPull, monthStats: monthStats, budgetTotals: budgetTotals, render: render, save: function () { return save(); }, fitSheet: fitSheet, get FULLH() { return FULLH; }, setNow: function (d) { FIXED_NOW = d; NOW = d; }, planState: function () { return planState(); }, autoPay: function () { return autoPayBills(); }, closeSheet: function () { if (SHEET) closeSheet(); }, openSheet: function (k, a) { openSheet(k, a); }, copyDetails: function () { copyDetails(); } };
+window.__runway = { get LIV() { return LIV; }, addTx: function (v) { return addTx(v); }, applyTheme: applyTheme, backTarget: function () { var b = backTarget(); return b && { el: b.el.id, sheet: !!b.sheet }; }, get ESW() { return ESW; }, get MSW() { return MSW && { axis: MSW.axis, dx: MSW.dx }; }, oldDevices: function () { return oldDevices(); }, spPart: function (sp, i) { return spPart(sp, i); }, planTotals: function (k) { return planTotals(k); }, get S() { return S; }, UI: UI, sync: sync, applyPull: applyPull, monthStats: monthStats, budgetTotals: budgetTotals, render: render, save: function () { return save(); }, fitSheet: fitSheet, get FULLH() { return FULLH; }, setNow: function (d) { FIXED_NOW = d; NOW = d; }, planState: function () { return planState(); }, autoPay: function () { return autoPayBills(); }, closeSheet: function () { if (SHEET) closeSheet(); }, openSheet: function (k, a) { openSheet(k, a); }, copyDetails: function () { copyDetails(); } };
 
 boot();
 })();

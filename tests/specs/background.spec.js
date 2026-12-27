@@ -16,7 +16,7 @@ function look(page) {
   return page.evaluate(function () {
     var r = document.documentElement, card = document.querySelector('#view .card:not(.hero)');
     return { bg: r.getAttribute('data-bg'), glass: r.getAttribute('data-glass'), tone: r.getAttribute('data-tone'),
-      pic: (r.style.getPropertyValue('--sc').match(/scenes\/([a-z]+-(?:day|night))\.svg/) || [])[1] || null,
+      pic: (r.style.getPropertyValue('--sc').match(/scenes\/([a-z]+-(?:day|night))\.webp/) || [])[1] || null,
       meta: document.querySelector('meta[name=theme-color]').getAttribute('content'),
       cardBg: card ? getComputedStyle(card).backgroundColor : null };
   });
@@ -34,11 +34,11 @@ test('colors, cities and seasons; day and night; glass off; back to a colour', a
   await expect(page.locator('#sheet [data-act="bg"]')).toHaveCount(4);
   await page.locator('#sheet [data-act="bg"][data-v="nyc"]').tap();
   await expect(page.locator('#sheet [data-act="bg"][data-v="nyc"]')).toHaveAttribute('aria-pressed', 'true');
-  expect(await look(page)).toMatchObject({ bg: 'nyc', glass: 'on', tone: 'light', pic: 'nyc-day', meta: '#a9c9ec' });   // the phone is light: daytime
+  expect(await look(page)).toMatchObject({ bg: 'nyc', glass: 'on', tone: 'light', pic: 'nyc-day', meta: '#c0d0e0' });   // the phone is light: daytime
   await expect(page.locator('#sheet details[data-sec="look"] > summary span')).toContainText('New York');
 
   await page.locator('#sheet [data-act="mode"][data-v="dark"]').tap();                          // dark: the same city at night
-  expect(await look(page)).toMatchObject({ bg: 'nyc', tone: 'dark', pic: 'nyc-night', meta: '#141944' });
+  expect(await look(page)).toMatchObject({ bg: 'nyc', tone: 'dark', pic: 'nyc-night', meta: '#39375a' });
 
   await page.locator('#sheet [data-act="glass"][data-v="off"]').tap();
   var off = await look(page);
@@ -100,12 +100,11 @@ test('with frosted glass, screens never fade (a fade would show the picture shar
 test('every picture, day and night, is there to load', async function ({ page, app }) {
   await app.boot({ state: boot.connectedState() });
   var files = [];
-  SCENES.forEach(function (s) { files.push('scenes/' + s + '-day.svg', 'scenes/' + s + '-night.svg'); });
-  files.push('scenes/petals.svg', 'scenes/leaves.svg', 'scenes/snow.svg');
+  SCENES.forEach(function (s) { files.push('scenes/' + s + '-day.webp', 'scenes/' + s + '-night.webp', 'scenes/' + s + '-map.webp', 'scenes/' + s + '-day-s.webp', 'scenes/' + s + '-night-s.webp'); });
   var codes = await page.evaluate(function (fs) {
     return Promise.all(fs.map(function (u) { return fetch(u).then(function (r) { return r.status + ' ' + (r.headers.get('content-type') || ''); }); }));
   }, files);
-  codes.forEach(function (c, i) { expect(c, files[i]).toMatch(/^200 image\/svg\+xml/); });
+  codes.forEach(function (c, i) { expect(c, files[i]).toMatch(/^200 image\/webp/); });
 });
 
 // 2.67: a picture brings clear, neutral glass and its own calm accent: nothing is tinted by the colour look picked
