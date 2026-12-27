@@ -6,7 +6,7 @@
      only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
      in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
      copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ipPMnecefxVbScS7hBIOtEA6Vl6iEzHxs/yxPP6Ji2c='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v6dJVk4KsBFcFHP9RGVlAER7PzhpzEeS6sY04C0IccE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1750,6 +1750,16 @@ html[data-look=quiet] .seg button.on::before{content:'';position:absolute;left:1
 html[data-look=quiet] .chip{border-radius:var(--r2)}
 /* the Plan tabs stay put when you scroll: with no pill behind them the page showed through, so they get the page colour back, blurred */
 html[data-look=quiet] .psegs{background:color-mix(in srgb,var(--bg) 97%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);margin:0 -16px 12px;padding:6px 16px 0;box-shadow:0 -8px 0 0 color-mix(in srgb,var(--bg) 97%,transparent)}
+/* 2.86: over a picture that strip cut straight across the view. There the tabs float on the cards' own glass, and once they
+   reach the top (.stuck, see stuckTabs) a page-coloured backing fades in behind them, so they join the title bar */
+html[data-bg] .psegs.psegs{background:color-mix(in srgb,var(--p1) var(--ga,88%),transparent);-webkit-backdrop-filter:var(--gf,blur(18px));backdrop-filter:var(--gf,blur(18px));margin:0 0 12px;padding:3px 6px;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--gedge,var(--b1)),inset 0 1px 0 var(--grim,transparent)}
+html[data-bg][data-look=quiet] .psegs.psegs{padding:3px 6px 0}
+html[data-bg] .psegs.psegs::before{content:'';position:absolute;z-index:-1;inset:-8px -16px 0;background:var(--bg);opacity:0;pointer-events:none}
+html[data-bg] .psegs.psegs.live::before{transition:opacity .2s ease}
+html[data-bg] .psegs.psegs.stuck{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+html[data-bg] .psegs.psegs.stuck::before{opacity:1}
+html[data-bg]:has(.psegs.stuck) #minibar{background:var(--bg);border-bottom-color:transparent}
+html[data-bg] .pico{background:color-mix(in srgb,var(--ac) 14%,transparent)}
 /* charts: every bar is a quiet grey, this month's (the one you tapped) takes the accent, and red still means over */
 html[data-look=quiet] .col i{border-radius:3px 3px 0 0;max-width:18px}
 html[data-look=quiet] .col i.s1,html[data-look=quiet] .col i.s1.good{background:color-mix(in srgb,var(--t3) 55%,transparent)}
@@ -1994,8 +2004,9 @@ var LIV_FRAG = [
 '    float t1=fract(T*.011),t2=fract(T*.011+.5),k=abs(t1*2.-1.);vec2 f=vec2(.075,.006);vec2 a=q+f*(t1-.5),b=q+f*(t2-.5);',
 '    float ka=(1.-smoothstep(.01,.05,texture2D(M,a).r))*sky*(1.-k),kb=(1.-smoothstep(.01,.05,texture2D(M,b).r))*sky*k;',
 '    day=mix(day,(texture2D(D,a).rgb*ka+texture2D(D,b).rgb*kb)/max(ka+kb,.001),min(1.,(ka+kb)*1.));',
+'    float mo=1.-smoothstep(.70,.80,texture2D(G,q,5.).r);ka*=1.-smoothstep(.70,.80,texture2D(G,a,4.).r);kb*=1.-smoothstep(.70,.80,texture2D(G,b,4.).r);',   // the moon stays put: only clouds drift
 '    vec3 soft=(texture2D(G,a,3.).rgb*ka+texture2D(G,b,3.).rgb*kb)/max(ka+kb,.001);vec3 st=max(ngt-texture2D(G,q,3.).rgb,0.);',
-'    float tw=.45+.9*n2(q*vec2(23.,41.)+T*.05);ngt=mix(ngt,soft,min(1.,ka+kb))+st*tw*min(1.,ka+kb);',
+'    float tw=.45+.9*n2(q*vec2(23.,41.)+T*.05);mo*=min(1.,ka+kb);ngt=mix(ngt,soft,mo)+st*tw*mo;',
 '    if(s.w>.0){float ray=n2(vec2(q.x*1.6+T*.010,T*.013+.2)),wv=n2(vec2(q.x*.5-T*.012,q.y*.35+T*.01));float gr=max(0.,ngt.g-ngt.r*1.15);ngt*=1.+gr*(ray-.42)*4.6*s.w;ngt+=vec3(.02,.20,.13)*gr*(wv-.4)*2.4*s.w;}',
 '  }',
    // night falls, and the lights come on one window at a time
@@ -2834,7 +2845,7 @@ function render() {
   if (tabMoved) enterCards();
   UI.lastTab = UI.tab;
   playFresh(tabMoved ? 240 : 30);
-  setTimeout(miniBar, 0);
+  setTimeout(miniBar, 0); requestAnimationFrame(stuckTabs);
   animateNumbers(false);
   $('fab').style.display = '';
   document.body.classList.toggle('on-plan', UI.tab === 'plan' && planState().step === 'edit' && planDraftCount() > 0);
@@ -3395,7 +3406,14 @@ function miniBar() {
   }
   if ($('miniT').textContent !== title) $('miniT').textContent = title;
   mb.classList.toggle('on', show);
-  stuckHeads();
+  stuckHeads(); stuckTabs();
+}
+// the Plan tabs over a picture: have they reached the top? (the style is by html[data-bg] .psegs)
+function stuckTabs() {
+  var el = UI.tab === 'plan' && scene() && document.querySelector('.psegs'); if (!el) return;
+  if (el.seen) el.classList.add('live'); el.seen = true;               // fade only while you scroll, not after a redraw
+  var cs = getComputedStyle(el), on = cs.position === 'sticky' && window.scrollY > 0 && el.getBoundingClientRect().top <= (parseFloat(cs.top) || 0) + 1;   // (a computer's tabs aren't pinned)
+  if (el.classList.contains('stuck') !== on) el.classList.toggle('stuck', on);
 }
 // 2.43: the month heading pinned at the top of Activity gets a hairline under it
 function stuckHeads() {
@@ -5853,7 +5871,7 @@ function planHomeHtml() {
   if (isWide() || (isRail() && !window.__planAll)) return planHomeWide(cur, t, inc, left, pct, n, P, nextJan);   // 2.38: tablets get the four sections too
   if (!isRail() && !window.__planAll) return planHomePhone(h, cur, nextJan);
   h = '<div class="pcols"><div class="pcol">' + h + '<div class="psect">This month</div>';
-  h += '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="now"><span class="pico">✎</span><span><b>Change a budget</b><small>For this month, a month ahead, or to fix a past one.</small></span><em>›</em></button>' + billsChoiceHtml() + '</div>';
+  h += '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="now"><span class="pico">' + ICO_EDIT + '</span><span><b>Change a budget</b><small>For this month, a month ahead, or to fix a past one.</small></span><em>›</em></button>' + billsChoiceHtml() + '</div>';
   h += planRealityHtml() + planPayHtml();
   h += '</div><div class="pcol"><div class="psect">Ahead</div>';
   h += planComingHtml() + planChangesHtml() + planUsualHtml();
@@ -5863,6 +5881,7 @@ function planHomeHtml() {
   return h;
 }
 
+var ICO_EDIT = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/><path d="M14.5 6l3.5 3.5"/></svg>';
 var ICO_BILL = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>';
 function billsChoiceHtml() {
   var n = recurBills().length, nx = null;
@@ -5876,7 +5895,7 @@ function planHomePhone(top, cur, nextJan) {
     return '<button class="' + (sec === x[0] ? 'on' : '') + '" data-act="psec" data-v="' + x[0] + '" role="tab" aria-selected="' + (sec === x[0]) + '">' + x[1] + '</button>';
   }).join('') + '</div><div class="ppane" data-p="' + sec + '">';
   if (sec === 'month') {
-    h += top + '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="now"><span class="pico">✎</span><span><b>Change a budget</b><small>For this month, a month ahead, or to fix a past one.</small></span><em>›</em></button>' + billsChoiceHtml() + '</div>' + planRealityHtml() + planPayHtml();
+    h += top + '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="now"><span class="pico">' + ICO_EDIT + '</span><span><b>Change a budget</b><small>For this month, a month ahead, or to fix a past one.</small></span><em>›</em></button>' + billsChoiceHtml() + '</div>' + planRealityHtml() + planPayHtml();
   } else if (sec === 'ahead') {
     h += planComingHtml() + planChangesHtml() + planUsualHtml() + '<div class="pchoices"><button class="pchoice" data-act="pgo" data-v="whatif"><span class="pico">?</span><span><b>Try a what-if</b><small>Add a side business, a subscription or a raise, line by line, and see what it does to your month. Nothing saves unless you choose.</small></span><em>›</em></button></div>';
   } else if (sec === 'trips') {
@@ -12274,7 +12293,8 @@ document.addEventListener('click', function (e) {
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
   { v: '2.86', items: [
-    ['👆', 'A softer touch on rows', 'Pressing a row in Trends, Plan or a popup now lights it up in a soft rounded shape. Before, it shrank inside a hard-edged box.']
+    ['👆', 'A softer touch on rows', 'Pressing a row in Trends, Plan or a popup now lights it up in a soft rounded shape. Before, it shrank inside a hard-edged box.'],
+    ['🍂', 'Plan’s tabs float', 'Over a city or season, This month, Ahead, Trips and Savings now sit in their own rounded glass bar, like the cards. Scroll, and they join the title at the top.']
   ] },
   { v: '2.85', items: [
     ['🌆', 'Cities and seasons come alive', 'All eight are redrawn in 3D and they move: water, clouds, traffic, chimney smoke, snow and northern lights. Pick one in Settings → Appearance.'],

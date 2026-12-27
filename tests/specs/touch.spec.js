@@ -126,3 +126,35 @@ test('a pressed row lights up in place and lets go when you scroll', async funct
   });
   expect(r).toEqual({ same: true, lit: 1, round: 12, bg: 'rgba(0, 0, 0, 0)', inside: true, after: 0 });
 });
+
+// 2.86: over a picture Plan's tabs float like a card, and join the title bar (one solid backing) once they reach the top
+test('Plan tabs float over a picture and join the title when you scroll', async function ({ page, app }) {
+  var st = boot.connectedState(); st.cfg = Object.assign({}, st.cfg, { bg: 'autumn', glass: 'on', look: 'quiet' });
+  await app.boot({ state: st });
+  await app.synced();
+  await page.tap('.tab[data-v="plan"]');
+  await page.waitForTimeout(600);
+  var look = function () { return page.evaluate(function () {
+    var el = document.querySelector('.psegs'), r = el.getBoundingClientRect(), c = document.querySelector('.ppane .card, .ppane .pchoice').getBoundingClientRect();
+    return { stuck: el.classList.contains('stuck'), back: +getComputedStyle(el, '::before').opacity, likeCard: Math.abs(r.left - c.left) < 1 && Math.abs(r.right - c.right) < 1 }; }); };
+  expect(await look()).toEqual({ stuck: false, back: 0, likeCard: true });
+  await page.evaluate(function () { window.scrollTo(0, 300); });
+  await page.waitForTimeout(450);
+  expect(await look()).toEqual({ stuck: true, back: 1, likeCard: true });
+  await page.evaluate(function () { __runway.render(); });              // a sync redraws the page: still joined
+  await page.waitForTimeout(100);
+  expect(await look()).toEqual({ stuck: true, back: 1, likeCard: true });
+  await page.evaluate(function () { window.scrollTo(0, 0); });
+  await page.waitForTimeout(450);
+  expect((await look()).stuck).toBe(false);
+});
+
+test('on a computer Plan tabs scroll away and nothing covers the page', async function ({ page, app }) {
+  var st = boot.connectedState(); st.cfg = Object.assign({}, st.cfg, { bg: 'winter', glass: 'on', look: 'quiet' });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await app.boot({ state: st });
+  await app.synced();
+  await page.evaluate(function () { __runway.UI.tab = 'plan'; __runway.render(); window.scrollTo(0, 400); });
+  await page.waitForTimeout(450);
+  expect(await page.evaluate(function () { var el = document.querySelector('.psegs'); return [getComputedStyle(el).position === 'sticky', el.classList.contains('stuck'), window.scrollY > 0]; })).toEqual([false, false, true]);
+});

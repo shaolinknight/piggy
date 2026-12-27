@@ -26,6 +26,8 @@ Don't use Settings → "Copy the script" for this: that button is for setting up
 ## What's new in 2.86
 
 - **A softer touch on rows.** Pressing a row (a category in Trends, a goal, a bill) lights it up in a soft rounded shape with room around the words, and it fades when you let go. Before, the row shrank inside a hard-edged box. Rows that only show information no longer react.
+- **Plan's tabs float over a picture.** With a city or season on, the tabs sit in their own rounded glass bar instead of a flat strip across the view. When you scroll they join the title at the top as one solid bar, so nothing shows through. "Change a budget" has a proper pencil icon.
+- **Summer's moon.** At night the drifting clouds smeared the moon into two. It now stays one clean moon.
 
 Files changed: `public/index.html`, `public/sw.js` (cache `piggy-shell-62`), `SETUP.md`, `CLAUDE.md`, and tests. The sheet script stays at 25.
 
