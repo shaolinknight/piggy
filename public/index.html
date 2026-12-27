@@ -6,7 +6,7 @@
      only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
      in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
      copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HnfGOxDHoOK+OAbAAN/AH6AXEm6SX4pDhwIzwrsF2VY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ipPMnecefxVbScS7hBIOtEA6Vl6iEzHxs/yxPP6Ji2c='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -890,7 +890,15 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 @keyframes skR{0%,100%{opacity:1}50%{opacity:.55}}
 .meter i,.bar i{transform-origin:0 50%}      /* 2.50: bars grow with scaleX (see animateNumbers), not by animating width */
 button:active:not(:disabled){transform:scale(.97);transition:transform .08s}
-.tx:active,.scrow:active,.crow:active,.mghead:active{transform:none;background:var(--p2)}
+/* 2.86: a row lights up in place, it doesn't shrink. A row inside a card (.crow) gets a soft rounded shape that reaches past
+   its words, and the lines beside it step aside; a row that runs edge to edge is tinted edge to edge. The tint is a wash of
+   the text colour, so it suits every palette and glass. */
+.crow{position:relative;z-index:0}
+.crow::before{content:'';position:absolute;z-index:-1;inset:0 -10px;border-radius:12px;background:color-mix(in srgb,var(--t1) 8%,transparent);opacity:0;transition:opacity .28s ease-out;pointer-events:none}
+.crow.pressed::before{opacity:1;transition-duration:.06s}
+.crow.pressed,.crow.pressed + .crow{border-top-color:transparent}
+.tx.pressed,.scrow.pressed,.mghead.pressed{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--t1) 8%,transparent)}
+.tx:active,.scrow:active,.crow:active,.mghead:active{transform:none}
 /* 2.77: What-if builder */
 .wibar{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:6;display:flex;gap:12px;padding:12px 16px}
 @media (max-width:699px){.wibar{top:calc(env(safe-area-inset-top) + 50px);box-shadow:0 -7px 0 var(--bg),var(--csh)}}
@@ -1163,7 +1171,7 @@ html[data-glass] #view.enter .card[data-ci]{animation-name:cardinG}      /* fros
 .side-brand,.side-gap{display:none}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){
-  .tx:hover,.scrow:hover,.crow:hover,.mghead:hover,.bline:hover,.pchoice:hover,.bhrow:hover,.pcrow:hover,.aimain:hover,.citem.cup:hover{background:var(--p2)}
+  .tx:hover,.scrow:hover,.mghead:hover,.bline:hover,.pchoice:hover,.bhrow:hover,.pcrow:hover,.aimain:hover,.citem.cup:hover{background:var(--p2)}
   .chip:hover,.btn:hover,.aigo:hover,.hdet:hover,.moreopt:hover{filter:brightness(.97)}
   .tab:hover{color:var(--t1)}
   .swtip{display:none}
@@ -1327,7 +1335,9 @@ html[data-glass] #view.enter .card[data-ci]{animation-name:cardinG}      /* fros
 :where(button,a[href],[role=button],.tx,.crow,.scrow){transition:transform .42s cubic-bezier(.34,1.45,.64,1)}
 @media (hover:hover) and (pointer:fine){
   :where(button,a[href],[role=button]):not([disabled]):active{transform:scale(.97)}
-  :where(.tx,.crow,.scrow,.trow,.lrow,.ptr,.sxb):active{transform:scale(.995)}
+  :where(.tx,.scrow,.trow,.lrow,.ptr,.sxb):active{transform:scale(.995)}
+  .crow[data-act]:hover::before{opacity:.6;transition-duration:.12s}
+  .crow[data-act]:active:not(:has(button:active))::before{opacity:1}
 }
 #fab.pressed{transform:scale(.9)}
 .tabs .tab.pressed{transform:scale(.92)}
@@ -1792,7 +1802,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.85';
+var VERSION = '2.86';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -3196,15 +3206,15 @@ var EASE_OUT = 'cubic-bezier(.2,.8,.2,1)', EASE_IOS = 'cubic-bezier(.32,.72,0,1)
 function isPhone() { return !isRail(); }
 // dragging past the edge: it follows at half speed, then less and less, and never goes further than `room`
 function rubber(d, room) { return (d < 0 ? -1 : 1) * room * (1 - Math.exp(-Math.abs(d) / (room * 2))); }
-// 1. press feedback: whatever you touch dips a little, then springs back
+// 1. press feedback: whatever you touch dips a little, then springs back (a row lights up instead: see .crow.pressed)
 (function () {
   var P = { el: null, t: 0, x: 0, y: 0, on: false };
   function target(e) {
-    var el = e.target.closest && e.target.closest('button, a[href], [role=button], .tx, .crow, .scrow');
+    var el = e.target.closest && e.target.closest('button, a[href], [role=button], .tx, .crow[data-act], .scrow[data-act]');
     if (!el || el.disabled || el.closest('#scrim')) return null;
     return el;
   }
-  function depth(el) { var w = el.offsetWidth; return w > 300 ? '.985' : w > 140 ? '.97' : '.93'; }
+  function depth(el) { if (el.matches('.tx, .crow, .scrow, .mghead')) return '1'; var w = el.offsetWidth; return w > 300 ? '.985' : w > 140 ? '.97' : '.93'; }
   function down(el) { el.style.setProperty('--press', depth(el)); el.classList.add('pressed'); P.on = true; }
   function up() { if (P.el) P.el.classList.remove('pressed'); P.el = null; P.on = false; clearTimeout(P.t); }
   document.addEventListener('touchstart', function (e) {
@@ -12263,6 +12273,9 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.86', items: [
+    ['👆', 'A softer touch on rows', 'Pressing a row in Trends, Plan or a popup now lights it up in a soft rounded shape. Before, it shrank inside a hard-edged box.']
+  ] },
   { v: '2.85', items: [
     ['🌆', 'Cities and seasons come alive', 'All eight are redrawn in 3D and they move: water, clouds, traffic, chimney smoke, snow and northern lights. Pick one in Settings → Appearance.'],
     ['🌧️', 'Your own weather', 'Give any place snow, petals, leaves or rain. If you’d like more of the picture, Settings → Appearance can also show it above your cards.'],

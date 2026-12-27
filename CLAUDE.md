@@ -17,7 +17,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - JS in one inline `<script>` (~830 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.85'` sits near the top of the script. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.86'` sits near the top of the script. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -108,6 +108,7 @@ Confirm these against the repo the first time you open it, and update this secti
   - Animate only `transform` and `opacity`.
   - Something leaving from inside a card (a row checked off or deleted) fades and settles in place (`leaveThen`), it doesn't slide sideways past the card's edge.
   - One exception (2.84): the computer's refresh icon also blurs while it turns into a tick. Don't add blur to anything on the phone.
+  - Buttons dip when pressed (`.pressed`, `--press`); rows (`.tx`, `.crow`, `.scrow`, `.mghead`) don't shrink, they light up with a wash of the text colour (2.86). `.crow`'s is a rounded `::before` reaching 10px past the words, so don't use that pseudo-element for something else.
   - A popup opened from a row grows out of it: `growSheetFrom(row, light)`; `light` (entries) is transform and opacity only. Measure where a popup *settles*, not where it is as it starts sliding (that bug put the start above the screen until 2.84). Dragging past an edge goes through `rubber(d, room)`. `landed()` beats the sync dot when the sheet took your changes. `tests/specs/touch.spec.js`.
   - Use the easing constants `EASE_OUT = cubic-bezier(.2,.8,.2,1)` and `EASE_IOS = cubic-bezier(.32,.72,0,1)`.
   - No CSS `linear()` spring easing; it janks on iOS Safari.

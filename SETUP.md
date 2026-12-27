@@ -23,6 +23,12 @@ Don't use Settings → "Copy the script" for this: that button is for setting up
 - **If the URL ever gets out:** Deploy → Manage deployments → **Archive** the old deployment, make a new one, and connect Piggy to the new URL.
 - Your Google, GitHub and Cloudflare accounts can each change Piggy or read your data, so turn on 2-step sign-in for all three.
 
+## What's new in 2.86
+
+- **A softer touch on rows.** Pressing a row (a category in Trends, a goal, a bill) lights it up in a soft rounded shape with room around the words, and it fades when you let go. Before, the row shrank inside a hard-edged box. Rows that only show information no longer react.
+
+Files changed: `public/index.html`, `public/sw.js` (cache `piggy-shell-62`), `SETUP.md`, `CLAUDE.md`, and tests. The sheet script stays at 25.
+
 ## What's new in 2.85
 
 The cities and seasons, redrawn and alive:

@@ -106,3 +106,23 @@ test('on a computer the refresh arrow turns into a tick, then back', async funct
   await expect(page.locator('#refreshBtn .rok')).toHaveCSS('opacity', '0');
   await ctx.close();
 });
+
+// 2.86: a pressed row lights up in a rounded shape past its words; it doesn't shrink inside a box
+test('a pressed row lights up in place and lets go when you scroll', async function ({ page, app }) {
+  await app.boot({ state: boot.connectedState() });
+  await app.synced();
+  await page.tap('.tab[data-v="trends"]');
+  await page.waitForTimeout(700);
+  var r = await page.evaluate(async function () {
+    var el = document.querySelectorAll('#view .crow[data-act="cat"]')[1], b = el.getBoundingClientRect();
+    function ev(type, y) { var e = new Event(type, { bubbles: true }); e.touches = [{ clientX: b.left + 40, clientY: y }]; el.dispatchEvent(e); }
+    function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+    ev('touchstart', b.top + 10); await wait(450);
+    var c = getComputedStyle(el), g = getComputedStyle(el, '::before'), n = el.getBoundingClientRect(), card = el.closest('.card').getBoundingClientRect();
+    var out = { same: Math.abs(n.width - b.width) < .5, lit: +g.opacity, round: parseFloat(g.borderRadius), bg: c.backgroundColor, inside: b.left - 10 >= card.left };
+    ev('touchmove', b.top + 40); await wait(450);
+    out.after = +getComputedStyle(el, '::before').opacity;
+    return out;
+  });
+  expect(r).toEqual({ same: true, lit: 1, round: 12, bg: 'rgba(0, 0, 0, 0)', inside: true, after: 0 });
+});
