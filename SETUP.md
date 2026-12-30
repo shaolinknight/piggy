@@ -27,8 +27,12 @@ Don't use Settings → "Copy the script" for this: that button is for setting up
 
 - **Bills follow your budget.** The month's budget and the check-off list were two separate lists, so a change to an upcoming month's budget never reached the check-off list. Now a changed amount is used from that month on, and a bill taken out of the budget is no longer asked about, reminded about or logged by autopay. An amount you set on the bill itself stays. A bill in a category that was never budgeted as a bill (say, a yearly fee) is still asked about.
 - **New bills show up.** A bill in the budget with no due date appears in the check-off popup, with **Paid**, **Set due date** and **Not yet**.
+- **The bill catches up by itself.** When the month of a budget change arrives (and nothing older is still unpaid), the amount on the "recurring" tab is updated too, so the sheet and its email alerts agree with the budget.
+- **Bills that disagree say so.** The bills list adds "budget says $X" when a bill and its budget don't match.
+- **Smaller fixes.** Renaming a bill keeps what was paid and skipped; adding several bills to the budget at once asks for each one's due date; the category popup shows the right amount.
+- **Tidied up.** About 17 KB of code and styles nothing used any more is gone. `npm test` now fails if unused code, or a bill's old amount, comes back.
 - **Bills due today** no longer have an extra box around them in the check-off popup.
-- **Known limit:** the optional email alerts are sent by the sheet's script, which still reads the "recurring" tab only. Files changed: `public/index.html`, `public/sw.js`. The script didn't change.
+- **Known limit:** the optional email alerts are sent by the sheet's script, which reads the "recurring" tab only. An alert sent before the month starts still has the old amount, and a new bill needs a due date first. Files changed: `public/index.html`, `public/sw.js`. The script didn't change.
 
 ## What's new in 2.86
 

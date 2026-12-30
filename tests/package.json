@@ -5,7 +5,7 @@
   "scripts": {
     "serve": "node support/server.js",
     "csp": "node support/csp.js",
-    "test": "node static/csp.test.js && node script/pull-cache.test.js && node script/safety.test.js && node script/savings-grid.test.js && node static/actions.test.js && playwright test",
+    "test": "node static/csp.test.js && node script/pull-cache.test.js && node script/safety.test.js && node script/savings-grid.test.js && node static/actions.test.js && node static/unused.test.js && playwright test",
     "perf": "node perf/run.js",
     "perf:quick": "node perf/run.js --runs 1",
     "test:script": "node script/pull-cache.test.js && node script/safety.test.js && node script/savings-grid.test.js",
