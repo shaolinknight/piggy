@@ -17,7 +17,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - JS in one inline `<script>` (~830 KB);
     - icons as base64 (~12 KB): the apple-touch-icon and favicon are inline `data:` PNGs.
 
-    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.86'` sits near the top of the script. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
+    It's plain ES5 (`var`, `function`, no modules, no framework, no build step). `var VERSION = '2.87'` sits near the top of the script. The whole script is wrapped in `(function () { 'use strict'; … boot(); })();`, so `VERSION`, `S`, `checkUpdate` and the rest are **not** globals. Reach them through `window.__runway`.
   - **`public/sw.js`** is the service worker. `var CACHE = 'piggy-shell-NN'` must go up by one every release.
     - The app page is served cache-first and a fresh copy is fetched in the background.
     - When the page text changes, the worker posts `{type:'updated'}`. The app reloads itself if it was opened in the last 15 seconds; otherwise it shows a "Reload" toast. The app also asks for the page every 30 minutes while it's open, and when you come back to it.
@@ -66,6 +66,7 @@ Confirm these against the repo the first time you open it, and update this secti
     - A backup never changes the sheet connection (`importData`, `okSheetUrl`). Numbers that go on the page unescaped are made numbers in `migrate()`.
     - The Worker's register endpoint is open to anyone: keys are checked (`goodKeys`), sign-ups limited per visitor in memory (`allow`; no addresses stored), a device no push has reached (`proven: false`) makes way when full, one device's failure never stops the alarm, and errors are named only from `SAYS`.
     - Script v25: free text written to a cell goes through `txt_()` (no formulas). `makePass()` is 16 random characters; `weakPass()` shows the hint in Settings.
+15. **Bills follow the budget (2.87).** `S.budget` (what a month plans) and `S.recur` (what's asked about, with due dates) are separate lists. `billDates()` leaves out dates `billOff()` says the budget dropped (only if the category was budgeted as a bill before), `billAmt(b, d)` is what a bill costs on a date (never show `b.a` for a due date), and `billsUndated()` finds bills in the budget that aren't in `S.recur`. The script's email alerts still read the "recurring" tab only.
 
 ## Rules
 

@@ -23,6 +23,13 @@ Don't use Settings → "Copy the script" for this: that button is for setting up
 - **If the URL ever gets out:** Deploy → Manage deployments → **Archive** the old deployment, make a new one, and connect Piggy to the new URL.
 - Your Google, GitHub and Cloudflare accounts can each change Piggy or read your data, so turn on 2-step sign-in for all three.
 
+## What's new in 2.87
+
+- **Bills follow your budget.** The month's budget and the check-off list were two separate lists, so a change to an upcoming month's budget never reached the check-off list. Now a changed amount is used from that month on, and a bill taken out of the budget is no longer asked about, reminded about or logged by autopay. An amount you set on the bill itself stays. A bill in a category that was never budgeted as a bill (say, a yearly fee) is still asked about.
+- **New bills show up.** A bill in the budget with no due date appears in the check-off popup, with **Paid**, **Set due date** and **Not yet**.
+- **Bills due today** no longer have an extra box around them in the check-off popup.
+- **Known limit:** the optional email alerts are sent by the sheet's script, which still reads the "recurring" tab only. Files changed: `public/index.html`, `public/sw.js`. The script didn't change.
+
 ## What's new in 2.86
 
 - **A softer touch on rows.** Pressing a row (a category in Trends, a goal, a bill) lights it up in a soft rounded shape with room around the words, and it fades when you let go. Before, the row shrank inside a hard-edged box. Rows that only show information no longer react.

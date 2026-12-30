@@ -6,7 +6,7 @@
      only code that runs is the script below, known by its fingerprint: after ANY change to the script, run `npm run csp`
      in tests/ or the app stays blank (a test checks). It's here rather than only in _headers so the
      copy kept on the phone carries it too. Anything new the app loads or calls has to be added here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v6dJVk4KsBFcFHP9RGVlAER7PzhpzEeS6sY04C0IccE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DRnioUofaATyXv2ex9itKJ+gQ2rRvztQf2Dba553Ae4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -866,11 +866,11 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
 .owitem .l1 em{font-style:normal;font-weight:700;color:var(--ac)}
 .owitem.done .l1 em{color:var(--t3)}
 .owitem .owpaid{width:100%;margin-top:8px;height:40px}
-.today{display:flex;gap:10px;align-items:flex-start;margin:-4px 0 12px;padding:10px 14px;border-radius:var(--r);background:var(--p1);border:1px solid var(--cb);font-size:14px;line-height:1.35}
-.today small{display:block;color:var(--t3);font-size:13px;margin-top:2px}
-.today .tdot2{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--ok)}
-.today.warn .tdot2{background:var(--warn)}.today.bad .tdot2{background:var(--bad)}
-.today.warn .tst{color:var(--warn)}.today.bad .tst{color:var(--bad)}.today.ok .tst{color:var(--ok)}
+.today[id]{display:flex;gap:10px;align-items:flex-start;margin:-4px 0 12px;padding:10px 14px;border-radius:var(--r);background:var(--p1);border:1px solid var(--cb);font-size:14px;line-height:1.35}
+.today[id] small{display:block;color:var(--t3);font-size:13px;margin-top:2px}
+.today[id] .tdot2{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--ok)}
+.today[id].warn .tdot2{background:var(--warn)}.today[id].bad .tdot2{background:var(--bad)}
+.today[id].warn .tst{color:var(--warn)}.today[id].bad .tst{color:var(--bad)}.today[id].ok .tst{color:var(--ok)}
 .inout{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:12px;padding:10px 12px;border-radius:var(--r2);background:var(--p2);font-size:13px;color:var(--t2);line-height:1.35}
 .inout span{flex:1;min-width:0}
 .inout b{color:var(--t1)}
@@ -1812,7 +1812,7 @@ html[data-look=quiet] .card.mgroup:not(.mgroup + .mgroup):not(:has(+ .mgroup)){b
 'use strict';
 
 // ------------------------------------------------------------------ constants
-var VERSION = '2.86';
+var VERSION = '2.87';
 var KEY = 'runway.v1';
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -2975,7 +2975,7 @@ function checkinAheadHtml(D) {
   var today = todayStr(), wk = addDaysStr(today, 7), due = [];
   recurBills().forEach(function (b) { billDates(b, today, wk, true).forEach(function (d) { var st = billState(b, d); if (st.s !== 'paid' && st.s !== 'skip') due.push({ b: b, d: d }); }); });
   due.sort(function (p, q) { return p.d < q.d ? -1 : 1; });
-  if (due.length) rows.push('<div class="ciline"><span class="cii" aria-hidden="true">🧾</span><span>Due in the next 7 days: ' + due.slice(0, 3).map(function (x) { return esc(x.b.name) + ' <b>' + money(x.b.a) + '</b> ' + shortDate(x.d); }).join(' · ') + (due.length > 3 ? ' · +' + (due.length - 3) + ' more' : '') + '</span></div>');
+  if (due.length) rows.push('<div class="ciline"><span class="cii" aria-hidden="true">🧾</span><span>Due in the next 7 days: ' + due.slice(0, 3).map(function (x) { return esc(x.b.name) + ' <b>' + money(billAmt(x.b, x.d)) + '</b> ' + shortDate(x.d); }).join(' · ') + (due.length > 3 ? ' · +' + (due.length - 3) + ' more' : '') + '</span></div>');
   if (!rows.length) return '';
   return '<section class="card"><div class="ghead"><h3>Looking ahead</h3></div>' + rows.join('') + '</section>';
 }
@@ -3846,9 +3846,9 @@ function attnItems(key) {
   if (S.recur.length) {
     var bl = billRemindList(key).sort(function (p, q) { return p.d - q.d; }), sig = bl.map(function (x) { return x.b.name; }).join('|');
     if (bl.length && dis['bills'] !== key + ':' + sig) {
-      var late = bl.some(function (x) { return x.d < -LATE_DAYS; }), tot = bl.reduce(function (a, x) { return a + (+x.b.a || 0); }, 0), x0 = bl[0];
+      var late = bl.some(function (x) { return x.d < -LATE_DAYS; }), tot = bl.reduce(function (a, x) { return a + (+x.a || 0); }, 0), x0 = bl[0];
       out.push({ id: 'bills', sig: key + ':' + sig, pri: late ? 2 : 4, ico: '🧾', tone: late ? 'warn' : '',
-        t: bl.length === 1 ? esc(x0.b.name) + ' · ' + money(x0.b.a, true) : bl.length + ' bills to check off · ' + money(tot),
+        t: bl.length === 1 ? esc(x0.b.name) + ' · ' + money(x0.a, true) : bl.length + ' bills to check off · ' + money(tot),
         sub: bl.length === 1 ? (x0.d < 0 ? 'was due ' + shortDate(x0.due) + ' — paid yet?' : x0.d === 0 ? 'due today' : 'due in ' + x0.d + ' day' + (x0.d === 1 ? '' : 's'))
           : esc(bl.map(function (y) { return y.b.name; }).slice(0, 3).join(', ')) + (bl.length > 3 ? ' +' + (bl.length - 3) : ''),
         act: 'billsopen', v: '', go: 'Check off' });
@@ -4189,7 +4189,7 @@ function slimCatRow(row, gid, pace) {
 function billRemindList(key) {
   var today = todayStr();
   if (key !== nowYM()) return [];
-  return billsToCheck(false).map(function (x) { return { b: x.b, st: x.st, d: Math.round((parseD(x.d) - parseD(today)) / 86400000), due: x.d }; });
+  return billsToCheck(false).map(function (x) { return { b: x.b, a: x.a, st: x.st, d: Math.round((parseD(x.d) - parseD(today)) / 86400000), due: x.d }; });
 }
 function billRemindHtml(key) {
   if (!S.recur.length || key !== nowYM()) return '';
@@ -4197,7 +4197,7 @@ function billRemindHtml(key) {
   if (!list.length) return '';
   list.sort(function (p, q) { return p.d - q.d; });
   return '<section class="card bremind">' + list.map(function (x) {
-    return '<div class="rrow ' + x.st.s + (x.st.mild ? ' mild' : '') + '"><span class="rday">' + dueDay(x.b, key) + '</span><div class="rmain"><b>' + esc(x.b.name) + ' · ' + money(x.b.a, true) + '</b><small>' +
+    return '<div class="rrow ' + x.st.s + (x.st.mild ? ' mild' : '') + '"><span class="rday">' + dueDay(x.b, key) + '</span><div class="rmain"><b>' + esc(x.b.name) + ' · ' + money(x.a, true) + '</b><small>' +
       (x.d < 0 ? 'was due ' + shortDate(dueDate(x.b, key)) + ' — not logged yet' : x.d === 0 ? 'due today' : 'due in ' + x.d + ' day' + (x.d === 1 ? '' : 's')) + '</small></div>' +
       '<button class="rlog" data-act="recurlog" data-v="' + esc(x.b.name) + '" data-k="' + key + '">Log</button></div>';
   }).join('') + '</section>';
@@ -5320,28 +5320,37 @@ function maybeBills() {
   if (SHEET || PICK || UI.edit || TOUR) { BILLS_PENDING = true; return; }
   BILLS_PENDING = false; BILLS_CHECK = false;
   var cur = nowYM(), monthStart = (S.bmo || 0) < cur;
-  var list = billsToCheck(monthStart).filter(function (x) { return !BILL_LATER[billKey(x.b, x.d)]; });
+  var list = billsAsk(monthStart);
   if (monthStart) { S.bmo = cur; save(); if (S.cfg.url) { S.prefsSent = ''; queuePrefs(); flushSoon(); } }
-  if (list.length) openSheet('bills', { start: monthStart });
+  if (list.length || billsUndated(monthStart).length) openSheet('bills', { start: monthStart });
 }
+function billsAsk(start) { return billsToCheck(start).filter(function (x) { return !BILL_LATER[billKey(x.b, x.d)]; }); }
 function billsSheetHtml() {
   var start = SHEET.arg && SHEET.arg.start, cur = nowYM();
-  var list = billsToCheck(start).filter(function (x) { return !BILL_LATER[billKey(x.b, x.d)]; });
+  var list = billsAsk(start), un = billsUndated(start), now = un.filter(function (x) { return x.k <= cur; }).length;
   var h = '<div class="shead"><h2>' + (start ? MONTHS[ymM(cur)] + '’s bills' : 'Bills to check off') + '</h2><button data-act="close">Done</button></div>';
   h += '<div class="sub" style="margin:-6px 0 12px">' + (start ? 'Here’s what’s due this month. Mark each one as paid when it goes out — Piggy will keep asking until it’s checked off.' : 'These are due soon or past due. Mark each one when it’s paid.') + '</div>';
-  if (!list.length) return h + ALLDONE;
+  if (!list.length && !un.length) return h + ALLDONE;
   h += '<section class="card bills">';
   list.forEach(function (x, i) {
     var k = billKey(x.b, x.d);
     h += '<div class="brow ' + x.st.s + (x.st.mild ? ' mild' : '') + '" data-fk="b:' + esc(k) + '" data-k="' + esc(k) + '"><div class="bmain"><b>' + esc(x.b.name) + '</b><small>' + x.st.txt + (billMonthly(x.b) ? '' : ' · ' + billHow(x.b).split(' · ')[0]) + '</small></div>' +
-      '<label class="bamt"><span class="sr">Amount for ' + esc(x.b.name) + '</span><span class="cur" aria-hidden="true">$</span><input inputmode="decimal" id="bp_' + i + '" value="' + fmtAmt(x.b.a) + '"></label>' +
+      '<label class="bamt"><span class="sr">Amount for ' + esc(x.b.name) + '</span><span class="cur" aria-hidden="true">$</span><input inputmode="decimal" id="bp_' + i + '" value="' + fmtAmt(x.a) + '"></label>' +
       '<div class="bbtns"><button class="btn pri" data-act="billpaid" data-v="' + esc(x.b.name) + '" data-d="' + x.d + '" data-i="' + i + '">Paid</button>' +
       '<button class="btn" data-act="billlater" data-v="' + esc(k) + '">Not yet</button>' +
       '<button class="linkbtn bskip" data-act="billskip" data-v="' + esc(x.b.name) + '" data-d="' + x.d + '">Didn’t need to pay</button></div>' +
       billCandHtml(x.b, x.d) + '</div>';
   });
+  // 2.87: in the budget as a bill, but not on the bills list yet
+  un.forEach(function (x, i) {
+    h += '<div class="brow" data-fk="c:' + esc(x.c) + '" data-k="c|' + esc(x.c) + '"><div class="bmain"><b>' + esc(x.c) + '</b><small>in ' + MONTHS[ymM(x.k)] + '’s budget · no due date yet</small></div>' +
+      '<label class="bamt"><span class="sr">Amount for ' + esc(x.c) + '</span><span class="cur" aria-hidden="true">$</span><input inputmode="decimal" id="bu_' + i + '" value="' + fmtAmt(x.a) + '"' + (x.k > cur ? ' disabled' : '') + '></label>' +
+      '<div class="bbtns">' + (x.k > cur ? '' : '<button class="btn pri" data-act="catpaid" data-v="' + esc(x.c) + '" data-k="' + x.k + '" data-i="' + i + '">Paid</button>') +
+      '<button class="btn' + (x.k > cur ? ' pri' : '') + '" data-act="recurfromcat" data-v="' + esc(x.c) + '" data-k="' + x.k + '">Set due date</button>' +
+      '<button class="' + (x.k > cur ? 'btn' : 'linkbtn bskip') + '" data-act="billlater" data-v="c|' + esc(x.c) + '">Not yet</button></div></div>';
+  });
   h += '</section>';
-  if (list.length > 1) h += '<button class="btn" style="width:100%;margin-top:4px" data-act="billall">Mark all ' + list.length + ' as paid</button>';
+  if (list.length + now > 1) h += '<button class="btn" style="width:100%;margin-top:4px" data-act="billall">Mark all ' + (list.length + now) + ' as paid</button>';
   h += '<div class="hint" style="text-align:center;margin-top:10px">“Paid” adds the bill to your entries. <button class="linkbtn" data-act="recur">Add or change bills</button></div>';
   return h;
 }
@@ -5381,7 +5390,7 @@ function checkThen(btn, fn) {
 }
 var ALLDONE = '<div class="alldone"><svg class="ck big" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>All checked off</b><span>Nothing left to mark right now.</span></div>';
 function afterBillMark() {
-  var left = billsToCheck(SHEET && SHEET.arg && SHEET.arg.start).filter(function (x) { return !BILL_LATER[billKey(x.b, x.d)]; });
+  var st = SHEET && SHEET.arg && SHEET.arg.start, left = billsAsk(st).concat(billsUndated(st));
   keepScroll(render);
   if (SHEET && SHEET.kind === 'bills') {
     if (left.length) flipRows(renderSheet);
@@ -5645,11 +5654,11 @@ function payPlan(key) {
   return days.map(function (d, i) {
     var end = new Date(i + 1 < days.length ? days[i + 1] : next); end.setDate(end.getDate() - 1);
     var nd = Math.round((end - d) / 864e5) + 1, due = [];
-    bills.forEach(function (b) { billDates(b, isoDay(d), isoDay(end)).forEach(function (ds) { due.push({ b: b, dt: parseD(ds) }); }); });
+    bills.forEach(function (b) { billDates(b, isoDay(d), isoDay(end)).forEach(function (ds) { due.push({ b: b, a: billAmt(b, ds), dt: parseD(ds) }); }); });
     var byDay = {};
-    due.forEach(function (x) { var kk = isoDay(x.dt); (byDay[kk] = byDay[kk] || { dt: x.dt, a: 0, names: [] }); byDay[kk].a += +x.b.a || 0; byDay[kk].names.push(x.b.name); });
+    due.forEach(function (x) { var kk = isoDay(x.dt); (byDay[kk] = byDay[kk] || { dt: x.dt, a: 0, names: [] }); byDay[kk].a += +x.a || 0; byDay[kk].names.push(x.b.name); });
     var groups = Object.keys(byDay).sort().map(function (kk) { return byDay[kk]; });
-    var billTot = due.reduce(function (a, x) { return a + (+x.b.a || 0); }, 0);
+    var billTot = due.reduce(function (a, x) { return a + (+x.a || 0); }, 0);
     var lines = { other: perCheck(otherBills), give: perCheck(bt.g.give || 0), save: perCheck(bt.save), every: bt.flex * 12 / 365 * nd };
     var used = billTot + lines.other + lines.give + lines.save + lines.every;
     return { d: d, end: end, nd: nd, amt: amt.a, groups: groups, bills: billTot, lines: lines, left: r2(amt.a - used) };
@@ -6594,6 +6603,11 @@ function savePlan(mode) {
   if (!list.length) return;
   var wasBill = {}, bmBefore = bmap(P.key);
   list.forEach(function (b) { var o = bmBefore[low(b.c)]; wasBill[low(b.c)] = !!(o && !o.rm && o.g === 'bills'); });
+  if (mode === 'from' && P.key <= nowYM()) list.forEach(function (x) {
+    var rb = S.recur.filter(function (b) { return low(b.c) === low(x.c); })[0], o = bmBefore[low(x.c)];
+    if (!rb || !o || x.remove || !(x.a > 0) || !billMonthly(rb) || !soleBill(rb) || Math.abs(o.a - rb.a) >= 1) return;
+    saveRecurLocal({ name: rb.name, c: rb.c, a: x.a, day: rb.day, auto: false, notes: rb.notes || '', every: 1, unit: 'm', start: rb.start || '' }, rb.name);
+  });
   list.forEach(function (b) { applyBudgetOp(S.budget, b); });
   if (!S.demo) S.outbox.push({ oid: nid('o'), op: 'budgets', list: list });
   P.vals = {}; P.step = 'home'; UI.popen = {};
@@ -6608,7 +6622,7 @@ function savePlan(mode) {
   flushSoon();
   // a category just put in Bills is a bill: ask when it's due
   var nb = mode === 'fix' ? [] : list.filter(function (b) { return !b.remove && b.g === GROUP_NAME.bills && b.a > 0 && !wasBill[low(b.c)] && !S.recur.some(function (r) { return low(r.c) === low(b.c); }); });
-  if (nb.length) setTimeout(function () { openSheet('recuredit', { name: '', preset: { name: nb[0].c, c: nb[0].c, a: nb[0].a, day: NOW.getDate(), fromPlan: 1 } }); }, 350);
+  if (nb.length) setTimeout(function () { openSheet('recuredit', { name: '', preset: { name: nb[0].c, c: nb[0].c, a: nb[0].a, day: NOW.getDate(), k: savedKey, fromPlan: 1 } }); }, 350);
 }
 
 // ------------------------------------------------------------------ savings goals
@@ -6982,8 +6996,42 @@ function billHow(b) {
   var w = { w: ['week', 'weeks'], m: ['month', 'months'], y: ['year', 'years'] }[u];
   return 'every ' + (e === 1 ? w[0] : e + ' ' + w[1]) + (nx ? ' · next ' + shortDate(nx) + (nx.slice(0, 4) !== String(NOW.getFullYear()) ? ' ' + nx.slice(0, 4) : '') : '');
 }
+// 2.87: the budget and the bills list are two lists, and a budget changed for a month ahead has to count in both.
+// What a category's budget has been, oldest first, up to a month.
+function budHist(c, key) { var w = low(c); return S.budget.filter(function (x) { return low(x.c) === w && x.s <= key; }).sort(function (p, q) { return p.s - q.s; }); }
+function dKey(d) { return ymKey(+d.slice(0, 4), +d.slice(5, 7) - 1); }
+// Taken out of the budget (or a monthly bill set to $0): not asked about from that month on. Only when it was budgeted
+// as a bill before: a bill can sit in a category that never had its own money (a yearly fee in a category with no monthly budget),
+// and tidying that category away must not hide a bill you still owe.
+function billOff(b, key) {
+  var h = budHist(b.c, key), now = h.pop();
+  if (!now || !h.some(function (x) { return +x.a > 0 && catGroupFix(low(b.c), secGroup(x.g)) === 'bills'; })) return false;
+  return now.n === 'removed' || (!(+now.a > 0) && billMonthly(b) && soleBill(b));
+}
+// What a bill costs on a due date. If its amount is what the budget used to say, and the budget has changed since, the
+// new budget is the amount. An amount that never matched the budget is yours, and stays.
+function billAmt(b, d) {
+  if (!d || !billMonthly(b) || !soleBill(b)) return b.a;
+  var h = budHist(b.c, dKey(d)), now = h.pop(), same = function (x) { return Math.abs(x.a - b.a) < 1; };
+  return !now || !(+now.a > 0) || same(now) || !h.some(same) ? b.a : +now.a;
+}
+// Bills in the budget that aren't on the bills list, so nothing would ask about them: all of this month's at the start of
+// a month, otherwise only ones new to the budget (next month's too, once its first days are in reach)
+function billsUndated(start) {
+  var cur = nowYM(), soon = dKey(addDaysStr(todayStr(), 3)), out = [], seen = {};
+  function inBills(c, k) { var x = bmap(k)[c]; return !!x && !x.rm && x.g === 'bills' && x.a > 0; }
+  (soon === cur ? [cur] : [cur, soon]).forEach(function (k) {
+    Object.keys(bmap(k)).forEach(function (c) {
+      if (seen[c] || !inBills(c, k) || isYearly(c) || monthStats(k).cat[c] > 0 || BILL_LATER['c|' + c] || S.recur.some(function (b) { return low(b.c) === c; })) return;
+      if (!(start && k === cur) && inBills(c, k - 1)) return;
+      seen[c] = 1; out.push({ c: c, a: bmap(k)[c].a, k: k });
+    });
+  });
+  return out;
+}
 // due dates ('YYYY-MM-DD') of a bill between two days, inclusive; never before the date its schedule starts from
-function billDates(b, from, to, strict) {
+function billDates(b, from, to, strict) { return billDatesAll(b, from, to, strict).filter(function (d) { return !billOff(b, dKey(d)); }); }
+function billDatesAll(b, from, to, strict) {
   var out = [], u = billUnit(b), e = billEvery(b);
   // a monthly bill shows every month; asking about it starts from its next-due date (strict)
   if (b.start && from < b.start && (strict || !billMonthly(b))) from = b.start;
@@ -7044,7 +7092,7 @@ function billState(b, d) {
 // every due date in a month, with where it stands
 function billsInMonth(key) {
   var from = ymY(key) + '-' + pad(ymM(key) + 1) + '-01', to = ymY(key) + '-' + pad(ymM(key) + 1) + '-' + pad(daysIn(ymY(key), ymM(key))), out = [];
-  recurBills().forEach(function (b) { billDates(b, from, to).forEach(function (d) { out.push({ b: b, d: d, st: billState(b, d) }); }); });
+  recurBills().forEach(function (b) { billDates(b, from, to).forEach(function (d) { out.push({ b: b, d: d, a: billAmt(b, d), st: billState(b, d) }); }); });
   return out.sort(function (p, q) { return p.d < q.d ? -1 : p.d > q.d ? 1 : (low(p.b.name) < low(q.b.name) ? -1 : 1); });
 }
 // bills still to check off: anything past due (last 6 weeks) or due within 3 days; at the start of a month, the whole month
@@ -7059,7 +7107,7 @@ function billsToCheck(wholeMonth) {
       var st = billState(b, d);
       if (st.s === 'paid' || st.s === 'skip') return;
       if (autoDue(b, d)) return;                 // 2.28: autopay checks it off by itself
-      out.push({ b: b, d: d, st: st });
+      out.push({ b: b, d: d, a: billAmt(b, d), st: st });
     });
   });
   return out.sort(function (p, q) { return p.d < q.d ? -1 : p.d > q.d ? 1 : 0; });
@@ -7139,9 +7187,16 @@ function logRecur(b, key, auto) {
 // check off one due date as paid: logs the entry (paid early: today; otherwise on its due date)
 function payBill(b, d, amt) {
   var day = d > todayStr() ? todayStr() : d, pd = parseD(day);
-  var t = addTx({ k: 'e', y: pd.getFullYear(), m: pd.getMonth(), v: b.name, c: b.c, a: isNaN(amt) || amt <= 0 ? b.a : amt, n: '', d: day, tr: '' });
+  var t = addTx({ k: 'e', y: pd.getFullYear(), m: pd.getMonth(), v: b.name, c: b.c, a: isNaN(amt) || amt <= 0 ? billAmt(b, d) : amt, n: '', d: day, tr: '' });
   markFresh(t);
   S.bmark = S.bmark || {}; S.bmark[billKey(b, d)] = 'paid'; pruneMarks(); save(); queuePrefs();
+  return t;
+}
+// a bill with no due date: its budget (or the amount you typed) logged today, or on the last day of a past month
+function payCategory(c, key, amt) {
+  var y = ymY(key), m = ymM(key);
+  var t = addTx({ k: 'e', y: y, m: m, v: c, c: c, a: isNaN(amt) || amt <= 0 ? budgetOf(c, key) : amt, n: '', d: key === nowYM() ? todayStr() : y + '-' + pad(m + 1) + '-' + pad(daysIn(y, m)), tr: '' });
+  markFresh(t);
   return t;
 }
 function myDev() { if (!S.devId) { S.devId = 'd' + Math.random().toString(36).slice(2, 9); save(); } return S.devId; }
@@ -7181,7 +7236,7 @@ function autoPayBills() {
     billDates(b, f0, today, true).forEach(function (d) {
       if (S.bmark[billKey(b, d)]) return;                     // paid, skipped, or undone by hand: leave it
       var st = billState(b, d); if (st.s === 'paid' || st.s === 'skip') return;
-      var t = payBill(b, d, b.a); made.push({ t: t, after: pick(t), k: billKey(b, d), b: b });
+      var t = payBill(b, d); made.push({ t: t, after: pick(t), k: billKey(b, d), b: b });
     });
   });
   if (!made.length) return 0;
@@ -7217,12 +7272,12 @@ function recurCardHtml(key) {
       '<button class="btn" style="width:100%;margin-top:10px" data-act="recur">Set up recurring bills</button></section>';
   }
   var list = billsInMonth(key), paid = 0, due = 0;
-  list.forEach(function (x) { if (x.st.s === 'paid') paid += x.st.t ? x.st.t.a : x.b.a; else if (x.st.s !== 'skip') due += x.b.a; });
+  list.forEach(function (x) { if (x.st.s === 'paid') paid += x.st.t ? x.st.t.a : x.a; else if (x.st.s !== 'skip') due += x.a; });
   var h = '<section class="card"><div class="ghead"><h3>' + (SHEET && SHEET.kind === 'recurmonth' ? 'This month' : 'Recurring bills') + '</h3><span class="num">' + money(paid) + ' paid · ' + money(due) + ' to go</span></div>';
   list.forEach(function (x) {
     var st = x.st, b = x.b;
     h += '<div class="rrow ' + st.s + '"><span class="rday">' + (+x.d.slice(8, 10)) + '</span><div class="rmain"><b>' + esc(b.name) + '</b><small>' + esc(b.c) + ' · ' + st.txt + (billMonthly(b) ? '' : ' · ' + billHow(b).split(' · ')[0]) + '</small></div>' +
-      '<em>' + money(st.s === 'paid' && st.t ? st.t.a : b.a, true) + '</em>' +
+      '<em>' + money(st.s === 'paid' && st.t ? st.t.a : x.a, true) + '</em>' +
       (st.s !== 'paid' && st.s !== 'skip' ? '<button class="rlog" data-act="billpay" data-v="' + esc(b.name) + '" data-d="' + x.d + '">Paid</button>' : '') + '</div>';
   });
   var later = recurBills().filter(function (b) { return !list.some(function (x) { return x.b === b; }); });
@@ -7238,7 +7293,7 @@ function recurListHtml() {
   if (S.recur.length) {
     h += '<section class="card" style="padding:4px 14px">';
     S.recur.slice().sort(function (a, b) { return a.day - b.day; }).forEach(function (b) {
-      h += '<button class="rrow rbtn" data-act="recuredit" data-v="' + esc(b.name) + '"><span class="rday">' + esc(b.day) + '</span><div class="rmain"><b>' + esc(b.name) + (isAutopay(b) ? ' <span class="aptag">autopay</span>' : '') + '</b><small>' + esc(b.c) + ' · ' + billHow(b) + '</small></div><em>' + money(b.a, true) + '</em></button>';
+      h += '<button class="rrow rbtn" data-act="recuredit" data-v="' + esc(b.name) + '"><span class="rday">' + esc(b.day) + '</span><div class="rmain"><b>' + esc(b.name) + (isAutopay(b) ? ' <span class="aptag">autopay</span>' : '') + '</b><small>' + esc(b.c) + ' · ' + (billNext(b) ? billHow(b) : 'not in your budget, so not asked') + '</small></div><em>' + money(billAmt(b, billNext(b)), true) + '</em></button>';
     });
     h += '</section>';
   }
@@ -7267,13 +7322,14 @@ function recurEditHtml(name, preset) {
     var open0 = billDates(b, from0, td0, true).filter(function (d) { var st0 = billState(b, d); return st0.s !== 'paid' && st0.s !== 'skip'; });
     if (open0.length) nx = open0[0];
   }
+  if (!b && preset && preset.k > nowYM()) nx = ymY(preset.k) + '-' + pad(ymM(preset.k) + 1) + '-01';      // set up for a month ahead: it starts then
   if (!nx) { var td = todayStr(), dd = Math.min(v.day || NOW.getDate(), daysIn(NOW.getFullYear(), NOW.getMonth())); nx = td.slice(0, 8) + pad(dd); if (nx < td) { var nm = nowYM() + 1; nx = ymY(nm) + '-' + pad(ymM(nm) + 1) + '-' + pad(Math.min(v.day || 1, daysIn(ymY(nm), ymM(nm)))); } }
   var h = '<div class="shead"><h2>' + (b ? 'Edit bill' : preset && preset.fromPlan ? 'When is ' + esc(preset.c) + ' due?' : 'New bill') + '</h2><button data-act="' + (preset && preset.fromPlan ? 'close' : 'recur') + '">' + (preset && preset.fromPlan ? 'Not now' : 'Cancel') + '</button></div>';
   if (!b && preset && preset.c) h += '<div class="hint" style="margin:-4px 0 12px">' + (preset.fromPlan ? esc(preset.c) + ' is in your Bills budget. ' : '') + 'A bill can be paid less often than monthly — say $1,200 every 6 months while the budget sets aside $200 a month.</div>';
   h += '<form class="form" id="recurform" data-old="' + esc(b ? b.name : '') + '" autocomplete="off" style="border:0;background:none;padding:0">' +
     '<div class="field"><label for="rc_name">Name</label><input id="rc_name" value="' + esc(v.name) + '" placeholder="e.g. rent"></div>' +
     '<div class="field"><label for="rc_c">Category</label><select id="rc_c">' + catList('e').map(function (c) { return '<option' + (low(v.c) === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
-    '<div class="field"><label for="rc_a">Amount</label><div class="dw"><span class="cur" aria-hidden="true">$</span><input id="rc_a" inputmode="decimal" value="' + (v.a ? fmtAmt(v.a) : '') + '" placeholder="0.00"></div></div>' +
+    '<div class="field"><label for="rc_a">Amount</label><div class="dw"><span class="cur" aria-hidden="true">$</span><input id="rc_a" inputmode="decimal" value="' + (v.a ? fmtAmt(b ? billAmt(b, nx) : v.a) : '') + '" placeholder="0.00"></div></div>' +
     '<div class="field"><span class="flabel">How often</span><div class="chips rcpre">' + [[1, 'm', 'Monthly'], [2, 'w', 'Every 2 weeks'], [6, 'm', 'Every 6 months'], [1, 'y', 'Yearly']].map(function (p) {
       return '<button type="button" class="chip' + (ev === p[0] && u === p[1] ? ' on' : '') + '" data-act="rcpre" data-v="' + p[0] + '" data-u="' + p[1] + '">' + p[2] + '</button>'; }).join('') + '</div>' +
     '<div class="rcfreq"><span>Every</span><input id="rc_every" inputmode="numeric" aria-label="How many" value="' + ev + '">' +
@@ -9119,7 +9175,7 @@ function pushItems() {
       if (st.s === 'paid' || st.s === 'skip' || autoDue(b, d)) return;       // paid, skipped, or autopay checks it off
       var when = at(p.bills === 'day' ? d : addDaysStr(d, -1));
       if (when > now) out.push({ at: when, title: b.name + ' is due ' + (p.bills === 'day' ? 'today' : 'tomorrow'),
-        body: (b.a ? money(b.a, true) + ' · ' : '') + 'Check it off in Piggy once it’s paid.', tag: 'bill|' + billKey(b, d) });
+        body: (b.a ? money(billAmt(b, d), true) + ' · ' : '') + 'Check it off in Piggy once it’s paid.', tag: 'bill|' + billKey(b, d) });
     });
   });
   // 2.61: Sunday morning, the weekly check-in (a look back at the week before, Sunday to Saturday)
@@ -10914,8 +10970,8 @@ function clickMonth(e, el, act, v) {
       break;
     case 'recuredit': openSheet('recuredit', { name: v || '' }); break;
     case 'recurfromcat':
-      var rcc = v, rcb = budgetOf(rcc, nowYM());
-      openSheet('recuredit', { name: '', preset: { name: rcc, c: rcc, a: rcb || '', day: NOW.getDate() } }); break;
+      var rcc = v, rck = Math.max(nowYM(), +el.getAttribute('data-k') || UI.ym || 0), rcb = budgetOf(rcc, rck);
+      openSheet('recuredit', { name: '', preset: { name: rcc, c: rcc, a: rcb || '', day: NOW.getDate(), k: rck } }); break;
     case 'recursug': var sg = recurSuggestions()[+v]; if (sg) openSheet('recuredit', { name: '', preset: sg }); break;
     case 'rcauto':
       e.preventDefault(); $('rc_auto').value = v;
@@ -10938,7 +10994,7 @@ function clickMonth(e, el, act, v) {
       lock('billpay', function () {
         var pb = recurByName(v); if (!pb) return;
         var pd0 = el.getAttribute('data-d'), inp = el.getAttribute('data-i') !== null ? $('bp_' + el.getAttribute('data-i')) : null;
-        var amt = inp ? parseAmt(inp.value || '0') : pb.a;
+        var amt = inp ? parseAmt(inp.value || '0') : NaN;
         var pt = payBill(pb, pd0, amt);
         checkThen(el, function () { afterBillMark(); });
         var ptAfter = pick(pt);
@@ -10948,12 +11004,11 @@ function clickMonth(e, el, act, v) {
     case 'catpaid':
       // a bill with no due date: log its budgeted amount as the payment, today (or the last day of a past month)
       lock('billpay', function () {
-        var ck = UI.ym === null ? nowYM() : UI.ym, cy = ymY(ck), cm = ymM(ck), ca = budgetOf(v, ck);
-        if (!(ca > 0)) return;
-        var ct = addTx({ k: 'e', y: cy, m: cm, v: v, c: v, a: ca, n: '', d: ck === nowYM() ? todayStr() : cy + '-' + pad(cm + 1) + '-' + pad(daysIn(cy, cm)), tr: '' });
-        markFresh(ct);
+        var ck = +el.getAttribute('data-k') || (UI.ym === null ? nowYM() : UI.ym), ci = $('bu_' + el.getAttribute('data-i'));
+        if (!(budgetOf(v, ck) > 0)) return;
+        var ct = payCategory(v, ck, ci ? parseAmt(ci.value || '0') : NaN), ca = ct.a;
         var ctAfter = pick(ct);
-        afterBillMark();
+        checkThen(el, function () { afterBillMark(); });
         toast(v + ' paid · ' + money(ca, true), function () { var ft = resolveTx(ct.id, ctAfter); if (ft) deleteTx(ft.id); save(); keepScroll(render); if (SHEET) renderSheet(); flushSoon(); toast('Undone'); });
       });
       break;
@@ -10968,12 +11023,13 @@ function clickMonth(e, el, act, v) {
       break;
     case 'billall':
       lock('billpay', function () {
-        var all = billsToCheck(SHEET && SHEET.arg && SHEET.arg.start).filter(function (x) { return !BILL_LATER[billKey(x.b, x.d)]; }), made = [];
-        all.forEach(function (x, i) { var inp = $('bp_' + i); var mt = payBill(x.b, x.d, inp ? parseAmt(inp.value || '0') : x.b.a); made.push({ t: mt, after: pick(mt), k: billKey(x.b, x.d) }); });
-        var pbs = document.querySelectorAll('#sheet .brow [data-act=billpaid]');
+        var as = SHEET && SHEET.arg && SHEET.arg.start, all = billsAsk(as), un = billsUndated(as), made = [];
+        all.forEach(function (x, i) { var inp = $('bp_' + i); var mt = payBill(x.b, x.d, inp ? parseAmt(inp.value || '0') : NaN); made.push({ t: mt, after: pick(mt), k: billKey(x.b, x.d) }); });
+        un.forEach(function (x, i) { if (x.k > nowYM()) return; var inp = $('bu_' + i), mt = payCategory(x.c, x.k, inp ? parseAmt(inp.value || '0') : NaN); made.push({ t: mt, after: pick(mt) }); });
+        var pbs = document.querySelectorAll('#sheet .brow [data-act=billpaid],#sheet .brow [data-act=catpaid]');
         if (pbs.length && !REDUCED) { SHEET_BUSY = Date.now() + 2600; for (var pi = 0; pi < pbs.length; pi++) (function (b0, i0) { setTimeout(function () { drawCheck(b0); }, i0 * 70); })(pbs[pi], pi); setTimeout(afterBillMark, 420 + pbs.length * 70); }
         else afterBillMark();
-        toast(made.length + ' bills marked paid', function () { made.forEach(function (m) { var ft = resolveTx(m.t.id, m.after); if (ft) deleteTx(ft.id); S.bmark[m.k] = 'x'; }); save(); queuePrefs(); keepScroll(render); flushSoon(); toast('Undone'); });
+        toast(made.length + ' bills marked paid', function () { made.forEach(function (m) { var ft = resolveTx(m.t.id, m.after); if (ft) deleteTx(ft.id); if (m.k) S.bmark[m.k] = 'x'; }); save(); queuePrefs(); keepScroll(render); flushSoon(); toast('Undone'); });
       });
       break;
     case 'billskip':
@@ -10985,7 +11041,7 @@ function clickMonth(e, el, act, v) {
     case 'billlater':
       BILL_LATER[v] = 1;
       var lr = el.closest('.brow');
-      var laterDone = function () { if (billsToCheck(SHEET && SHEET.arg && SHEET.arg.start).filter(function (x) { return !BILL_LATER[billKey(x.b, x.d)]; }).length) renderSheet(); else closeSheet(); };
+      var laterDone = function () { var ls = SHEET && SHEET.arg && SHEET.arg.start; if (billsAsk(ls).length || billsUndated(ls).length) renderSheet(); else closeSheet(); };
       if (lr) leaveThen(lr, laterDone); else laterDone();
       break;
     case 'recurlog':
@@ -12292,6 +12348,10 @@ document.addEventListener('click', function (e) {
 
 // ---- 2.44: after an update, a popup with what's new (once per update; also in Settings → What's new)
 var NEWS = [
+  { v: '2.87', items: [
+    ['🧾', 'Bills follow your budget', 'Change a bill’s budget for a month ahead and the check-off list uses the new amount from that month. Take a bill out of the budget and Piggy stops asking about it.'],
+    ['➕', 'New bills show up', 'A bill you add to the budget now appears when you check bills off, even before it has a due date. Mark it paid there, or set its due date.']
+  ] },
   { v: '2.86', items: [
     ['👆', 'A softer touch on rows', 'Pressing a row in Trends, Plan or a popup now lights it up in a soft rounded shape. Before, it shrank inside a hard-edged box.'],
     ['🍂', 'Plan’s tabs float', 'Over a city or season, This month, Ahead, Trips and Savings now sit in their own rounded glass bar, like the cards. Scroll, and they join the title at the top.']
